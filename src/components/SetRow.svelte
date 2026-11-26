@@ -220,8 +220,8 @@
     font-size: 11px;
   }
 
-  /* The number centred in its field, with no box until it has focus, and its unit just
-     outside. The card's one text size, in fields and done text alike */
+  /* The number centred in its field, with no box at all, and its unit just outside. The card's
+     one text size, in fields and done text alike */
   .field {
     display: flex;
     align-items: center;
@@ -252,8 +252,9 @@
     outline: none;
   }
 
-  input:focus {
-    box-shadow: inset 0 0 0 1px var(--accent);
+  /* No outline while typing: the caret shows which field it is */
+  input:focus-visible {
+    outline: none;
   }
 
   /* With no box, a blank field shows a faint dash so it can still be found */

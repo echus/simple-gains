@@ -173,7 +173,7 @@
     font-weight: 600;
   }
 
-  /* Reads as the card's title: a field only once tapped */
+  /* Reads as the card's title: a field only once tapped, with just the caret to show it */
   .name {
     width: 100%;
     padding: 4px 0;
@@ -186,10 +186,6 @@
     outline: none;
   }
 
-  .name:focus {
-    box-shadow: 0 1px 0 var(--accent);
-    border-radius: 0;
-  }
 
   /* Typed text in ink; the empty field's "Add note" stays grey */
   .note {

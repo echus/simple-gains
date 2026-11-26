@@ -239,8 +239,8 @@ src/lib/workouts/order.ts            fractional index order
 - Text is 14px across the app. Only the "simple gains" text mark and the workout's date and
   time are larger. A done set's numbers are not bold
 - No column headings - the units in the fields say what each one is
-- The fields have no fill or border - only a thin outline while one has focus. A blank one shows
-  a faint "–". Typed numbers are bold, done ones are not
+- The fields have no fill or border, even while typing - the caret shows which one it is. A blank
+  one shows a faint "–". Typed numbers are bold, done ones are not
 - The unit beside a weight field ("kg", dotted) is a switch. A tap switches every set of the
   exercise between kg and lb - the numbers stay as typed
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number
