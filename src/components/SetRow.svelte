@@ -217,6 +217,7 @@
   /* Smaller, so "Warm up" takes about the room of "Set 1" */
   li.warmup .label {
     font-size: 11px;
+    font-weight: 400;
   }
 
   /* The number centred in its field, with no box at all, and its unit just outside. The card's
@@ -226,7 +227,6 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     cursor: text;
@@ -305,10 +305,8 @@
     margin-left: 4px;
   }
 
-  /* A done set: the same, as plain text. Double-clicked, it's fields again. Not bold: the
-     fields' numbers are, so a done set reads quieter */
+  /* A done set: the same, as plain text. Double-clicked, it's fields again */
   .field.shown {
-    font-weight: 400;
     cursor: default;
     touch-action: manipulation; /* a double tap reaches the page, not the zoom */
     user-select: none;
