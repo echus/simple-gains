@@ -204,7 +204,7 @@
     border: none;
     border-radius: var(--radius);
     background: none;
-    color: var(--muted);
+    color: var(--text);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
@@ -216,7 +216,6 @@
 
   /* Smaller, so "Warm up" takes about the room of "Set 1" */
   li.warmup .label {
-    color: var(--text);
     font-size: 11px;
   }
 
