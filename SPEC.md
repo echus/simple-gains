@@ -189,7 +189,6 @@ Hash routes keep the system back button inside the installed app.
 ```
 src/screens/Workout.svelte           the workout screen
 src/components/ExerciseCard.svelte   one exercise with its name, note, sets, last time and delete
-src/lib/workouts/colours.ts          tick colour for each exercise
 src/components/SetRow.svelte         one set
 src/lib/workouts/workouts.ts         new, repeat, finish
 src/lib/workouts/items.ts            add, change, move and delete an exercise
@@ -225,14 +224,14 @@ src/lib/workouts/order.ts            fractional index order
 | Set label | Toggles warm-up | Spelled out - "Warm up", then "Set 1", "Set 2" for working sets without the warm-ups. "Warm up" is smaller (11px) so it takes about the room of "Set 1" |
 | Weight | Decimal keypad (`inputmode="decimal"`) | |
 | Reps | Number keypad (`inputmode="numeric"`) | |
-| ✓ (column "done?") | Toggles done | The tick pops in, filled with the exercise's colour |
+| ✓ | Toggles done | The tick pops in, filled green |
 
 - The row fits a 360 px wide screen
 - Each field holds only its number, centred. Its unit ("kg", "reps") sits just outside it, to
   the right
 - A done set shows its weight and reps as text in place of the fields, laid out the same so
-  nothing moves. Its row has a faint green fill. A double-click or double tap makes them fields again - Enter
-  or leaving the row puts the text back. The set stays done throughout
+  nothing moves. Its row has a faint green fill. A double-click or double tap makes them fields
+  again - Enter or leaving the row puts the text back. The set stays done throughout
 - Only the "simple gains" text mark is lower case, as in Dumb Tasks. Everything else is in
   normal case
 - Text is 14px across the app. Only the "simple gains" text mark and the workout's date and
@@ -240,8 +239,6 @@ src/lib/workouts/order.ts            fractional index order
 - No column headings - the units in the fields say what each one is
 - The fields have no fill or border - only a thin outline while one has focus. A blank one shows
   a faint "–". Typed numbers are bold, done ones are not
-- Each exercise has its own tick colour from the fluoro range of the Dumb Tasks icon circles -
-  the same in every workout, moved along when it is too close to the card above
 - The unit beside a weight field ("kg", dotted) is a switch. A tap switches every set of the
   exercise between kg and lb - the numbers stay as typed
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number

@@ -11,8 +11,7 @@
 
   // One exercise in a workout: its name, add set, its note, its sets and delete. The caret
   // folds it down to its name and a count of sets done
-  // `colour` fills its done ticks (see colours.ts)
-  let { item, sets, colour }: { item: WorkoutItem; sets: WorkoutSet[]; colour: string } = $props();
+  let { item, sets }: { item: WorkoutItem; sets: WorkoutSet[] } = $props();
 
   const labels = $derived(setLabels(sets));
 
@@ -36,7 +35,7 @@
   const change = <T,>(action: () => Promise<T>, typing: string | null = null) => edit(item.workoutId, action, typing);
 </script>
 
-<li class="card" aria-label={item.nameAsTyped} style:--circle={colour}>
+<li class="card" aria-label={item.nameAsTyped}>
   <div class="head">
     <div class="title">
       <input

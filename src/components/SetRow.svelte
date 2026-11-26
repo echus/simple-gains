@@ -328,11 +328,11 @@
     color: var(--text);
   }
 
-  /* Done: filled with the exercise's colour (see colours.ts) */
+  /* Done: a stronger green than the row's, to go with it */
   .tick[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--circle, var(--accent)) var(--circle-tint), var(--tint-base));
+    background: var(--done);
     box-shadow: none;
-    color: var(--on-tint);
+    color: var(--on-done);
   }
 
   /* Ticked: the circle fills and pops, and the tick grows into it */

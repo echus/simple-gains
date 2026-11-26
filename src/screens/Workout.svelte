@@ -3,7 +3,6 @@
   import AddExercise from '../components/AddExercise.svelte';
   import ExerciseCard from '../components/ExerciseCard.svelte';
   import TextField from '../components/TextField.svelte';
-  import { exerciseColours } from '$lib/workouts/colours';
   import { formatDate, formatElapsed, formatTime } from '$lib/workouts/dates';
   import { clearHistory, edit } from '$lib/workouts/undo.svelte';
   import {
@@ -50,7 +49,6 @@
     <p class="gone">This workout is not on this device.</p>
   {:else if loaded}
     {@const { workout, items } = loaded}
-    {@const colours = exerciseColours(items.map(({ item }) => item.exerciseId))}
     <!-- The whole workout on one white sheet, its exercises split by faint lines -->
     <div class="sheet">
       <!-- The name on the left. On the right the date and start time, and under them the
@@ -86,8 +84,8 @@
       </div>
 
       <ul class="items" aria-label="Exercises">
-        {#each items as { item, sets }, i (item.id)}
-          <ExerciseCard {item} {sets} colour={colours[i]} />
+        {#each items as { item, sets } (item.id)}
+          <ExerciseCard {item} {sets} />
         {/each}
       </ul>
 
