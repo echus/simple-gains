@@ -67,9 +67,24 @@ test('changes a done set after a double-click, and keeps it done', async ({ page
   await expect(page.getByLabel('Set 1 reps')).toHaveText('6 reps');
 });
 
+test('ticks a set only once its weight and reps are in', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Pull-up');
+  const done = page.getByRole('button', { name: 'Set 1 done' });
+  await expect(done).toBeDisabled();
+  await page.getByLabel('Set 1 weight in kg').fill('0'); // bodyweight counts
+  await expect(done).toBeDisabled();
+  await page.getByLabel('Set 1 reps').fill('8');
+  await expect(done).toBeEnabled();
+  await done.click();
+  await expect(done).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('folds an exercise down to its name and sets done', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');
+  await page.getByLabel('Set 1 weight in kg').fill('100');
+  await page.getByLabel('Set 1 reps').fill('5');
   await page.getByRole('button', { name: 'Add set to Squat' }).click();
   await page.getByRole('button', { name: 'Set 1 done' }).click();
 
@@ -186,12 +201,17 @@ test('undoes a typed weight in one step, and every other change one at a time', 
   const weight = page.getByLabel('Set 1 weight in kg');
   await weight.pressSequentially('100');
   await weight.blur();
+  const reps = page.getByLabel('Set 1 reps');
+  await reps.fill('5');
+  await reps.blur();
   await page.getByRole('button', { name: 'Set 1 done' }).click();
 
   const undo = page.getByRole('button', { name: 'Undo' });
   await undo.click();
   await expect(page.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'false');
   await expect(weight).toHaveValue('100');
+  await undo.click();
+  await expect(reps).toHaveValue('');
   await undo.click();
   await expect(weight).toHaveValue('');
   await undo.click(); // the exercise itself

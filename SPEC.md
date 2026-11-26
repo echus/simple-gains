@@ -224,7 +224,7 @@ src/lib/workouts/order.ts            fractional index order
 | Set label | Toggles warm-up | Spelled out - "Warm up", then "Set 1", "Set 2" for working sets without the warm-ups. "Warm up" is smaller (11px) so it takes about the room of "Set 1" |
 | Weight | Decimal keypad (`inputmode="decimal"`) | |
 | Reps | Number keypad (`inputmode="numeric"`) | |
-| ✓ | Toggles done | The tick pops in, filled green |
+| ✓ | Toggles done | Only once the set has a weight and reps - 0 kg counts. The tick pops in, filled green |
 
 - The row fits a 360 px wide screen
 - Each field holds only its number, centred. Its unit ("kg", "reps") sits just outside it, to

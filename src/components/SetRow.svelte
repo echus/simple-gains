@@ -41,6 +41,11 @@
     if (reps !== undefined) change(() => updateSet(set.id, { reps }), `sets:${set.id}:reps`);
   }
 
+  // A set can be ticked once it has a weight and reps: as typed, while the write is on its way
+  const typed = (draft: string | null, stored: number | null, parse: (t: string) => number | null | undefined) =>
+    draft === null ? stored !== null : parse(draft) != null;
+  const canTick = $derived(set.done || (typed(weightDraft, set.weight, parseWeight) && typed(repsDraft, set.reps, parseReps)));
+
   // Ticking it done pops the tick, as ticking a task off in Dumb Tasks
   let popping = $state(false);
 
@@ -163,6 +168,8 @@
     class="tick"
     aria-label="{name} done"
     aria-pressed={set.done}
+    disabled={!canTick}
+    title={canTick ? undefined : 'Enter the weight and reps first'}
     class:popping
     onanimationend={() => (popping = false)}
     onclick={toggleDone}><Icon svg={ui.check} size={14} /></button
@@ -323,9 +330,15 @@
     cursor: pointer;
   }
 
-  .tick:hover {
+  .tick:hover:not(:disabled) {
     box-shadow: inset 0 0 0 1px var(--accent);
     color: var(--text);
+  }
+
+  /* Not yet: the set needs its weight and reps */
+  .tick:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
 
   /* Done: a stronger green than the row's, to go with it */
