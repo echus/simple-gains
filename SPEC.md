@@ -237,11 +237,11 @@ src/lib/workouts/order.ts            fractional index order
 - Only the "simple gains" text mark is lower case, as in Dumb Tasks. Everything else is in
   normal case
 - Text is 14px across the app. Only the "simple gains" text mark and the workout's date and
-  time are larger. A done set's numbers are not bold
+  time are larger
 - No column headings - the units in the fields say what each one is
 - Set labels and numbers are in ink. Only the units ("kg", "reps") and a blank field's "–" are grey
 - The fields have no fill or border, even while typing - the caret shows which one it is. A blank
-  one shows a faint "–". Typed numbers are bold, done ones are not
+  one shows a faint "–". The numbers and "Warm up" are not bold
 - The unit beside a weight field ("kg", dotted) is a switch. A tap switches every set of the
   exercise between kg and lb - the numbers stay as typed
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number
@@ -253,16 +253,20 @@ src/lib/workouts/order.ts            fractional index order
 - Typing a working set's weight or reps fills the sets below it that are not done - each takes
   the new value while it is blank or still has the old one. A set given a value of its own keeps
   it. Warm-ups neither lead nor follow. One undo step takes it all back
-- The + in a circle at the top right of the card adds a set. It copies the last set's weight,
+- "Add set" in the middle of a row under the sets adds a set. It copies the last set's weight,
   unit, reps and warm-up and starts not done
+- "Add exercise" in a row at the foot of the sheet adds an empty exercise and puts the caret in
+  its name. It has no exercise (`exerciseId` '') until it is named. Letters typed before the name
+  field shows go into it - on iPhone the tap focuses a hidden field first, so the keyboard opens
 - A new exercise gets one set copied from the first working set of last time - a blank set
   when there is no last time
 - The exercise name at the top of the card is a field. A new name saves on Enter or when the
   field is left and changes the exercise for that item only - past workouts keep theirs. A blank
-  name puts the old one back. From build step 3 a new name goes through the picker
+  name puts the old one back, or leaves a new one unnamed. From build step 3 a new name goes
+  through the picker
 - Exercise note - a text field under the card's name, always there. It shows "Add note" in grey
   while empty. Typed text is in ink
-- A small bin at the bottom right of the card deletes the exercise and its sets. No confirm -
+- A small bin at the right of the Add set row deletes the exercise and its sets. No confirm -
   undo brings it back
 - The caret at the top right folds a card down to its name and a count such as "2/3 done". The
   fold lasts while the workout is open

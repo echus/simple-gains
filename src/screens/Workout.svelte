@@ -88,7 +88,7 @@
         {/each}
       </ul>
 
-      <AddExercise workoutId={id} autofocus={items.length === 0} />
+      <AddExercise workoutId={id} />
     </div>
   {/if}
 </main>

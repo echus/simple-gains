@@ -139,7 +139,10 @@ export async function listWorkouts(): Promise<WorkoutSummary[]> {
     for (const item of items) byWorkout.set(item.workoutId, [...(byWorkout.get(item.workoutId) ?? []), item]);
     return workouts.sort(byNewest).map((workout) => ({
       workout,
-      exerciseNames: (byWorkout.get(workout.id) ?? []).sort(byPosition).map((i) => i.nameAsTyped),
+      exerciseNames: (byWorkout.get(workout.id) ?? [])
+        .sort(byPosition)
+        .map((i) => i.nameAsTyped)
+        .filter(Boolean), // not one added but not named yet
     }));
   });
 }

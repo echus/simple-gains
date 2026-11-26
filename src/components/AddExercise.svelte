@@ -4,94 +4,83 @@
   import { addItem } from '$lib/workouts/items';
   import * as ui from '$lib/ui/icons';
 
-  // Adds an exercise by name. The picker with built-in exercises and matching replaces this in
-  // build step 3
-  let { workoutId, autofocus = false }: { workoutId: string; autofocus?: boolean } = $props();
+  // Adds an empty exercise and puts the caret in its name. The picker with built-in exercises
+  // and matching comes into that name field in build step 3
+  let { workoutId }: { workoutId: string } = $props();
 
-  let name = $state('');
+  // Safari on iPhone opens the keyboard only for a field focused in the tap itself. So the tap
+  // focuses this hidden one at once, and focus moves on to the new name once it's on screen:
+  // moving focus from one field to another keeps the keyboard up
+  let holder = $state<HTMLInputElement>();
 
-  async function add(e: SubmitEvent) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    const typed = name;
-    name = '';
-    await edit(workoutId, () => addItem(workoutId, typed));
+  async function add() {
+    holder?.focus();
+    const id = await edit(workoutId, () => addItem(workoutId));
+    focusName(id);
   }
 
-  function focusOnMount(node: HTMLInputElement) {
-    if (autofocus && matchMedia('(hover: hover)').matches) node.focus(); // a keyboard popping up on a phone gets in the way
+  /**
+   * Focuses the new exercise's name as soon as it shows, giving up after a second. Anything
+   * typed in the moment before goes with it.
+   */
+  function focusName(itemId: string, tries = 60) {
+    const name = document.querySelector<HTMLInputElement>(`[data-item="${itemId}"] input.name`);
+    if (name) {
+      name.focus();
+      if (holder?.value) {
+        name.value = holder.value;
+        name.dispatchEvent(new Event('input', { bubbles: true }));
+        holder.value = '';
+      }
+    } else if (tries > 0) requestAnimationFrame(() => focusName(itemId, tries - 1));
+    else holder?.blur();
   }
 </script>
 
-<form onsubmit={add}>
-  <span class="ring" aria-hidden="true"><Icon svg={ui.plus} size={14} /></span>
-  <input
-    aria-label="Add exercise"
-    placeholder="Add exercise"
-    autocomplete="off"
-    autocapitalize="sentences"
-    enterkeyhint="done"
-    bind:value={name}
-    use:focusOnMount
-  />
-  {#if name.trim()}
-    <button class="enter" aria-label="Add">
-      <Icon svg={ui.enter} size={16} />
-    </button>
-  {/if}
-</form>
+<div class="row">
+  <button class="add" onclick={add}><Icon svg={ui.plus} size={14} />Add exercise</button>
+  <input class="holder" bind:this={holder} tabindex="-1" aria-hidden="true" autocomplete="off" />
+</div>
 
 <style>
-  /* Laid out like the New workout row, at the foot of the workout's sheet */
-  form {
+  /* A row at the foot of the workout's sheet, like Add set under a card's sets */
+  .row {
+    position: relative;
     display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 46px;
-    padding: 0 12px;
+    justify-content: center;
+    padding: 6px 12px;
     border-top: 1px solid var(--bg);
   }
 
-  .ring {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    color: var(--muted);
-  }
-
-  input {
-    flex: 1;
-    min-width: 0;
-    padding: 11px 0;
+  .add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
     border: none;
-    background: none;
-    line-height: 1.4;
-    caret-color: var(--accent);
-    outline: none;
-  }
-
-  input::placeholder {
-    color: var(--icon-quiet);
-    opacity: 1;
-  }
-
-  .enter {
-    flex: none;
-    display: grid;
-    place-items: center;
-    padding: 6px;
-    margin-right: -6px;
-    border: none;
+    border-radius: var(--radius);
     background: none;
     color: var(--muted);
+    font-weight: 600;
     cursor: pointer;
   }
 
-  .enter:hover {
+  .add:hover {
+    background: var(--fill-quiet);
     color: var(--text);
+  }
+
+  /* Out of sight, but focusable (not display: none) */
+  .holder {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: none;
+    opacity: 0;
+    font-size: 16px;
+    pointer-events: none;
   }
 </style>

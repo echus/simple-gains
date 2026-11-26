@@ -6,17 +6,19 @@ import type { WorkoutItem, WorkoutSet } from '../types';
 import { positionAtEnd } from './order';
 import { firstPosition } from './sets';
 
-/** Adds an exercise by name at the end of the workout, with one blank set. Returns its id. */
-export async function addItem(workoutId: string, name: string): Promise<string> {
+/**
+ * Adds an exercise at the end of the workout, with one blank set. Returns its id. With no name
+ * it has no exercise yet (exerciseId ''): naming it later picks one (see renameItem).
+ */
+export async function addItem(workoutId: string, name = ''): Promise<string> {
   const typed = name.trim().replace(/\s+/g, ' ');
-  if (!typed) throw new Error('An exercise needs a name.');
   return db.transaction('rw', [db.exercises, db.items, db.sets, db.settings], async () => {
-    const exercise = await exerciseForName(typed);
+    const exercise = typed ? await exerciseForName(typed) : null;
     const siblings = await db.items.where('workoutId').equals(workoutId).toArray();
     const item: WorkoutItem = {
       id: ulid(),
       workoutId,
-      exerciseId: exercise.id,
+      exerciseId: exercise?.id ?? '',
       nameAsTyped: typed,
       position: positionAtEnd(siblings),
       notes: '',

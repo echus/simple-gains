@@ -148,8 +148,21 @@ describe('addItem', () => {
     expect(loaded!.items[0].sets[0]).toMatchObject({ weight: null, reps: null, unit: 'kg', done: false });
   });
 
-  it('refuses a blank name', async () => {
-    await expect(addItem(await newWorkout(), '   ')).rejects.toThrow();
+  it('adds one with no name and no exercise yet, which a name then picks', async () => {
+    const { renameItem } = await import('$lib/workouts/items');
+    const id = await newWorkout();
+    const itemId = await addItem(id);
+    expect(await db.items.get(itemId)).toMatchObject({ nameAsTyped: '', exerciseId: '' });
+    expect(await db.exercises.count()).toBe(0);
+    await renameItem(itemId, 'Hip thrust');
+    expect(await db.items.get(itemId)).toMatchObject({ nameAsTyped: 'Hip thrust', exerciseId: 'custom_hip_thrust' });
+  });
+
+  it('leaves exercises with no name out of the list', async () => {
+    const id = await newWorkout();
+    await addItem(id);
+    await addItem(id, 'Squat');
+    expect((await listWorkouts())[0].exerciseNames).toEqual(['Squat']);
   });
 });
 

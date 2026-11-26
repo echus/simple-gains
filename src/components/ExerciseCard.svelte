@@ -9,9 +9,12 @@
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
-  // One exercise in a workout: its name, add set, its note, its sets and delete. The caret
-  // folds it down to its name and a count of sets done
+  // One exercise in a workout: its name, its note, its sets, then a row to add a set and
+  // delete it. The caret folds it down to its name and a count of sets done
   let { item, sets }: { item: WorkoutItem; sets: WorkoutSet[] } = $props();
+
+  // For the buttons' labels: one just added has no name yet
+  const called = $derived(item.nameAsTyped || 'new exercise');
 
   const labels = $derived(setLabels(sets));
 
@@ -35,12 +38,13 @@
   const change = <T,>(action: () => Promise<T>, typing: string | null = null) => edit(item.workoutId, action, typing);
 </script>
 
-<li class="card" aria-label={item.nameAsTyped}>
+<li class="card" aria-label={called} data-item={item.id}>
   <div class="head">
     <div class="title">
       <input
         class="name"
         aria-label="Exercise name"
+        placeholder="Exercise name"
         autocomplete="off"
         autocapitalize="sentences"
         enterkeyhint="done"
@@ -59,16 +63,11 @@
     </div>
     {#if collapsed}
       <span class="summary">{doneCount}/{sets.length} done</span>
-    {:else}
-      <!-- A copy of the last set -->
-      <button class="add-set" aria-label="Add set to {item.nameAsTyped}" title="Add set" onclick={() => change(() => addSet(item.id))}>
-        <span class="ring"><Icon svg={ui.plus} size={14} /></span>
-      </button>
     {/if}
     <button
       class="fold"
       class:closed={collapsed}
-      aria-label="{collapsed ? 'Show' : 'Hide'} sets of {item.nameAsTyped}"
+      aria-label="{collapsed ? 'Show' : 'Hide'} sets of {called}"
       aria-expanded={!collapsed}
       onclick={() => (collapsed = !collapsed)}><Icon svg={ui.caretDown} size={14} /></button
     >
@@ -80,7 +79,7 @@
       <div class="note">
         <TextField
           multiline
-          label="Note for {item.nameAsTyped}"
+          label="Note for {called}"
           placeholder="Add note"
           value={item.notes}
           save={(notes) => change(() => updateItemNotes(item.id, notes), `items:${item.id}:notes`)}
@@ -88,16 +87,21 @@
       </div>
 
 
-      <ul class="sets" aria-label="Sets of {item.nameAsTyped}">
+      <ul class="sets" aria-label="Sets of {called}">
         {#each sets as set, i (set.id)}
-          <SetRow {set} label={labels[i]} exercise={item.nameAsTyped} {change} />
+          <SetRow {set} label={labels[i]} exercise={called} {change} />
         {/each}
       </ul>
 
-      <!-- Undo brings it back -->
-      <button class="delete" aria-label="Delete {item.nameAsTyped}" title="Delete exercise" onclick={() => change(() => deleteItem(item.id))}>
-        <Icon svg={ui.trash} size={16} />
-      </button>
+      <!-- Add set in the middle: a copy of the last set. Delete at the right: undo brings it back -->
+      <div class="foot">
+        <button class="add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id))}
+          ><Icon svg={ui.plus} size={14} />Add set</button
+        >
+        <button class="delete" aria-label="Delete {called}" title="Delete exercise" onclick={() => change(() => deleteItem(item.id))}>
+          <Icon svg={ui.trash} size={16} />
+        </button>
+      </div>
     </div>
   {/if}
 </li>
@@ -201,42 +205,41 @@
     list-style: none;
   }
 
-  /* A + in an empty ring, like the add rows */
-  .add-set {
+  /* Add set in the middle of the row, delete at its right */
+  .foot {
     display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin-top: 4px;
+  }
+
+  .add-set {
+    grid-column: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
     border: none;
+    border-radius: var(--radius);
     background: none;
     color: var(--muted);
+    font-weight: 600;
     cursor: pointer;
   }
 
-  .ring {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-  }
-
   .add-set:hover {
+    background: var(--fill-quiet);
     color: var(--text);
   }
 
-  .add-set:hover .ring {
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-  /* Small and grey, at the bottom right under the ticks */
+  /* Small and grey, at the right under the ticks */
   .delete {
+    grid-column: 3;
+    justify-self: end;
     display: grid;
     place-items: center;
     width: 32px;
     height: 32px;
-    margin: 4px 0 -4px auto;
     padding: 0;
     border: none;
     border-radius: var(--radius);

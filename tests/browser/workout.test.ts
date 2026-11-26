@@ -5,18 +5,38 @@ import { expect, test, type Page } from '@playwright/test';
 async function startWorkout(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'New workout' }).click();
-  await expect(page.getByLabel('Add exercise')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add exercise' })).toBeVisible();
 }
 
 /** An exercise's card, by its name. */
 const exercise = (page: Page, name: string) => page.getByRole('listitem', { name, exact: true });
 
+/** Adds an empty exercise and names it, typing into its name as a person would. */
 async function addExercise(page: Page, name: string) {
-  const add = page.getByLabel('Add exercise');
-  await add.fill(name);
-  await add.press('Enter');
+  await page.getByRole('button', { name: 'Add exercise' }).click();
+  const field = exercise(page, 'new exercise').getByLabel('Exercise name');
+  await expect(field).toBeFocused();
+  await page.keyboard.type(name);
+  await page.keyboard.press('Enter');
   await expect(exercise(page, name)).toBeVisible();
 }
+
+test('adds an empty exercise with the caret in its name', async ({ page }) => {
+  await startWorkout(page);
+  await page.getByRole('button', { name: 'Add exercise' }).click();
+  const card = exercise(page, 'new exercise');
+  const name = card.getByLabel('Exercise name');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute('placeholder', 'Exercise name');
+  await expect(card.getByLabel('Set 1 weight in kg')).toBeVisible();
+
+  // Left without a name, it stays, and can be named later
+  await name.blur();
+  await expect(card).toBeVisible();
+  await name.fill('Hip thrust');
+  await name.press('Enter');
+  await expect(exercise(page, 'Hip thrust')).toBeVisible();
+});
 
 test('keeps a logged set through a reload', async ({ page }) => {
   await startWorkout(page);
@@ -271,8 +291,11 @@ test('undoes a typed weight in one step, and every other change one at a time', 
   await expect(reps).toHaveValue('');
   await undo.click();
   await expect(weight).toHaveValue('');
-  await undo.click(); // the exercise itself
+  await undo.click(); // its name
   await expect(exercise(page, 'Bench press')).toBeHidden();
+  await expect(exercise(page, 'new exercise')).toBeVisible();
+  await undo.click(); // the exercise itself
+  await expect(exercise(page, 'new exercise')).toBeHidden();
   await expect(undo).toBeDisabled();
 });
 

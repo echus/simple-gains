@@ -49,8 +49,8 @@ export interface Workout {
 export interface WorkoutItem {
   id: string; // ULID
   workoutId: string;
-  exerciseId: string;
-  nameAsTyped: string;
+  exerciseId: string; // '' until it has a name
+  nameAsTyped: string; // '' for an exercise just added, not named yet
   position: string; // fractional index within the workout
   notes: string;
 }
