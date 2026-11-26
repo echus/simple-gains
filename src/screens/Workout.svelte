@@ -51,9 +51,10 @@
     {@const { workout, items } = loaded}
     <!-- The whole workout on one white sheet, its exercises split by faint lines -->
     <div class="sheet">
-      <!-- The name on the left. On the right the date and start time, and under them the
-           timer, which runs until the workout is finished -->
-      <div class="top">
+      <!-- The workout's own details, on a faint grey band at the top of the sheet. The name and
+           its note on the left; the date and start time and, level with the note, the timer on
+           the right. The timer runs until the workout is finished -->
+      <header class="head">
         <TextField
           wrap
           class="workout-name"
@@ -62,26 +63,22 @@
           value={workout.name}
           save={(name) => edit(id, () => updateWorkout(id, { name }), `workouts:${id}:name`)}
         />
-        <div class="when">
-          <p class="started">
-            {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}
-          </p>
-          {#if !workout.finishedAt}
-            <p class="timer" aria-label="Time since the start">{formatElapsed(now - Date.parse(workout.createdAt))}</p>
-          {/if}
+        <p class="started">
+          {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}
+        </p>
+        <div class="notes">
+          <TextField
+            multiline
+            label="Workout note"
+            placeholder="Add a workout note"
+            value={workout.notes}
+            save={(notes) => edit(id, () => updateWorkout(id, { notes }), `workouts:${id}:notes`)}
+          />
         </div>
-      </div>
-
-      <!-- Under the date, as the exercise notes sit under their names: grey until written in -->
-      <div class="notes">
-        <TextField
-          multiline
-          label="Workout note"
-          placeholder="Add a workout note"
-          value={workout.notes}
-          save={(notes) => edit(id, () => updateWorkout(id, { notes }), `workouts:${id}:notes`)}
-        />
-      </div>
+        {#if !workout.finishedAt}
+          <p class="timer" aria-label="Time since the start">{formatElapsed(now - Date.parse(workout.createdAt))}</p>
+        {/if}
+      </header>
 
       <ul class="items" aria-label="Exercises">
         {#each items as { item, sets } (item.id)}
@@ -108,17 +105,17 @@
     color: var(--muted);
   }
 
-  /* The name takes the room the date and timer leave */
-  .top {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px 12px 4px;
+  /* Two rows: name and date, then note and timer. The name and note take the room left */
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px 12px;
+    padding: 12px 12px 10px;
+    background: var(--fill-head);
   }
 
-  .top :global(.workout-name) {
-    flex: 1;
-    min-width: 0;
+  .head :global(.workout-name) {
     padding: 0;
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
@@ -128,24 +125,28 @@
     line-height: 22px;
   }
 
-  .when {
-    flex: none;
+  .head p {
+    margin: 0;
     text-align: right;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .when p {
-    margin: 0;
-  }
-
   .started {
     color: var(--muted);
     font-weight: 600;
-    line-height: 22px;
+  }
+
+  /* The note runs under the date too, clear of the timer at its right */
+  .notes {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-right: 4.5em;
   }
 
   .timer {
+    grid-row: 2;
+    grid-column: 2;
     color: var(--muted);
   }
 
@@ -156,9 +157,18 @@
     margin-top: 8px;
     border-radius: var(--radius);
     background: var(--surface);
-    box-shadow:
-      inset 0 0 0 1px var(--glow-ring),
-      0 0 10px var(--glow);
+    box-shadow: 0 0 10px var(--glow);
+  }
+
+  /* The sheet's thin edge, drawn on top so the grey band and the rows don't cover it */
+  .sheet::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--glow-ring);
+    pointer-events: none;
   }
 
   .items {
@@ -167,9 +177,6 @@
     list-style: none;
   }
 
-  .notes {
-    padding: 0 12px 10px;
-  }
 
   /* Filled in ink: the one big action on the screen */
   .finish {

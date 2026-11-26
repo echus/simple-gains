@@ -202,13 +202,15 @@ src/lib/workouts/order.ts            fractional index order
   "Thursday workout"
 - The whole workout is one white sheet - the exercises on it are split by faint lines, as the rows
   of a list in Dumb Tasks
-- The top of the sheet has the name on the left, a field to change it. On the right are the date
-  and start time, e.g. "Thu, Nov 26 · 6:05 PM" in the browser's own time format. Smaller than the
-  "simple gains" text mark
-- Under the date a timer shows the time since the start with seconds, e.g. "20:41" or "1:02:05",
-  so it is clear it is running. It shows until the workout is finished
-- Workout note - a text field under the name, always there. It shows "Add a workout note" in grey
-  while empty
+- The top of the sheet is a faint grey band with the workout's details in two rows. The name on
+  the left, a field to change it, and on the right the date and start time, e.g.
+  "Thu, Nov 26 · 6:05 PM" in the browser's own time format. Smaller than the "simple gains" text
+  mark
+- Under them, the workout note on the left and the timer on the right, level with it. The timer
+  shows the time since the start with seconds, e.g. "20:41" or "1:02:05", so it is clear it is
+  running. It shows until the workout is finished
+- The workout note is always there. It shows "Add a workout note" in grey while empty and runs
+  under the date too, clear of the timer
 - No back link - the "simple gains" text mark and the browser's back both go to the list
 - Repeat - from any earlier workout in the list. Copies the name, the exercises with their
   typed names and notes and the sets with weight, unit, reps and warm-up

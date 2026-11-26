@@ -39,6 +39,9 @@
   /* Buttons that can't be used, e.g. undo with nothing to undo */
   --icon-disabled: #5c5e64;
 
+  /* The workout's details at the top of its sheet: a shade off the sheet's own colour */
+  --fill-head: color-mix(in srgb, var(--text) 4%, var(--surface));
+
   /* A done set: its tick in green, with the row in a faint wash of the same green */
   --done: #3fb950;
   --on-done: #0d1117;
@@ -64,6 +67,7 @@
     --on-accent: #ffffff;
     --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
     --fill-done: #e6f6ea;
+    --fill-head: #f8f8f9;
     --glow-ring: rgb(0 0 0 / 0.1);
     --glow: transparent; /* no shadow on white: the edge is enough */
     --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
@@ -84,6 +88,7 @@
   --on-accent: #ffffff;
   --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
   --fill-done: #e6f6ea;
+  --fill-head: #f8f8f9;
   --glow-ring: rgb(0 0 0 / 0.1);
   --glow: transparent;
   --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));

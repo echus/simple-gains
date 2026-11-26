@@ -330,7 +330,7 @@
     cursor: pointer;
   }
 
-  .tick:hover:not(:disabled) {
+  .tick:hover:not(:disabled, [aria-pressed='true']) {
     box-shadow: inset 0 0 0 1px var(--accent);
     color: var(--text);
   }
