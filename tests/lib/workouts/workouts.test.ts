@@ -6,13 +6,16 @@ import { addSet } from '$lib/workouts/sets';
 import {
   deleteWorkout,
   dropIfEmpty,
-  finishWorkout,
   listWorkouts,
   loadWorkout,
   newWorkout,
   updateWorkout,
+  workoutLength,
+  workoutState,
   workoutToResume,
 } from '$lib/workouts/workouts';
+import { edit } from '$lib/workouts/undo.svelte';
+import { updateSet } from '$lib/workouts/sets';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -21,36 +24,95 @@ describe('newWorkout', () => {
     // 23:30 local: toISOString would give the next day in a zone west of UTC, the same in UTC
     const at = new Date(2026, 10, 26, 23, 30);
     const workout = await db.workouts.get(await newWorkout(at));
-    expect(workout).toMatchObject({ date: '2026-11-26', time: '23:30', notes: '', finishedAt: null });
+    expect(workout).toMatchObject({ date: '2026-11-26', time: '23:30', notes: '', lastActivityAt: at.toISOString() });
     expect(workout!.name).toBe(`${at.toLocaleDateString(undefined, { weekday: 'long' })} workout`);
   });
 });
 
+const MIN = 60 * 1000;
+const at = (start: Date, minutes: number) => new Date(start.getTime() + minutes * MIN);
+const aWorkout = (start: Date, lastMinutes: number) => ({
+  createdAt: start.toISOString(),
+  lastActivityAt: at(start, lastMinutes).toISOString(),
+});
+
+describe('workoutState and workoutLength', () => {
+  const start = new Date(2026, 10, 26, 18, 0);
+
+  it('is going for 10 minutes after the last change, its length running to now', () => {
+    const w = aWorkout(start, 40);
+    const now = at(start, 49).getTime();
+    expect(workoutState(w, now)).toBe('going');
+    expect(workoutLength(w, now)).toBe(49 * MIN);
+  });
+
+  it('is paused from 10 minutes, its length standing at the last change', () => {
+    const w = aWorkout(start, 40);
+    expect(workoutState(w, at(start, 50).getTime())).toBe('paused');
+    expect(workoutLength(w, at(start, 50).getTime())).toBe(40 * MIN);
+    expect(workoutLength(w, at(start, 99).getTime())).toBe(40 * MIN);
+  });
+
+  it('has ended from an hour, its length the same as when it paused', () => {
+    const w = aWorkout(start, 40);
+    expect(workoutState(w, at(start, 100).getTime())).toBe('ended');
+    expect(workoutLength(w, at(start, 100).getTime())).toBe(40 * MIN);
+  });
+});
+
+describe('a change through the undo history', () => {
+  it('moves the last activity while the workout is going or paused, the break counting', async () => {
+    const start = new Date(Date.now() - 30 * MIN);
+    const id = await newWorkout(start);
+    const itemId = await addItem(id, 'Squat');
+    const [set] = await db.sets.where('itemId').equals(itemId).toArray();
+    await edit(id, () => updateSet(set.id, { reps: 5 }));
+    const w = (await db.workouts.get(id))!;
+    expect(Date.now() - Date.parse(w.lastActivityAt)).toBeLessThan(MIN);
+    expect(workoutLength(w)).toBeGreaterThanOrEqual(30 * MIN);
+  });
+
+  it('leaves the end of a workout that has ended', async () => {
+    const start = new Date(Date.now() - 3 * 60 * MIN);
+    const id = await newWorkout(start);
+    const itemId = await addItem(id, 'Squat');
+    const [set] = await db.sets.where('itemId').equals(itemId).toArray();
+    await edit(id, () => updateSet(set.id, { reps: 5 }));
+    expect((await db.workouts.get(id))!.lastActivityAt).toBe(start.toISOString());
+  });
+
+  it('is not noted when nothing changed', async () => {
+    const start = new Date(Date.now() - 5 * MIN);
+    const id = await newWorkout(start);
+    await edit(id, () => updateWorkout(id, {}));
+    expect((await db.workouts.get(id))!.lastActivityAt).toBe(start.toISOString());
+  });
+});
+
 describe('workoutToResume', () => {
-  it('is the unfinished workout started in the last 6 hours', async () => {
+  it('is the workout that has not ended', async () => {
     const now = new Date(2026, 10, 26, 20, 0);
     const id = await newWorkout(new Date(now.getTime() - 2 * HOUR));
+    await db.workouts.update(id, { lastActivityAt: new Date(now.getTime() - 40 * MIN).toISOString() });
     expect((await workoutToResume(now))?.id).toBe(id);
   });
 
-  it('is the newest when there are two', async () => {
+  it('is the one changed last when there are two', async () => {
     const now = new Date(2026, 10, 26, 20, 0);
-    await newWorkout(new Date(now.getTime() - 3 * HOUR));
-    const newer = await newWorkout(new Date(now.getTime() - HOUR));
-    expect((await workoutToResume(now))?.id).toBe(newer);
+    await newWorkout(new Date(now.getTime() - 30 * MIN));
+    const later = await newWorkout(new Date(now.getTime() - 5 * MIN));
+    expect((await workoutToResume(now))?.id).toBe(later);
   });
 
-  it('is none once finished or older than 6 hours', async () => {
+  it('is none an hour after the last change', async () => {
     const now = new Date(2026, 10, 26, 20, 0);
-    const finished = await newWorkout(new Date(now.getTime() - HOUR));
-    await finishWorkout(finished);
-    await newWorkout(new Date(now.getTime() - 7 * HOUR));
+    await newWorkout(new Date(now.getTime() - 61 * MIN));
     expect(await workoutToResume(now)).toBeUndefined();
   });
 
   it('finds a workout started before midnight', async () => {
-    const now = new Date(2026, 10, 27, 1, 0);
-    const id = await newWorkout(new Date(2026, 10, 26, 22, 0));
+    const now = new Date(2026, 10, 27, 0, 20);
+    const id = await newWorkout(new Date(2026, 10, 26, 23, 50));
     expect((await workoutToResume(now))?.id).toBe(id);
   });
 });

@@ -1,6 +1,7 @@
 import type { Table as DexieTable } from 'dexie';
 import { db } from '../db';
 import type { Workout, WorkoutItem, WorkoutSet } from '../types';
+import { markActivity } from './workouts';
 
 // Undo and redo for the open workout, as in Dumb Tasks: each step remembers how the rows it
 // touched looked before and after, and undo or redo writes back only the fields it changed. A
@@ -22,19 +23,23 @@ interface Change {
 
 interface Step {
   changes: Change[];
-  typing: string | null; // the field typed in: key presses in one field add to one step
+  typing: string | null; // the field typed in: key presses in one visit to it add to one step
+  visit: number; // which visit to a field it was typed in (see endTyping)
 }
 
 const LIMIT = 100;
 const undoStack: Step[] = [];
 const redoStack: Step[] = [];
-let typingDone = true; // the next key press starts a new step
+// Counts visits to fields: each focus starts a new one, so the next key press starts a new
+// step. A key press takes the visit it was typed in, not the one current when its write
+// finishes - a quick move to the next field mustn't split what was typed before it
+let visit = 0;
 let applying = false; // undo or redo is letting go of the focused field
 
 export const history = $state({ canUndo: false, canRedo: false });
 
-// Changes with every edit of a workout, so on its own it isn't a change to undo
-const IGNORED = new Set(['updatedAt']);
+// Change with every edit of a workout, so on their own they aren't a change to undo
+const IGNORED = new Set(['updatedAt', 'lastActivityAt']);
 
 function refresh() {
   history.canUndo = undoStack.length > 0;
@@ -45,13 +50,13 @@ function refresh() {
 export function clearHistory() {
   undoStack.length = 0;
   redoStack.length = 0;
-  typingDone = true;
+  visit++;
   refresh();
 }
 
 /** Ends the typing step: call when a field gets focus, so each visit to a field is one step. */
 export function endTyping() {
-  typingDone = true;
+  visit++;
 }
 
 async function snapshot(workoutId: string): Promise<Map<string, { table: Table; row: Row }>> {
@@ -94,6 +99,7 @@ function diff(
  * The action runs inside a database transaction, so it may only wait on the database.
  */
 export async function edit<T>(workoutId: string, action: () => Promise<T>, typing: string | null = null): Promise<T> {
+  const typedIn = visit;
   // All in one transaction, so a change made meanwhile in another tab isn't taken for this one
   const { result, changes } = await db.transaction(
     'rw',
@@ -101,23 +107,24 @@ export async function edit<T>(workoutId: string, action: () => Promise<T>, typin
     async () => {
       const before = await snapshot(workoutId);
       const result = await action();
-      return { result, changes: diff(before, await snapshot(workoutId)) };
+      const changes = diff(before, await snapshot(workoutId));
+      if (changes.length) await markActivity(workoutId); // the workout's last activity, while it hasn't ended
+      return { result, changes };
     },
   );
-  if (changes.length) push({ changes, typing });
+  if (changes.length) push({ changes, typing, visit: typedIn });
   return result;
 }
 
 function push(step: Step) {
   const top = undoStack.at(-1);
-  if (step.typing && !typingDone && top?.typing === step.typing && !redoStack.length) {
+  if (step.typing && top?.typing === step.typing && top.visit === step.visit && !redoStack.length) {
     joinInto(top, step);
     if (!top.changes.length) undoStack.pop(); // typed back to how it was
   } else {
     undoStack.push(step);
     if (undoStack.length > LIMIT) undoStack.shift();
   }
-  typingDone = !step.typing;
   redoStack.length = 0;
   refresh();
 }
@@ -171,7 +178,7 @@ export async function undo() {
   const step = undoStack.pop();
   if (!step) return;
   leaveField();
-  typingDone = true;
+  visit++;
   await apply(step.changes, 'before');
   redoStack.push(step);
   refresh();
@@ -181,7 +188,7 @@ export async function redo() {
   const step = redoStack.pop();
   if (!step) return;
   leaveField();
-  typingDone = true;
+  visit++;
   await apply(step.changes, 'after');
   undoStack.push(step);
   refresh();

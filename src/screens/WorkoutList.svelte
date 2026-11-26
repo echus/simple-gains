@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import { formatDate } from '$lib/workouts/dates';
-  import { listWorkouts, newWorkout, type WorkoutSummary } from '$lib/workouts/workouts';
+  import { listWorkouts, newWorkout, workoutState, type WorkoutSummary } from '$lib/workouts/workouts';
   import { watch } from '$lib/ui/live';
   import { go, workoutPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
@@ -9,6 +9,13 @@
   // Undefined until the first read
   let workouts = $state.raw<WorkoutSummary[] | undefined>(undefined);
   $effect(() => watch(listWorkouts, (read) => (workouts = read)));
+
+  // For "in progress": a workout ends an hour after its last change, with no write to say so
+  let now = $state(Date.now());
+  $effect(() => {
+    const timer = setInterval(() => (now = Date.now()), 30_000);
+    return () => clearInterval(timer);
+  });
 
   async function start() {
     go(workoutPath(await newWorkout()));
@@ -29,7 +36,7 @@
               <span class="line">
                 <span class="date">{formatDate(workout.date)}</span>
                 {#if workout.name}<span class="name">{workout.name}</span>{/if}
-                {#if !workout.finishedAt}<span class="going">in progress</span>{/if}
+                {#if workoutState(workout, now) !== 'ended'}<span class="going">in progress</span>{/if}
               </span>
               {#if exerciseNames.length}
                 <span class="exercises">{exerciseNames.join(', ')}</span>

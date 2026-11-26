@@ -4,8 +4,34 @@ import type { Workout, WorkoutItem, WorkoutSet } from '../types';
 import { defaultName, localDate, localTime } from './dates';
 import { byPosition } from './order';
 
-/** How long after its start an unfinished workout is still the one the app opens into. */
-export const RESUME_WITHIN = 6 * 60 * 60 * 1000;
+// No Finish button: a workout goes by its last change. Its length runs from its start to that
+// change. Ten minutes without one and its timer stops on that length, as it would end there.
+// An hour without one and it has ended: later edits don't move its end, and the app no longer
+// opens into it. A change before then counts the break as part of the workout.
+export const PAUSE_AFTER = 10 * 60 * 1000;
+export const END_AFTER = 60 * 60 * 1000;
+
+export type WorkoutState = 'going' | 'paused' | 'ended';
+
+/** Whether a workout is going (changed in the last 10 minutes), paused or ended (an hour). */
+export function workoutState(workout: Pick<Workout, 'lastActivityAt'>, now = Date.now()): WorkoutState {
+  const idle = now - Date.parse(workout.lastActivityAt);
+  return idle < PAUSE_AFTER ? 'going' : idle < END_AFTER ? 'paused' : 'ended';
+}
+
+/** How long a workout has run: to now while it's going, else to its last change. */
+export function workoutLength(workout: Pick<Workout, 'createdAt' | 'lastActivityAt'>, now = Date.now()): number {
+  const end = workoutState(workout, now) === 'going' ? now : Date.parse(workout.lastActivityAt);
+  return Math.max(0, end - Date.parse(workout.createdAt));
+}
+
+/** Notes a change to a workout, while it hasn't ended. Call inside a transaction. */
+export async function markActivity(id: string, now = new Date()): Promise<void> {
+  const workout = await db.workouts.get(id);
+  if (workout && workoutState(workout, now.getTime()) !== 'ended') {
+    await db.workouts.update(id, { lastActivityAt: now.toISOString() });
+  }
+}
 
 /** A blank workout for now. Returns its id. */
 export async function newWorkout(now = new Date()): Promise<string> {
@@ -17,9 +43,9 @@ export async function newWorkout(now = new Date()): Promise<string> {
     time: localTime(now),
     name: defaultName(date),
     notes: '',
-    finishedAt: null,
     createdAt: at,
     updatedAt: at,
+    lastActivityAt: at,
   };
   await db.workouts.add(workout);
   return workout.id;
@@ -31,11 +57,6 @@ export async function updateWorkout(
   now = new Date(),
 ): Promise<void> {
   await db.workouts.update(id, { ...changes, updatedAt: now.toISOString() });
-}
-
-export async function finishWorkout(id: string, now = new Date()): Promise<void> {
-  const at = now.toISOString();
-  await db.workouts.update(id, { finishedAt: at, updatedAt: at });
 }
 
 /** Deletes a workout with its exercises and sets. */
@@ -63,15 +84,15 @@ export async function dropIfEmpty(id: string): Promise<boolean> {
   });
 }
 
-/** The unfinished workout started in the last 6 hours, if any: the app opens into it. */
+/** The newest workout that hasn't ended, if any: the app opens into it. */
 export async function workoutToResume(now = new Date()): Promise<Workout | undefined> {
-  const since = now.getTime() - RESUME_WITHIN;
+  const since = localDate(new Date(now.getTime() - END_AFTER - 24 * 60 * 60 * 1000)); // any start since yesterday
   const recent = await db.workouts
     .where('date')
-    .aboveOrEqual(localDate(new Date(since)))
-    .filter((w) => !w.finishedAt && Date.parse(w.createdAt) >= since && Date.parse(w.createdAt) <= now.getTime())
+    .aboveOrEqual(since)
+    .filter((w) => workoutState(w, now.getTime()) !== 'ended' && Date.parse(w.createdAt) <= now.getTime())
     .toArray();
-  return recent.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
+  return recent.sort((a, b) => (a.lastActivityAt < b.lastActivityAt ? 1 : -1))[0];
 }
 
 export interface LoadedItem {

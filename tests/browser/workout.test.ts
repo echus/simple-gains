@@ -134,21 +134,61 @@ test('shows a name from the day, the date and start time, and a running timer', 
   const name = page.getByLabel('Workout name');
   await expect(name).toHaveValue('Thursday workout'); // en-US, the test browsers' language
   await expect(page.getByText(/^Thu, Nov 26 · 6:05\sPM$/)).toBeVisible(); // \s: Chrome puts a narrow space before PM
-  const timer = page.getByLabel('Time since the start');
+  const timer = page.getByLabel('Workout time');
   await expect(timer).toHaveText('0:00');
   // The name on the left, the date and timer on the right
   const x = async (l: typeof name) => (await l.boundingBox())!.x;
   expect(await x(name)).toBeLessThan(await x(timer));
 
-  await page.clock.runFor(21 * 60_000 + 7_000);
-  await expect(timer).toHaveText('21:07');
-
-  await name.fill('Upper A');
   await addExercise(page, 'Squat');
-  await page.getByRole('button', { name: 'Finish workout' }).click();
-  await page.getByRole('link', { name: /Upper A/ }).click();
-  await expect(page.getByLabel('Workout name')).toHaveValue('Upper A');
-  await expect(timer).toHaveCount(0);
+  await page.clock.runFor(7 * 60_000 + 7_000);
+  await expect(timer).toHaveText('7:07');
+});
+
+test('pauses the timer at the last change, and ends the workout an hour after it', async ({ page }) => {
+  // The test clock runs on in real time between steps, so times can be a few seconds on.
+  // fastForward jumps without firing the timer's tick for every second between
+  await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  await page.clock.fastForward(20 * 60_000);
+  await page.getByLabel('Set 1 weight in kg').fill('100');
+  await page.getByLabel('Set 1 reps').fill('5');
+  const done = page.getByRole('button', { name: 'Set 1 done' });
+  await done.click(); // the last change, at about 20:00
+  await expect(done).toHaveAttribute('aria-pressed', 'true'); // written, before the clock moves on
+  const timer = page.getByLabel('Workout time');
+
+  // Ten minutes on: it stands on the length to the last change, and stays there
+  await page.clock.fastForward(10 * 60_000 + 5_000);
+  await expect(timer).toHaveClass(/paused/);
+  const paused = await timer.textContent();
+  expect(paused).toMatch(/^20:\d\d$/);
+  await page.clock.fastForward(30 * 60_000);
+  await expect(timer).toHaveText(paused!);
+
+  // A change before the hour is up: the break counts, and it's going again
+  await page.getByRole('button', { name: 'Add set to Squat' }).click(); // 40 minutes on, at about 1:00:05
+  await expect(page.getByLabel('Set 2 weight in kg')).toBeVisible();
+  await expect(timer).toHaveText(/^1:00:\d\d$/);
+  await expect(timer).not.toHaveClass(/paused/);
+
+  // An hour after that it has ended, on the length to that change, and the app opens on the list
+  await page.clock.fastForward(61 * 60_000);
+  await expect(timer).toHaveClass(/ended/);
+  const length = await timer.textContent();
+  expect(length).toMatch(/^1:00:\d\d$/);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
+  const row = page.getByRole('list', { name: 'Workouts' }).getByRole('link');
+  await expect(row).toContainText('Squat');
+  await expect(row).not.toContainText('in progress');
+
+  // A change now doesn't move its end
+  await row.click();
+  await page.getByRole('button', { name: 'Add set to Squat' }).click();
+  await expect(page.getByLabel('Set 3 weight in kg')).toBeVisible();
+  await expect(timer).toHaveText(length!);
 });
 
 test('keeps an exercise note, shown as grey "Add note" while empty', async ({ page }) => {
@@ -257,19 +297,6 @@ test('renames an exercise when the field is left', async ({ page }) => {
   await page.getByLabel('Exercise name').fill('');
   await page.getByLabel('Exercise name').blur();
   await expect(page.getByLabel('Exercise name')).toHaveValue('Back squat');
-});
-
-test('finishes into the list, which shows the workout', async ({ page }) => {
-  await startWorkout(page);
-  await addExercise(page, 'Squat');
-  await page.getByRole('button', { name: 'Finish workout' }).click();
-  const row = page.getByRole('list', { name: 'Workouts' }).getByRole('link');
-  await expect(row).toContainText('Squat');
-  await expect(row).not.toContainText('in progress');
-
-  // Finished: the app opens on the list, not in the workout
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
 });
 
 test('opens back into a workout that is going', async ({ page }) => {

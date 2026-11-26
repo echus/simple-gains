@@ -7,13 +7,13 @@
   import { clearHistory, edit } from '$lib/workouts/undo.svelte';
   import {
     dropIfEmpty,
-    finishWorkout,
     loadWorkout,
     updateWorkout,
+    workoutLength,
+    workoutState,
     type LoadedWorkout,
   } from '$lib/workouts/workouts';
   import { watch } from '$lib/ui/live';
-  import { go, listPath } from '$lib/ui/routes.svelte';
 
   // One workout: logging it and editing it later are the same screen
   let { id }: { id: string } = $props();
@@ -38,10 +38,6 @@
     dropIfEmpty(id);
   });
 
-  async function finish() {
-    await finishWorkout(id);
-    go(listPath);
-  }
 </script>
 
 <main>
@@ -49,11 +45,13 @@
     <p class="gone">This workout is not on this device.</p>
   {:else if loaded}
     {@const { workout, items } = loaded}
+    {@const state = workoutState(workout, now)}
     <!-- The whole workout on one white sheet, its exercises split by faint lines -->
     <div class="sheet">
       <!-- The workout's own details, on a faint grey band at the top of the sheet. The name and
            its note on the left; the date and start time and, level with the note, the timer on
-           the right. The timer runs until the workout is finished -->
+           the right. The timer ticks while the workout is going, and stands on its length once
+           it pauses or ends (see workouts.ts) -->
       <header class="head">
         <TextField
           wrap
@@ -75,9 +73,13 @@
             save={(notes) => edit(id, () => updateWorkout(id, { notes }), `workouts:${id}:notes`)}
           />
         </div>
-        {#if !workout.finishedAt}
-          <p class="timer" aria-label="Time since the start">{formatElapsed(now - Date.parse(workout.createdAt))}</p>
-        {/if}
+        <p
+          class="timer {state}"
+          aria-label="Workout time"
+          title={state === 'going' ? undefined : state === 'paused' ? 'Paused: no change for 10 minutes' : 'Ended'}
+        >
+          {formatElapsed(workoutLength(workout, now))}
+        </p>
       </header>
 
       <ul class="items" aria-label="Exercises">
@@ -88,10 +90,6 @@
 
       <AddExercise workoutId={id} autofocus={items.length === 0} />
     </div>
-
-    {#if !workout.finishedAt}
-      <button class="finish" onclick={finish}>Finish workout</button>
-    {/if}
   {/if}
 </main>
 
@@ -150,6 +148,11 @@
     color: var(--muted);
   }
 
+  /* Standing still: fainter, so it doesn't look stuck while ticking */
+  .timer.paused {
+    color: var(--icon-quiet);
+  }
+
   /* A white sheet on the page, as the lists in Dumb Tasks */
   .sheet {
     position: relative;
@@ -178,17 +181,4 @@
   }
 
 
-  /* Filled in ink: the one big action on the screen */
-  .finish {
-    display: block;
-    width: 100%;
-    margin-top: 20px;
-    padding: 12px;
-    border: none;
-    border-radius: var(--radius);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-    cursor: pointer;
-  }
 </style>

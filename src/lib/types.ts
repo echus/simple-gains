@@ -40,8 +40,8 @@ export interface Workout {
   time: string | null; // HH:MM. Imported workouts can have none
   name: string;
   notes: string;
-  finishedAt: string | null; // ISO timestamps throughout
-  createdAt: string;
+  createdAt: string; // ISO timestamps throughout. When it started - its timer counts from here
+  lastActivityAt: string; // the last change while it was live: it ends an hour after, and its length runs to here
   updatedAt: string;
 }
 

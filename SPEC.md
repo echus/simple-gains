@@ -127,7 +127,7 @@ src/lib/ui/status.svelte.ts    whether the database can be used
 ```
 Exercise     { id, displayName, movement, equipment, grip, angle, primaryMuscles[], assisted, isCustom }
 Alias        { name, exerciseId }
-Workout      { id, date, time, name, notes, finishedAt, createdAt, updatedAt }
+Workout      { id, date, time, name, notes, createdAt, lastActivityAt, updatedAt }
 WorkoutItem  { id, workoutId, exerciseId, nameAsTyped, position, notes }
 Set          { id, itemId, position, weight, unit, reps, isWarmup, done }
 ```
@@ -151,7 +151,8 @@ Set          { id, itemId, position, weight, unit, reps, isWarmup, done }
 | `Exercise.id` | Built-in - readable snake case such as `barbell_bench_press` that never changes. Custom - `custom_` and the first typed name in snake case, e.g. `custom_cable_y_raise`. A number is added if that id is taken |
 | `Workout.date` | `YYYY-MM-DD` in local time |
 | `Workout.time` | `HH:MM` or null - imported workouts can have no time |
-| `Workout.finishedAt` | Set by Finish. Only decides which workout the app opens into |
+| `Workout.createdAt` | The start - the timer counts from here |
+| `Workout.lastActivityAt` | The last change while the workout had not ended (see Ending) |
 | `position` | Fractional index (fractional-indexing) within the workout or the item |
 | `Set.weight` | As typed in `unit`. Per hand for dumbbells. 0 or the added load for bodyweight. Negative for assistance. Null until typed |
 | `Set.reps` | Null until typed |
@@ -180,8 +181,8 @@ Hash routes keep the system back button inside the installed app.
 | `#/e/<exerciseId>` | History of one exercise |
 | `#/import` | Import review |
 
-- The app opens into a workout that is not finished and was started in the last 6 hours -
-  opening the phone mid-session goes straight back to it
+- The app opens into a workout that has not ended - opening the phone mid-session goes straight
+  back to it
 - Otherwise it opens on the workout list
 
 ## Logging a workout
@@ -190,7 +191,7 @@ Hash routes keep the system back button inside the installed app.
 src/screens/Workout.svelte           the workout screen
 src/components/ExerciseCard.svelte   one exercise with its name, note, sets, last time and delete
 src/components/SetRow.svelte         one set
-src/lib/workouts/workouts.ts         new, repeat, finish
+src/lib/workouts/workouts.ts         new, repeat, going, paused or ended, length
 src/lib/workouts/items.ts            add, change, move and delete an exercise
 src/lib/workouts/sets.ts             add, edit, move and delete a set, typed numbers
 src/lib/workouts/order.ts            fractional index order
@@ -207,8 +208,7 @@ src/lib/workouts/order.ts            fractional index order
   "Thu, Nov 26 · 6:05 PM" in the browser's own time format. Smaller than the "simple gains" text
   mark
 - Under them, the workout note on the left and the timer on the right, level with it. The timer
-  shows the time since the start with seconds, e.g. "20:41" or "1:02:05", so it is clear it is
-  running. It shows until the workout is finished
+  shows the workout's length with seconds, e.g. "20:41" or "1:02:05" (see Ending)
 - The workout note is always there. It shows "Add a workout note" in grey while empty and runs
   under the date too, clear of the timer
 - No back link - the "simple gains" text mark and the browser's back both go to the list
@@ -262,7 +262,22 @@ src/lib/workouts/order.ts            fractional index order
   undo brings it back
 - The caret at the top right folds a card down to its name and a count such as "2/3 done". The
   fold lasts while the workout is open
-- Finish sets `finishedAt` and goes to the list
+
+### Ending
+
+There is no Finish button. A workout goes by its last change - any change that goes through
+undo, from a tick to a note.
+
+| Time since the last change | The workout is | The timer shows |
+| --- | --- | --- |
+| Under 10 minutes | Going | Start to now, ticking |
+| 10 minutes to an hour | Paused | Start to the last change, standing still in a fainter grey |
+| An hour or more | Ended | Start to the last change |
+
+- The length is always start to last change, so the timer never drops back once it stops
+- A change while paused counts the break as part of the workout, and the timer jumps on to now
+- Once ended, changes no longer move the last change - fixing a typo the next day leaves the
+  length alone. The app no longer opens into it and the list drops "in progress"
 
 ### Last time
 
@@ -556,7 +571,8 @@ loss in a round trip.
 
 - Papa Parse detects a comma or semicolon separator. A decimal comma is accepted in numbers
 - Column names are matched without case. Unknown columns are ignored
-- Imported workouts count as finished - the app never opens into one
+- Imported workouts have ended - their last change is their start, so the app never opens into
+  one
 
 | Problem | Result |
 | --- | --- |

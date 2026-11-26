@@ -19,7 +19,7 @@ describe('isDatabaseNewer', () => {
       sets: 'id, itemId',
       settings: 'key',
     });
-    newer.version(db.verno + 1).stores({ workouts: 'id, date, finishedAt' });
+    newer.version(db.verno + 1).stores({ workouts: 'id, date, lastActivityAt' });
     await newer.open();
     newer.close();
 
