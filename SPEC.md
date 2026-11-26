@@ -231,7 +231,7 @@ src/lib/workouts/order.ts            fractional index order
 - Each field holds only its number, centred. Its unit ("kg", "reps") sits just outside it, to
   the right
 - A done set shows its weight and reps as text in place of the fields, laid out the same so
-  nothing moves. A double-click or double tap makes them fields again - Enter
+  nothing moves. Its row has a faint green fill. A double-click or double tap makes them fields again - Enter
   or leaving the row puts the text back. The set stays done throughout
 - Only the "simple gains" text mark is lower case, as in Dumb Tasks. Everything else is in
   normal case

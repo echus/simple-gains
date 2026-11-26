@@ -29,6 +29,8 @@
   --fill-quiet: color-mix(in srgb, var(--muted) 26%, transparent);
   /* The set fields: fainter still, so a card of them doesn't shout */
   --fill-field: color-mix(in srgb, var(--muted) 14%, transparent);
+  /* A done set's row: a faint green, as the done days in Dumb Tasks */
+  --fill-done: color-mix(in srgb, #3fb950 16%, var(--surface));
 
   /* A faint light edge and haze around the cards */
   --glow-ring: rgb(255 255 255 / 0.14);
@@ -67,6 +69,7 @@
     --on-accent: #ffffff;
     --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
     --fill-field: color-mix(in srgb, var(--muted) 6%, transparent);
+    --fill-done: #e6f6ea;
     --glow-ring: rgb(0 0 0 / 0.1);
     --glow: transparent; /* no shadow on white: the edge is enough */
     --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
@@ -88,6 +91,7 @@
   --on-accent: #ffffff;
   --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
   --fill-field: color-mix(in srgb, var(--muted) 6%, transparent);
+  --fill-done: #e6f6ea;
   --glow-ring: rgb(0 0 0 / 0.1);
   --glow: transparent;
   --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));

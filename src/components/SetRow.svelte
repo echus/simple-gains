@@ -182,6 +182,11 @@
     border-radius: var(--radius);
   }
 
+  /* Done: a faint green row */
+  li.done {
+    background: var(--fill-done);
+  }
+
   .label {
     height: 36px;
     padding: 0 4px; /* clear of the hover fill's edges */
