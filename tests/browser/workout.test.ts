@@ -67,6 +67,23 @@ test('changes a done set after a double-click, and keeps it done', async ({ page
   await expect(page.getByLabel('Set 1 reps')).toHaveText('6 reps');
 });
 
+test('fills the sets below as the first is typed, in one undo step', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  await page.getByRole('button', { name: 'Add set to Squat' }).click();
+  await page.getByRole('button', { name: 'Add set to Squat' }).click();
+  await page.getByLabel('Set 1 weight in kg').pressSequentially('100');
+  await page.getByLabel('Set 1 reps').pressSequentially('5');
+  for (const n of [2, 3]) {
+    await expect(page.getByLabel(`Set ${n} weight in kg`)).toHaveValue('100');
+    await expect(page.getByLabel(`Set ${n} reps`)).toHaveValue('5');
+  }
+  await page.getByLabel('Set 1 reps').blur();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  for (const n of [1, 2, 3]) await expect(page.getByLabel(`Set ${n} reps`)).toHaveValue('');
+  await expect(page.getByLabel('Set 3 weight in kg')).toHaveValue('100');
+});
+
 test('ticks a set only once its weight and reps are in', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Pull-up');

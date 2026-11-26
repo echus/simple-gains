@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
   import { endTyping } from '$lib/workouts/undo.svelte';
-  import { deleteSet, formatNumber, parseReps, parseWeight, setItemUnit, updateSet } from '$lib/workouts/sets';
+  import { deleteSet, formatNumber, parseReps, parseWeight, setItemUnit, updateSet, updateSetAndBelow } from '$lib/workouts/sets';
   import type { WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
@@ -32,13 +32,13 @@
   function typeWeight(e: Event) {
     weightDraft = (e.currentTarget as HTMLInputElement).value;
     const weight = parseWeight(weightDraft);
-    if (weight !== undefined) change(() => updateSet(set.id, { weight }), `sets:${set.id}:weight`);
+    if (weight !== undefined) change(() => updateSetAndBelow(set.id, { weight }), `sets:${set.id}:weight`);
   }
 
   function typeReps(e: Event) {
     repsDraft = (e.currentTarget as HTMLInputElement).value;
     const reps = parseReps(repsDraft);
-    if (reps !== undefined) change(() => updateSet(set.id, { reps }), `sets:${set.id}:reps`);
+    if (reps !== undefined) change(() => updateSetAndBelow(set.id, { reps }), `sets:${set.id}:reps`);
   }
 
   // A set can be ticked once it has a weight and reps: as typed, while the write is on its way

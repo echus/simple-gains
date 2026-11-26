@@ -249,6 +249,9 @@ src/lib/workouts/order.ts            fractional index order
 
 ### Adding sets and exercises
 
+- Typing a working set's weight or reps fills the sets below it that are not done - each takes
+  the new value while it is blank or still has the old one. A set given a value of its own keeps
+  it. Warm-ups neither lead nor follow. One undo step takes it all back
 - The + in a circle at the top right of the card adds a set. It copies the last set's weight,
   unit, reps and warm-up and starts not done
 - A new exercise gets one set copied from the first working set of last time - a blank set

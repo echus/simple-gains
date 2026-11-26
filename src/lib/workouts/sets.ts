@@ -36,6 +36,30 @@ export async function updateSet(
   await db.sets.update(id, changes);
 }
 
+/**
+ * Changes a set's weight or reps, and the sets below it follow: each later working set that
+ * isn't done takes the new value while it's blank or still has the old one. A set given a value
+ * of its own keeps it. Warm-ups neither lead nor follow.
+ */
+export async function updateSetAndBelow(id: string, changes: Partial<Pick<WorkoutSet, 'weight' | 'reps'>>): Promise<void> {
+  await db.transaction('rw', db.sets, async () => {
+    const set = await db.sets.get(id);
+    if (!set) return;
+    await db.sets.update(id, changes);
+    if (set.isWarmup) return;
+    const below = (await db.sets.where('itemId').equals(set.itemId).toArray())
+      .filter((s) => s.position > set.position && !s.done && !s.isWarmup);
+    for (const later of below) {
+      const follow: Partial<WorkoutSet> = {};
+      for (const field of ['weight', 'reps'] as const) {
+        if (!(field in changes)) continue;
+        if (later[field] === null || later[field] === set[field]) follow[field] = changes[field];
+      }
+      if (Object.keys(follow).length) await db.sets.update(later.id, follow);
+    }
+  });
+}
+
 export async function deleteSet(id: string): Promise<void> {
   await db.sets.delete(id);
 }

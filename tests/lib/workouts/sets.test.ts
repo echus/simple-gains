@@ -11,6 +11,7 @@ import {
   setItemUnit,
   setLabels,
   updateSet,
+  updateSetAndBelow,
 } from '$lib/workouts/sets';
 import { newWorkout } from '$lib/workouts/workouts';
 
@@ -105,5 +106,47 @@ describe('setItemUnit', () => {
       ['lb', 100],
       ['lb', 100],
     ]);
+  });
+});
+
+describe('updateSetAndBelow', () => {
+  async function fourSets() {
+    const itemId = await addItem(await newWorkout(), 'Squat');
+    for (let i = 0; i < 3; i++) await addSet(itemId);
+    return (await db.sets.where('itemId').equals(itemId).toArray()).sort(byPosition);
+  }
+  const values = async (sets: { id: string }[]) =>
+    Promise.all(sets.map(async (s) => { const r = (await db.sets.get(s.id))!; return [r.weight, r.reps]; }));
+
+  it('fills the blank sets below', async () => {
+    const sets = await fourSets();
+    await updateSetAndBelow(sets[0].id, { weight: 100 });
+    await updateSetAndBelow(sets[0].id, { reps: 5 });
+    expect(await values(sets)).toEqual([[100, 5], [100, 5], [100, 5], [100, 5]]);
+  });
+
+  it('moves the sets below that still follow, and leaves one given its own value', async () => {
+    const sets = await fourSets();
+    await updateSetAndBelow(sets[0].id, { weight: 100, reps: 5 });
+    await updateSet(sets[2].id, { weight: 90 });
+    await updateSetAndBelow(sets[1].id, { weight: 105 });
+    expect(await values(sets)).toEqual([[100, 5], [105, 5], [90, 5], [105, 5]]);
+  });
+
+  it('follows each key press, as typing does', async () => {
+    const sets = await fourSets();
+    for (const weight of [1, 10, 102.5]) await updateSetAndBelow(sets[0].id, { weight });
+    expect((await values(sets)).map(([w]) => w)).toEqual([102.5, 102.5, 102.5, 102.5]);
+  });
+
+  it('leaves sets above, done sets and warm-ups alone, and a warm-up leads nothing', async () => {
+    const sets = await fourSets();
+    await updateSet(sets[0].id, { isWarmup: true });
+    await updateSet(sets[2].id, { done: true, weight: 80, reps: 8 });
+    await updateSet(sets[3].id, { isWarmup: true });
+    await updateSetAndBelow(sets[1].id, { weight: 100, reps: 5 });
+    expect(await values(sets)).toEqual([[null, null], [100, 5], [80, 8], [null, null]]);
+    await updateSetAndBelow(sets[0].id, { weight: 40 });
+    expect((await values(sets)).map(([w]) => w)).toEqual([40, 100, 80, null]);
   });
 });
