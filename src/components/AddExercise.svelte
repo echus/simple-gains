@@ -42,18 +42,14 @@
 </form>
 
 <style>
-  /* Laid out like the New workout row, on a card of its own */
+  /* Laid out like the New workout row, at the foot of the workout's sheet */
   form {
     display: flex;
     align-items: center;
     gap: 10px;
     min-height: 46px;
     padding: 0 12px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow:
-      inset 0 0 0 1px var(--glow-ring),
-      0 0 10px var(--glow);
+    border-top: 1px solid var(--bg);
   }
 
   .ring {

@@ -28,12 +28,17 @@ export function formatTime(time: string): string {
   return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
-/** Time since the start in whole minutes, e.g. "0 mins", "1 min", "20 mins", "1 hr 5 mins". */
+/** Time since the start as a running clock, e.g. "0:05", "20:41", "1:02:05". */
 export function formatElapsed(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 60_000));
-  const hours = Math.floor(total / 60);
-  const mins = total % 60;
-  const minText = `${mins} ${mins === 1 ? 'min' : 'mins'}`;
-  if (!hours) return minText;
-  return mins ? `${hours} hr ${minText}` : `${hours} hr`;
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+/** The name a new workout starts with, from its day, e.g. "Thursday workout". */
+export function defaultName(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long' })} workout`;
 }

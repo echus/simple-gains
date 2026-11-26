@@ -5,19 +5,18 @@ const MIN = 60_000;
 
 describe('formatElapsed', () => {
   it.each([
-    [0, '0 mins'],
-    [59_999, '0 mins'],
-    [MIN, '1 min'],
-    [20 * MIN + 59_000, '20 mins'],
-    [60 * MIN, '1 hr'],
-    [61 * MIN, '1 hr 1 min'],
-    [125 * MIN, '2 hr 5 mins'],
+    [0, '0:00'],
+    [5_999, '0:05'],
+    [MIN, '1:00'],
+    [20 * MIN + 41_000, '20:41'],
+    [60 * MIN, '1:00:00'],
+    [62 * MIN + 5_000, '1:02:05'],
   ])('shows %i ms as %j', (ms, text) => {
     expect(formatElapsed(ms)).toBe(text);
   });
 
   it('shows 0 for a start a moment ahead, as a clock that is a little off gives', () => {
-    expect(formatElapsed(-5_000)).toBe('0 mins');
+    expect(formatElapsed(-5_000)).toBe('0:00');
   });
 });
 

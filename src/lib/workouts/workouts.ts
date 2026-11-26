@@ -1,7 +1,7 @@
 import { ulid } from 'ulid';
 import { db } from '../db';
 import type { Workout, WorkoutItem, WorkoutSet } from '../types';
-import { localDate, localTime } from './dates';
+import { defaultName, localDate, localTime } from './dates';
 import { byPosition } from './order';
 
 /** How long after its start an unfinished workout is still the one the app opens into. */
@@ -10,11 +10,12 @@ export const RESUME_WITHIN = 6 * 60 * 60 * 1000;
 /** A blank workout for now. Returns its id. */
 export async function newWorkout(now = new Date()): Promise<string> {
   const at = now.toISOString();
+  const date = localDate(now);
   const workout: Workout = {
     id: ulid(now.getTime()),
-    date: localDate(now),
+    date,
     time: localTime(now),
-    name: '',
+    name: defaultName(date),
     notes: '',
     finishedAt: null,
     createdAt: at,
@@ -48,13 +49,14 @@ export async function deleteWorkout(id: string): Promise<void> {
 }
 
 /**
- * Deletes a workout that was opened and left with nothing in it, so stray taps on New don't
- * fill the list. Returns whether it did.
+ * Deletes a workout that was opened and left with nothing in it - no exercise, no note and the
+ * name it started with - so stray taps on New don't fill the list. Returns whether it did.
  */
 export async function dropIfEmpty(id: string): Promise<boolean> {
   return db.transaction('rw', db.workouts, db.items, async () => {
     const workout = await db.workouts.get(id);
-    if (!workout || workout.name.trim() || workout.notes.trim()) return false;
+    if (!workout || workout.notes.trim()) return false;
+    if (workout.name.trim() && workout.name !== defaultName(workout.date)) return false;
     if ((await db.items.where('workoutId').equals(id).count()) > 0) return false;
     await db.workouts.delete(id);
     return true;

@@ -17,11 +17,12 @@ import {
 const HOUR = 60 * 60 * 1000;
 
 describe('newWorkout', () => {
-  it('has the local date and time', async () => {
+  it('has the local date and time, and a name from its day', async () => {
     // 23:30 local: toISOString would give the next day in a zone west of UTC, the same in UTC
     const at = new Date(2026, 10, 26, 23, 30);
     const workout = await db.workouts.get(await newWorkout(at));
-    expect(workout).toMatchObject({ date: '2026-11-26', time: '23:30', name: '', notes: '', finishedAt: null });
+    expect(workout).toMatchObject({ date: '2026-11-26', time: '23:30', notes: '', finishedAt: null });
+    expect(workout!.name).toBe(`${at.toLocaleDateString(undefined, { weekday: 'long' })} workout`);
   });
 });
 
@@ -55,7 +56,7 @@ describe('workoutToResume', () => {
 });
 
 describe('dropIfEmpty', () => {
-  it('deletes a workout with nothing in it', async () => {
+  it('deletes a workout with nothing in it, its name as it started', async () => {
     const id = await newWorkout();
     expect(await dropIfEmpty(id)).toBe(true);
     expect(await db.workouts.get(id)).toBeUndefined();

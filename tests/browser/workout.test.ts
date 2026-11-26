@@ -113,26 +113,27 @@ test('switches the unit of every set of an exercise', async ({ page }) => {
   await expect(page.getByLabel('Set 2 weight in lb')).toHaveValue('100');
 });
 
-test('shows the date, a timer and the start time, with no name to type', async ({ page }) => {
+test('shows a name from the day, the date and start time, and a running timer', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 26, 18, 5) });
   await startWorkout(page);
-  await expect(page.getByLabel('Workout name')).toHaveCount(0);
-  const title = page.getByRole('heading', { level: 2 }).first();
-  const [date, timer, time] = await title.locator('span').all();
-  await expect(date).toHaveText('Thu, Nov 26'); // en-US, the test browsers' language
-  await expect(time).toHaveText('6:05 PM');
-  await expect(timer).toHaveText('0 mins');
-  const x = async (l: typeof date) => (await l.boundingBox())!.x;
-  expect(await x(date)).toBeLessThan(await x(timer));
-  expect(await x(timer)).toBeLessThan(await x(time));
+  const name = page.getByLabel('Workout name');
+  await expect(name).toHaveValue('Thursday workout'); // en-US, the test browsers' language
+  await expect(page.getByText(/^Thu, Nov 26 · 6:05\sPM$/)).toBeVisible(); // \s: Chrome puts a narrow space before PM
+  const timer = page.getByLabel('Time since the start');
+  await expect(timer).toHaveText('0:00');
+  // The name on the left, the date and timer on the right
+  const x = async (l: typeof name) => (await l.boundingBox())!.x;
+  expect(await x(name)).toBeLessThan(await x(timer));
 
-  await page.clock.runFor(21 * 60_000);
-  await expect(timer).toHaveText('21 mins');
+  await page.clock.runFor(21 * 60_000 + 7_000);
+  await expect(timer).toHaveText('21:07');
 
+  await name.fill('Upper A');
   await addExercise(page, 'Squat');
   await page.getByRole('button', { name: 'Finish workout' }).click();
-  await page.getByRole('link', { name: /Nov 26/ }).click();
-  await expect(page.getByLabel('Time since the start')).toHaveCount(0);
+  await page.getByRole('link', { name: /Upper A/ }).click();
+  await expect(page.getByLabel('Workout name')).toHaveValue('Upper A');
+  await expect(timer).toHaveCount(0);
 });
 
 test('keeps an exercise note, shown as grey "Add note" while empty', async ({ page }) => {
@@ -144,6 +145,25 @@ test('keeps an exercise note, shown as grey "Add note" while empty', async ({ pa
   await note.blur();
   await page.reload();
   await expect(page.getByLabel('Note for Squat')).toHaveValue('Belt from set 3');
+});
+
+test('grows a note with its text, and wraps a long workout name', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await startWorkout(page);
+  await addExercise(page, 'Bench press');
+  const note = page.getByLabel('Note for Bench press');
+  const oneLine = (await note.boundingBox())!.height;
+  await note.fill('Pause each rep at the chest, elbows tucked, slow on the way down');
+  await note.blur();
+  await expect.poll(async () => (await note.boundingBox())!.height).toBeGreaterThan(oneLine * 1.5);
+  await expect.poll(() => note.evaluate((n) => n.scrollHeight <= n.clientHeight)).toBe(true);
+
+  const name = page.getByLabel('Workout name');
+  await name.fill('Upper body with extra arm work');
+  await name.press('Enter');
+  await expect(name).not.toBeFocused();
+  await expect(name).toHaveValue('Upper body with extra arm work');
+  await expect.poll(() => name.evaluate((n) => n.scrollHeight <= n.clientHeight)).toBe(true);
 });
 
 test('deletes an exercise with its bin, and undo brings it back', async ({ page }) => {

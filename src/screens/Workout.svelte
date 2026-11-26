@@ -23,10 +23,10 @@
   let loaded = $state.raw<LoadedWorkout | null | undefined>(undefined);
   $effect(() => watch(() => loadWorkout(id), (read) => (loaded = read ?? null)));
 
-  // The clock for the timer: each 10 seconds is often enough for whole minutes
+  // The clock for the timer, which shows seconds so it's clear it's running
   let now = $state(Date.now());
   $effect(() => {
-    const timer = setInterval(() => (now = Date.now()), 10_000);
+    const timer = setInterval(() => (now = Date.now()), 1_000);
     return () => clearInterval(timer);
   });
 
@@ -51,34 +51,48 @@
   {:else if loaded}
     {@const { workout, items } = loaded}
     {@const colours = exerciseColours(items.map(({ item }) => item.exerciseId))}
-    <!-- No name to type: the date and start time say which workout it is. The timer in the
-         middle runs until it's finished -->
-    <h2 class="title">
-      <span class="date">{formatDate(workout.date)}</span>
-      {#if !workout.finishedAt}
-        <span class="timer" aria-label="Time since the start">{formatElapsed(now - Date.parse(workout.createdAt))}</span>
-      {/if}
-      {#if workout.time}<span class="time">{formatTime(workout.time)}</span>{/if}
-    </h2>
+    <!-- The whole workout on one white sheet, its exercises split by faint lines -->
+    <div class="sheet">
+      <!-- The name on the left. On the right the date and start time, and under them the
+           timer, which runs until the workout is finished -->
+      <div class="top">
+        <TextField
+          wrap
+          class="workout-name"
+          label="Workout name"
+          placeholder="Workout name"
+          value={workout.name}
+          save={(name) => edit(id, () => updateWorkout(id, { name }), `workouts:${id}:name`)}
+        />
+        <div class="when">
+          <p class="started">
+            {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}
+          </p>
+          {#if !workout.finishedAt}
+            <p class="timer" aria-label="Time since the start">{formatElapsed(now - Date.parse(workout.createdAt))}</p>
+          {/if}
+        </div>
+      </div>
 
-    <!-- Under the date, as the exercise notes sit under their names: grey until written in -->
-    <div class="notes">
-      <TextField
-        multiline
-        label="Workout note"
-        placeholder="Add a workout note"
-        value={workout.notes}
-        save={(notes) => edit(id, () => updateWorkout(id, { notes }), `workouts:${id}:notes`)}
-      />
+      <!-- Under the date, as the exercise notes sit under their names: grey until written in -->
+      <div class="notes">
+        <TextField
+          multiline
+          label="Workout note"
+          placeholder="Add a workout note"
+          value={workout.notes}
+          save={(notes) => edit(id, () => updateWorkout(id, { notes }), `workouts:${id}:notes`)}
+        />
+      </div>
+
+      <ul class="items" aria-label="Exercises">
+        {#each items as { item, sets }, i (item.id)}
+          <ExerciseCard {item} {sets} colour={colours[i]} />
+        {/each}
+      </ul>
+
+      <AddExercise workoutId={id} autofocus={items.length === 0} />
     </div>
-
-    <ul class="items" aria-label="Exercises">
-      {#each items as { item, sets }, i (item.id)}
-        <ExerciseCard {item} {sets} colour={colours[i]} />
-      {/each}
-    </ul>
-
-    <AddExercise workoutId={id} autofocus={items.length === 0} />
 
     {#if !workout.finishedAt}
       <button class="finish" onclick={finish}>Finish workout</button>
@@ -96,55 +110,67 @@
     color: var(--muted);
   }
 
-  /* Date, timer and time across one line: the timer stays centred */
-  .title {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: baseline;
-    gap: 8px;
-    margin: 0;
-    padding: 12px 2px;
+  /* The name takes the room the date and timer leave */
+  .top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 12px 4px;
+  }
+
+  .top :global(.workout-name) {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 1rem; /* below the brand's 1.25rem */
     font-weight: 700;
     letter-spacing: -0.01em;
+    line-height: 22px;
   }
 
-  .date {
-    grid-column: 1;
+  .when {
+    flex: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  .when p {
+    margin: 0;
+  }
+
+  .started {
+    color: var(--muted);
+    font-weight: 600;
+    line-height: 22px;
   }
 
   .timer {
-    grid-column: 2;
     color: var(--muted);
-    font-family: var(--font-body);
-    font-size: 14px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 
-  .time {
-    grid-column: 3;
-    justify-self: end;
-    color: var(--muted);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+  /* A white sheet on the page, as the lists in Dumb Tasks */
+  .sheet {
+    position: relative;
+    overflow: clip;
+    margin-top: 8px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow:
+      inset 0 0 0 1px var(--glow-ring),
+      0 0 10px var(--glow);
   }
 
   .items {
-    display: grid;
-    gap: 12px;
-    margin: 0 0 12px;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
   .notes {
-    margin: -6px 2px 12px;
+    padding: 0 12px 10px;
   }
 
   /* Filled in ink: the one big action on the screen */

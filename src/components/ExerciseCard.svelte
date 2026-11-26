@@ -104,15 +104,12 @@
 </li>
 
 <style>
-  /* A white card on the page, as the lists in Dumb Tasks */
+  /* One exercise on the workout's sheet, under a faint line: the page colour, as between the
+     rows of a list in Dumb Tasks */
   .card {
     position: relative;
     padding: 4px 8px 8px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow:
-      inset 0 0 0 1px var(--glow-ring),
-      0 0 10px var(--glow);
+    border-top: 1px solid var(--bg);
 
     /* The set row's columns: handle (build step 2), set number,
        weight, reps, done, and on a computer the delete × */
