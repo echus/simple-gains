@@ -103,6 +103,7 @@
       <input
         class="weight"
         aria-label="{name} weight in {set.unit}"
+        placeholder="–"
         inputmode="decimal"
         autocomplete="off"
         enterkeyhint="next"
@@ -132,6 +133,7 @@
       <input
         class="reps"
         aria-label="{name} reps"
+        placeholder="–"
         inputmode="numeric"
         autocomplete="off"
         enterkeyhint="done"
@@ -211,8 +213,8 @@
     font-size: 11px;
   }
 
-  /* A rounded grey box with the number centred in it, and its unit just outside. The card's
-     one text size, in fields and done text alike */
+  /* The number centred in its field, with no box until it has focus, and its unit just
+     outside. The card's one text size, in fields and done text alike */
   .field {
     display: flex;
     align-items: center;
@@ -237,7 +239,7 @@
   input {
     border: none;
     border-radius: var(--radius);
-    background: var(--fill-field);
+    background: none;
     font: inherit;
     caret-color: var(--accent);
     outline: none;
@@ -245,6 +247,13 @@
 
   input:focus {
     box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  /* With no box, a blank field shows a faint dash so it can still be found */
+  input::placeholder {
+    color: var(--icon-quiet);
+    font-weight: 400;
+    opacity: 1;
   }
 
   /* A set width for each unit, so the boxes line up from row to row */
@@ -289,8 +298,8 @@
     margin-left: 4px;
   }
 
-  /* A done set: the same, as text with no box. Double-clicked, it's fields again. Not bold:
-     the fields' numbers are, so a done set reads quieter */
+  /* A done set: the same, as plain text. Double-clicked, it's fields again. Not bold: the
+     fields' numbers are, so a done set reads quieter */
   .field.shown {
     font-weight: 400;
     cursor: default;

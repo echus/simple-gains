@@ -238,7 +238,8 @@ src/lib/workouts/order.ts            fractional index order
 - Text is 14px across the app. Only the "simple gains" text mark and the workout's date and
   time are larger. A done set's numbers are not bold
 - No column headings - the units in the fields say what each one is
-- The fields have a faint grey fill, so a card full of them stays quiet
+- The fields have no fill or border - only a thin outline while one has focus. A blank one shows
+  a faint "–". Typed numbers are bold, done ones are not
 - Each exercise has its own tick colour from the fluoro range of the Dumb Tasks icon circles -
   the same in every workout, moved along when it is too close to the card above
 - The unit beside a weight field ("kg", dotted) is a switch. A tap switches every set of the
