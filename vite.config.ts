@@ -16,6 +16,12 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     exclude: ['tests/browser/**'],
   },
+  // Its own port, clear of the Vite defaults other projects use: the browser keeps each port's
+  // data apart
+  server: {
+    port: 5190,
+    strictPort: true,
+  },
   // Lets `npm run preview` be reached through a Cloudflare quick tunnel for phone testing
   preview: {
     allowedHosts: ['.trycloudflare.com'],
