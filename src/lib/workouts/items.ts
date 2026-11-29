@@ -4,6 +4,7 @@ import { exerciseForName } from '../exercises/custom';
 import { defaultUnit } from '../settings.svelte';
 import type { WorkoutItem, WorkoutSet } from '../types';
 import { positionAtEnd, positionBefore } from './order';
+import { lastTime } from './last-time';
 import { firstPosition } from './sets';
 
 /**
@@ -68,8 +69,25 @@ export async function deleteItem(id: string): Promise<void> {
 export async function renameItem(id: string, name: string): Promise<void> {
   const typed = name.trim().replace(/\s+/g, ' ');
   if (!typed) throw new Error('An exercise needs a name.');
-  await db.transaction('rw', db.exercises, db.items, async () => {
+  await db.transaction('rw', [db.exercises, db.items, db.sets, db.workouts], async () => {
+    const item = await db.items.get(id);
+    if (!item) return;
     const exercise = await exerciseForName(typed);
     await db.items.update(id, { nameAsTyped: typed, exerciseId: exercise.id });
+    if (exercise.id !== item.exerciseId) await startFromLastTime(item.id, exercise.id, item.workoutId);
   });
+}
+
+/**
+ * An exercise still on its one blank set starts from last time: the set takes the weight,
+ * unit and reps of last time's first working set. Not done.
+ */
+async function startFromLastTime(itemId: string, exerciseId: string, workoutId: string): Promise<void> {
+  const sets = await db.sets.where('itemId').equals(itemId).toArray();
+  const [set] = sets;
+  if (sets.length !== 1 || set.weight !== null || set.reps !== null || set.done) return;
+  const last = await lastTime(exerciseId, workoutId);
+  if (!last) return;
+  const { weight, unit, reps } = last.sets[0];
+  await db.sets.update(set.id, { weight, unit, reps });
 }

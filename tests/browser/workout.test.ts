@@ -498,3 +498,23 @@ test('washes an exercise green once every set is done', async ({ page }) => {
   await card.getByRole('button', { name: 'Add set to Squat' }).click();
   await expect(card).not.toHaveClass(/\bcomplete\b/);
 });
+
+test('shows last time for an exercise, and a new one starts from it', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 23, 18, 0) });
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const before = exercise(page, 'Squat');
+  await before.getByRole('button', { name: 'Add set to Squat' }).click();
+  await before.getByLabel('Set 1 weight in kg').fill('60');
+  await before.getByLabel('Set 1 reps').fill('8');
+  await before.getByRole('button', { name: 'Set 1 done' }).click();
+  await before.getByRole('button', { name: 'Set 2 done' }).click();
+
+  await page.clock.setSystemTime(new Date(2026, 10, 26, 18, 0));
+  await startWorkout(page);
+  await addExercise(page, 'squat');
+  const card = exercise(page, 'squat');
+  await expect(card.getByText('Last time: 2×8 @ 60 kg')).toBeVisible();
+  await expect(card.getByLabel('Set 1 weight in kg')).toHaveValue('60');
+  await expect(card.getByLabel('Set 1 reps')).toHaveValue('8');
+});

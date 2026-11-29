@@ -278,8 +278,8 @@ src/lib/workouts/order.ts            fractional index order
 - "Add exercise", a pill at the left of a row at the foot of the sheet, adds an empty exercise and puts the caret in
   its name. It has no exercise (`exerciseId` '') until it is named. Letters typed before the name
   field shows go into it - on iPhone the tap focuses a hidden field first, so the keyboard opens
-- A new exercise gets one set copied from the first working set of last time - a blank set
-  when there is no last time
+- A new exercise starts from last time - once named, its one blank set takes the weight, unit
+  and reps of last time's first working set. A set already typed in keeps its values
 - The exercise name at the top of the card is a field. A new name saves on Enter or when the
   field is left and changes the exercise for that item only - past workouts keep theirs. A blank
   name puts the old one back, or leaves a new one unnamed. From build step 3 a new name goes
@@ -309,11 +309,20 @@ undo, from a tick to a note.
 
 ### Last time
 
-The hint under each card shows the latest earlier workout with the same `exerciseId` - the name
-typed there does not matter.
+```
+src/lib/workouts/last-time.ts   the lookup and the hint's wording
+```
 
-- Counts done working sets - warm-ups and sets never ticked are left out
-- Shows each set in its own unit
+A grey line with a clock over each card's sets shows the latest earlier workout where the
+exercise has a done working set. It goes by `exerciseId` - the name typed there does not
+matter.
+
+- Counts done working sets - warm-ups and sets never ticked are left out. A workout with none
+  is passed over
+- An exercise in that workout twice gives the sets of both
+- Sets in two units each show their own: "60 kg×8, 135 lb×5"
+- One set: "60 kg × 8"
+- The day of that workout shows on hover
 
 | Sets last time | Hint |
 | --- | --- |

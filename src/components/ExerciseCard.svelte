@@ -7,6 +7,9 @@
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
   import { addSet, moveSet, setLabels } from '$lib/workouts/sets';
   import { sortable } from '$lib/ui/drag-and-drop';
+  import { watch } from '$lib/ui/live';
+  import { formatDate } from '$lib/workouts/dates';
+  import { formatLastTime, lastTime, type LastTime } from '$lib/workouts/last-time';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
@@ -20,6 +23,14 @@
   const called = $derived(item.nameAsTyped || 'new exercise');
 
   const labels = $derived(setLabels(sets));
+
+  // What it was done with the last time before this workout (see last-time.ts). Read again when
+  // the exercise changes, or a set in another workout is ticked
+  let last = $state.raw<LastTime | null>(null);
+  $effect(() => {
+    const { exerciseId, workoutId } = item;
+    return watch(() => lastTime(exerciseId, workoutId), (read) => (last = read));
+  });
 
   // The name saves when the field is left or on Enter, not on each key press: each name
   // points to an exercise, and the letters on the way would make exercises of their own
@@ -135,6 +146,13 @@
           save={(notes) => change(() => updateItemNotes(item.id, notes), `items:${item.id}:notes`)}
         />
       </div>
+
+      <!-- Over the sets, so it's read before typing them -->
+      {#if last}
+        <p class="last" title="On {formatDate(last.date)}">
+          <Icon svg={ui.history} size={12} /><span>Last time: {formatLastTime(last.sets)}</span>
+        </p>
+      {/if}
 
       <!-- A set is dragged from anywhere on its row, within its own exercise -->
       <ul
@@ -270,6 +288,21 @@
   .note {
     margin: 0 0 6px 4px;
     color: var(--text);
+  }
+
+  /* Small and grey with a clock, apart from the note above it */
+  .last {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px 4px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .last :global(svg) {
+    flex: none;
   }
 
   .sets {
