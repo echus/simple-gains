@@ -315,6 +315,12 @@ li.pressing {
   transition: background-color 150ms ease 80ms;
 }
 
+/* The copy that follows the pointer is shaded from the start, not after the delay above */
+.drag-copy,
+.drag-copy * {
+  transition: none !important;
+}
+
 /* While a row is held, its own spot is the empty gap, and the other rows slide to move it */
 li.drag-source {
   visibility: hidden;

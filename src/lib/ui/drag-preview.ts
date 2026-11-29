@@ -24,6 +24,8 @@ export class DragPreview {
     const copy = row.cloneNode(true) as HTMLElement;
     copy.style.listStyle = 'none';
     copy.style.transform = '';
+    // Shaded as a held row, at once however quickly it was picked up (app.css)
+    copy.classList.add('pressing', 'drag-copy');
     // Parts on their way out (the sets of a card folding) are left out: the copy shows the
     // row as it will be
     if (without) copy.querySelectorAll(without).forEach((el) => el.remove());
