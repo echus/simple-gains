@@ -24,7 +24,8 @@
   <h1>
     <!-- Back to the list from anywhere, as is the browser's back. Over a message that the
          database can't be used it loads the app again -->
-    <a class="home" href={stopped ? './' : listPath}>simple gains</a>
+    <!-- Two-tone: "gains" in ink stands out, "simple" in grey keeps the name whole -->
+    <a class="home" href={stopped ? './' : listPath}><span class="soft">simple</span> gains</a>
   </h1>
   <!-- Positioned, so the menu's panel lines up with the header's right edge -->
   <div class="header-actions">
@@ -80,6 +81,10 @@
   .home {
     color: inherit;
     text-decoration: none;
+  }
+
+  .soft {
+    color: var(--muted);
   }
 
   .loading {

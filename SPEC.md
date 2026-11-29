@@ -244,7 +244,7 @@ src/lib/workouts/order.ts            fractional index order
   nothing moves. Its row has a faint green fill. A double-click or double tap makes them fields
   again - Enter or leaving the row puts the text back. The set stays done throughout
 - Only the "simple gains" text mark is lower case, as in Dumb Tasks. Everything else is in
-  normal case
+  normal case. The mark is two-tone - "simple" in grey, "gains" in ink
 - Text is 14px across the app. Only the "simple gains" text mark and the workout's date and
   time are larger
 - No column headings - the units in the fields say what each one is
