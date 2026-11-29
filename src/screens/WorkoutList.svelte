@@ -271,7 +271,7 @@
     gap: 6px;
     color: var(--done-ink);
     font-size: 0.9em;
-    font-weight: 400;
+    font-weight: 500;
   }
 
   .dot {

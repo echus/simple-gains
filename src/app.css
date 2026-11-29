@@ -234,7 +234,7 @@ textarea:focus-visible {
     0 1px 2px rgb(0 0 0 / 0.15);
   color: var(--text);
   font-size: 0.85rem;
-  font-weight: 400;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 }

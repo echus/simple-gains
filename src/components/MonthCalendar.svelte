@@ -165,7 +165,7 @@
   .worked {
     background: var(--fill-day);
     color: var(--text);
-    font-weight: 400;
+    font-weight: 500;
     cursor: pointer;
   }
 

@@ -380,7 +380,7 @@
     min-width: 0;
     margin: 0;
     font-size: 1em;
-    font-weight: 400;
+    font-weight: 500;
   }
 
   /* Grey, so the name still leads */

@@ -248,7 +248,7 @@
     border-radius: 999px;
     background: var(--danger);
     color: #ffffff;
-    font-weight: 400;
+    font-weight: 500;
     opacity: 0.75;
     transition: opacity 150ms;
   }
@@ -287,7 +287,7 @@
     border-radius: 999px; /* a pill, as the done row it may sit on */
     background: none;
     color: var(--text);
-    font-weight: 400;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
   }

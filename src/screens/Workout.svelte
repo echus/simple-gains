@@ -153,7 +153,7 @@
 
   .started {
     color: var(--muted);
-    font-weight: 400;
+    font-weight: 500;
   }
 
   /* The note runs under the date too, clear of the timer at its right */
