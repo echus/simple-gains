@@ -1,10 +1,11 @@
+import { generateKeyBetween } from 'fractional-indexing';
 import { ulid } from 'ulid';
 import { db } from '../db';
 import { exerciseForName } from '../exercises/custom';
 import { defaultUnit } from '../settings.svelte';
 import type { WorkoutItem, WorkoutSet } from '../types';
 import { positionAtEnd, positionBefore } from './order';
-import { lastTime } from './last-time';
+import { inUnit, lastTime } from './last-time';
 import { firstPosition } from './sets';
 
 /**
@@ -69,7 +70,7 @@ export async function deleteItem(id: string): Promise<void> {
 export async function renameItem(id: string, name: string): Promise<void> {
   const typed = name.trim().replace(/\s+/g, ' ');
   if (!typed) throw new Error('An exercise needs a name.');
-  await db.transaction('rw', [db.exercises, db.items, db.sets, db.workouts], async () => {
+  await db.transaction('rw', [db.exercises, db.items, db.sets, db.workouts, db.settings], async () => {
     const item = await db.items.get(id);
     if (!item) return;
     const exercise = await exerciseForName(typed);
@@ -79,15 +80,23 @@ export async function renameItem(id: string, name: string): Promise<void> {
 }
 
 /**
- * An exercise still on its one blank set starts from last time: the set takes the weight,
- * unit and reps of last time's first working set. Not done.
+ * An exercise still on its one blank set starts from last time: a set for each done set there,
+ * warm-ups too, with its weight and reps. Not done, and in the unit set in the menu.
  */
 async function startFromLastTime(itemId: string, exerciseId: string, workoutId: string): Promise<void> {
   const sets = await db.sets.where('itemId').equals(itemId).toArray();
-  const [set] = sets;
-  if (sets.length !== 1 || set.weight !== null || set.reps !== null || set.done) return;
+  const [blank] = sets;
+  if (sets.length !== 1 || blank.weight !== null || blank.reps !== null || blank.done) return;
   const last = await lastTime(exerciseId, workoutId);
   if (!last) return;
-  const { weight, unit, reps } = last.sets[0];
-  await db.sets.update(set.id, { weight, unit, reps });
+  const unit = await defaultUnit();
+  let position = blank.position;
+  for (const [i, from] of inUnit(last.withWarmups, unit).entries()) {
+    const values = { weight: from.weight, unit, reps: from.reps, isWarmup: from.isWarmup };
+    if (i === 0) await db.sets.update(blank.id, values);
+    else {
+      position = generateKeyBetween(position, null);
+      await db.sets.add({ id: ulid(), itemId, position, ...values, done: false });
+    }
+  }
 }

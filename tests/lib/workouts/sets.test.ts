@@ -5,6 +5,7 @@ import { addItem, moveItem } from '$lib/workouts/items';
 import { byPosition, positionBefore } from '$lib/workouts/order';
 import {
   addSet,
+  convertWeight,
   formatNumber,
   moveSet,
   parseReps,
@@ -72,10 +73,19 @@ describe('addSet', () => {
   it('copies the last set, not done', async () => {
     const itemId = await anItem();
     const [first] = await setsOf(itemId);
-    await updateSet(first.id, { weight: 60, reps: 8, unit: 'lb', isWarmup: true, done: true });
+    await updateSet(first.id, { weight: 60, reps: 8, isWarmup: true, done: true });
     await addSet(itemId);
     const [, second] = await setsOf(itemId);
-    expect(second).toMatchObject({ weight: 60, reps: 8, unit: 'lb', isWarmup: true, done: false });
+    expect(second).toMatchObject({ weight: 60, reps: 8, unit: 'kg', isWarmup: true, done: false });
+  });
+
+  it('is in the unit set in the menu, converted from a last set in the other', async () => {
+    const itemId = await anItem();
+    const [first] = await setsOf(itemId);
+    await updateSet(first.id, { weight: 135, reps: 5, unit: 'lb' });
+    await addSet(itemId);
+    const [, second] = await setsOf(itemId);
+    expect(second).toMatchObject({ weight: 61.25, reps: 5, unit: 'kg' });
   });
 
   it('adds each set after the last', async () => {
@@ -170,5 +180,15 @@ describe('moving', () => {
       { id: 'c', position: 'a1' },
     ];
     expect(positionBefore(rows, 'c', 'b') > 'a0').toBe(true);
+  });
+});
+
+describe('convertWeight', () => {
+  it('rounds to what can be loaded: 0.25 kg or 0.5 lb', () => {
+    expect(convertWeight(135, 'lb', 'kg')).toBe(61.25);
+    expect(convertWeight(60, 'kg', 'lb')).toBe(132.5);
+    expect(convertWeight(-20, 'kg', 'lb')).toBe(-44);
+    expect(convertWeight(60, 'kg', 'kg')).toBe(60);
+    expect(convertWeight(null, 'kg', 'lb')).toBeNull();
   });
 });

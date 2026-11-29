@@ -2,7 +2,7 @@ import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
 import { addItem, renameItem } from '$lib/workouts/items';
-import { formatLastTime, lastTime } from '$lib/workouts/last-time';
+import { formatLastTime, inUnit, lastTime } from '$lib/workouts/last-time';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
 import { newWorkout } from '$lib/workouts/workouts';
@@ -30,6 +30,10 @@ describe('formatLastTime', () => {
     [[[60, 8], [135, 5, 'lb']], '60 kg×8, 135 lb×5'],
   ] as [[number, number, Unit?][], string][])('%j as "%s"', (list, hint) => {
     expect(formatLastTime(sets(list))).toBe(hint);
+  });
+
+  it('reads in the unit set in the menu once converted', () => {
+    expect(formatLastTime(inUnit(sets([[135, 5, 'lb'], [135, 5, 'lb']]), 'kg'))).toBe('2×5 @ 61.25 kg');
   });
 });
 
@@ -66,13 +70,28 @@ describe('lastTime', () => {
 });
 
 describe('naming a new exercise', () => {
-  it('starts its blank set from last time', async () => {
-    await workoutWith(23, 'Squat', [[40, 5, true, true], [60, 8, true], [65, 6, true]]);
+  it("starts from every set done last time, warm-ups too, none of them done", async () => {
+    await workoutWith(23, 'Squat', [[40, 5, true, true], [60, 8, true], [65, 6, true], [70, 3, false]]);
     const workout = await newWorkout(new Date(2026, 10, 26, 18, 0));
     const item = await addItem(workout);
     await renameItem(item, 'Squat');
-    const [set] = await db.sets.where('itemId').equals(item).toArray();
-    expect(set).toMatchObject({ weight: 60, reps: 8, unit: 'kg', done: false });
+    const rows = (await db.sets.where('itemId').equals(item).toArray()).sort(byPosition);
+    expect(rows.map((s) => [s.weight, s.reps, s.isWarmup, s.done, s.unit])).toEqual([
+      [40, 5, true, false, 'kg'],
+      [60, 8, false, false, 'kg'],
+      [65, 6, false, false, 'kg'],
+    ]);
+  });
+
+  it('converts sets done in the other unit to the one set in the menu', async () => {
+    const { item: before } = await workoutWith(23, 'Squat', [[135, 5, true]]);
+    const [set] = await db.sets.where('itemId').equals(before).toArray();
+    await updateSet(set.id, { unit: 'lb' });
+    const workout = await newWorkout(new Date(2026, 10, 26, 18, 0));
+    const item = await addItem(workout);
+    await renameItem(item, 'Squat');
+    const [first] = await db.sets.where('itemId').equals(item).toArray();
+    expect(first).toMatchObject({ weight: 61.25, reps: 5, unit: 'kg' });
   });
 
   it('leaves sets already typed in', async () => {

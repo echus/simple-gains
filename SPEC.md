@@ -262,9 +262,11 @@ src/lib/workouts/order.ts            fractional index order
 - Tapping the set label shows a pill of light tint under it, as the done row it may sit on
 - The fields have no fill or border, even while typing - the caret shows which one it is. A blank
   one shows a faint "–". The numbers are not bold
-- The Options menu (the gear) has a Metric/Imperial switch. New exercises use its unit, and so do
+- The Options menu (the gear) has a Metric/Imperial switch. New sets use its unit, and so do
   sets with no weight yet. A set with a weight keeps its unit - relabelling its number would make
   it wrong. The unit after each weight is plain text
+- A weight copied into a new set from one in the other unit is converted and rounded to what
+  can be loaded - 0.25 kg or 0.5 lb, e.g. 135 lb → 61.25 kg
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number
   as negative - the iOS decimal keypad has no minus key
 - Every change writes on input - leaving the app mid-edit loses nothing
@@ -275,12 +277,13 @@ src/lib/workouts/order.ts            fractional index order
   the new value while it is blank or still has the old one. A set given a value of its own keeps
   it. Warm-ups neither lead nor follow. One undo step takes it all back
 - "Add set", a pill at the left of a row under the sets, adds a set. It copies the last set's weight,
-  unit, reps and warm-up and starts not done
+  reps and warm-up and starts not done
 - "Add exercise", a pill at the left under the exercises, adds an empty exercise and puts the caret in
   its name. It has no exercise (`exerciseId` '') until it is named. Letters typed before the name
   field shows go into it - on iPhone the tap focuses a hidden field first, so the keyboard opens
-- A new exercise starts from last time - once named, its one blank set takes the weight, unit
-  and reps of last time's first working set. A set already typed in keeps its values
+- A new exercise starts from last time - once named, its one blank set becomes a set for each
+  set done there, warm-ups too, with their weight and reps. None of them done. A set already
+  typed in keeps its values
 - The exercise name at the top of the card is a field. A new name saves on Enter or when the
   field is left and changes the exercise for that item only - past workouts keep theirs. A blank
   name puts the old one back, or leaves a new one unnamed. From build step 3 a new name goes
@@ -321,7 +324,7 @@ matter.
 - Counts done working sets - warm-ups and sets never ticked are left out. A workout with none
   is passed over
 - An exercise in that workout twice gives the sets of both
-- Sets in two units each show their own: "60 kg×8, 135 lb×5"
+- In the unit set in the menu - sets done in the other are converted
 - One set: "60 kg × 8"
 - The day of that workout shows on hover
 

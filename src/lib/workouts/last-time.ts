@@ -1,13 +1,14 @@
 import { db } from '../db';
-import type { WorkoutSet } from '../types';
+import type { Unit, WorkoutSet } from '../types';
 import { byPosition } from './order';
-import { formatNumber } from './sets';
+import { convertWeight, formatNumber } from './sets';
 import { byNewest } from './workouts';
 
 /** What an exercise was done with in an earlier workout: its done working sets, in order. */
 export interface LastTime {
   date: string; // the workout's
   sets: WorkoutSet[];
+  withWarmups: WorkoutSet[]; // every done set, warm-ups too: what a new exercise starts from
 }
 
 /**
@@ -26,15 +27,21 @@ export async function lastTime(exerciseId: string, workoutId: string): Promise<L
       .sort(byNewest);
     for (const workout of workouts) {
       const its = items.filter((i) => i.workoutId === workout.id).sort(byPosition);
-      const sets: WorkoutSet[] = [];
+      const done: WorkoutSet[] = [];
       for (const item of its) {
         const all = (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition);
-        sets.push(...all.filter((s) => s.done && !s.isWarmup && s.weight !== null && s.reps !== null));
+        done.push(...all.filter((s) => s.done && s.weight !== null && s.reps !== null));
       }
-      if (sets.length) return { date: workout.date, sets };
+      const sets = done.filter((s) => !s.isWarmup);
+      if (sets.length) return { date: workout.date, sets, withWarmups: done };
     }
     return null;
   });
+}
+
+/** Sets in one unit, converted where they were in the other (see convertWeight). */
+export function inUnit(sets: WorkoutSet[], unit: Unit): WorkoutSet[] {
+  return sets.map((s) => ({ ...s, weight: convertWeight(s.weight, s.unit, unit), unit }));
 }
 
 /** A weight for reading: a true minus sign for assistance. */

@@ -518,4 +518,6 @@ test('shows last time for an exercise, and a new one starts from it', async ({ p
   await expect(card.getByText('Last time: 2×8 @ 60 kg')).toBeVisible();
   await expect(card.getByLabel('Set 1 weight in kg')).toHaveValue('60');
   await expect(card.getByLabel('Set 1 reps')).toHaveValue('8');
+  await expect(card.getByLabel('Set 2 weight in kg')).toHaveValue('60');
+  await expect(card.getByRole('list', { name: 'Sets of squat' }).locator(':scope > li')).toHaveCount(2);
 });

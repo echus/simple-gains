@@ -9,17 +9,34 @@ export function firstPosition(): string {
   return generateKeyBetween(null, null);
 }
 
-/** Adds a set at the end of an exercise: a copy of the last one, not done. Returns its id. */
+const KG_PER_LB = 0.45359237;
+
+/**
+ * A weight in another unit, rounded to what can be loaded: to 0.25 kg or 0.5 lb. The same
+ * weight in the same unit.
+ */
+export function convertWeight(weight: number | null, from: Unit, to: Unit): number | null {
+  if (weight === null || from === to) return weight;
+  const step = to === 'kg' ? 0.25 : 0.5;
+  const converted = to === 'kg' ? weight * KG_PER_LB : weight / KG_PER_LB;
+  return Math.round(converted / step) * step;
+}
+
+/**
+ * Adds a set at the end of an exercise: a copy of the last one, not done, in the unit set in
+ * the menu - converted if the last one is in the other. Returns its id.
+ */
 export async function addSet(itemId: string): Promise<string> {
   return db.transaction('rw', db.sets, db.settings, async () => {
     const sets = (await db.sets.where('itemId').equals(itemId).toArray()).sort(byPosition);
     const last = sets.at(-1);
+    const unit = await defaultUnit();
     const set: WorkoutSet = {
       id: ulid(),
       itemId,
       position: positionAtEnd(sets),
-      weight: last?.weight ?? null,
-      unit: last?.unit ?? (await defaultUnit()),
+      weight: last ? convertWeight(last.weight, last.unit, unit) : null,
+      unit,
       reps: last?.reps ?? null,
       isWarmup: last?.isWarmup ?? false,
       done: false,
