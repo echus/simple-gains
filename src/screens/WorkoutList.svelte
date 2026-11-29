@@ -9,8 +9,8 @@
   import { go, workoutPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // A month's calendar, and under it that month's workouts, newest first. A day on the calendar
-  // opens its workout - or, on a day with more than one, lists just that day. Each shows its name first, its day in a small calendar block at the left,
+  // A month's calendar, and under it that month's workouts, newest first - or one day's, picked
+  // on the calendar. Each shows its name first, its day in a small calendar block at the left,
   // its exercises under the name, and its length - or, while it hasn't ended, a green dot that
   // it's in progress
 
@@ -45,19 +45,18 @@
     shown.day = null;
   }
 
-  // One workout that day: straight into it. More: list them, until the same day again
-  function openDay(day: string) {
-    const onDay = inMonth.filter((w) => w.workout.date === day);
-    if (onDay.length === 1) go(workoutPath(onDay[0].workout.id));
-    else shown.day = shown.day === day ? null : day;
+  // A day lists just its workouts, until the same day again or "Whole month"
+  function pickDay(day: string) {
+    shown.day = shown.day === day ? null : day;
   }
 
-  // "13 workouts in November", "1 workout on Thursday, November 26"
+  // "13 workouts in November", "1 workout on Thu, Nov 26"
   const heading = $derived.by(() => {
     const n = listed.length;
     const what = n === 1 ? 'workout' : 'workouts';
     if (!shown.day) return { n, words: `${what} in ${monthLabel(month)}` };
-    const day = new Date(`${shown.day}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    // Short, so "Whole month" fits beside it on a phone
+    const day = new Date(`${shown.day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     return { n, words: `${what} on ${day}` };
   });
 
@@ -72,14 +71,13 @@
   </div>
 
   {#if workouts}
-    <MonthCalendar {month} picked={shown.day} {counts} {first} {today} total={inMonth.length} {show} open={openDay} />
+    <MonthCalendar {month} picked={shown.day} {counts} {first} {today} {show} pick={pickDay} />
 
     <!-- The eye goes to the number; the words after are quieter -->
-    <h2 id="listed">
-      <span class="n">{heading.n}</span>
-      {heading.words}
+    <div class="listed">
+      <h2 id="listed"><span class="n">{heading.n}</span> {heading.words}</h2>
       {#if shown.day}<button class="whole" onclick={() => (shown.day = null)}>Whole month</button>{/if}
-    </h2>
+    </div>
     {#if listed.length}
       <ul class="sheet" aria-label="Workouts">
         {#each listed as { workout, exerciseNames } (workout.id)}
@@ -134,7 +132,7 @@
   /* Over the list: how many, and when. Plain above its sheet, as the bucket names in Dumb Tasks */
   h2 {
     margin: 0;
-    padding: 20px 2px 8px;
+    padding: 0;
     color: var(--muted);
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
@@ -146,14 +144,23 @@
     color: var(--text);
   }
 
+  /* The line over the list, with "Whole month" at its right while one day shows */
+  .listed {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 2px 8px;
+  }
+
   /* Back from one day to the month: quiet words, as "back to today" in Dumb Tasks */
   .whole {
-    margin-left: 8px;
+    flex: none;
     padding: 0;
     border: none;
     background: none;
     color: var(--muted);
-    font: inherit;
+    font-size: 0.85rem;
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
