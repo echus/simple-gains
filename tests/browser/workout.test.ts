@@ -182,7 +182,7 @@ test('shows a name from the day, the date and start time, and a running timer', 
   await expect(timer).toHaveText('7:07');
 });
 
-test('pauses the timer at the last change, and ends the workout an hour after it', async ({ page }) => {
+test('pauses the timer at the last change, and ends the workout two hours after it', async ({ page }) => {
   // The test clock runs on in real time between steps, so times can be a few seconds on.
   // fastForward jumps without firing the timer's tick for every second between
   await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
@@ -201,20 +201,21 @@ test('pauses the timer at the last change, and ends the workout an hour after it
   await expect(timer).toHaveClass(/paused/);
   const paused = await timer.textContent();
   expect(paused).toMatch(/^20:\d\d$/);
-  await page.clock.fastForward(30 * 60_000);
+  await page.clock.fastForward(80 * 60_000);
   await expect(timer).toHaveText(paused!);
 
-  // A change before the hour is up: the break counts, and it's going again
-  await page.getByRole('button', { name: 'Add set to Squat' }).click(); // 40 minutes on, at about 1:00:05
+  // A change before two hours are up, as after a long cardio block: the break counts, and it's
+  // going again
+  await page.getByRole('button', { name: 'Add set to Squat' }).click(); // 90 minutes on, at about 1:50:05
   await expect(page.getByLabel('Set 2 weight in kg')).toBeVisible();
-  await expect(timer).toHaveText(/^1:00:\d\d$/);
+  await expect(timer).toHaveText(/^1:50:\d\d$/);
   await expect(timer).not.toHaveClass(/paused/);
 
-  // An hour after that it has ended, on the length to that change, and the app opens on the list
-  await page.clock.fastForward(61 * 60_000);
+  // Two hours after that it has ended, on the length to that change, and the app opens on the list
+  await page.clock.fastForward(121 * 60_000);
   await expect(timer).toHaveClass(/ended/);
   const length = await timer.textContent();
-  expect(length).toMatch(/^1:00:\d\d$/);
+  expect(length).toMatch(/^1:50:\d\d$/);
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
   const row = page.getByRole('list', { name: 'Workouts' }).getByRole('link');

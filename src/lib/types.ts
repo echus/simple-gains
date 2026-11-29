@@ -41,7 +41,7 @@ export interface Workout {
   name: string;
   notes: string;
   createdAt: string; // ISO timestamps throughout. When it started - its timer counts from here
-  lastActivityAt: string; // the last change while it was live: it ends an hour after, and its length runs to here
+  lastActivityAt: string; // the last change while it was live: it ends two hours after, and its length runs to here
   updatedAt: string;
 }
 

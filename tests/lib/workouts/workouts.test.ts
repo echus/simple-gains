@@ -51,12 +51,13 @@ describe('workoutState and workoutLength', () => {
     expect(workoutState(w, at(start, 50).getTime())).toBe('paused');
     expect(workoutLength(w, at(start, 50).getTime())).toBe(40 * MIN);
     expect(workoutLength(w, at(start, 99).getTime())).toBe(40 * MIN);
+    expect(workoutState(w, at(start, 155).getTime())).toBe('paused'); // a long cardio block
   });
 
-  it('has ended from an hour, its length the same as when it paused', () => {
+  it('has ended from two hours, its length the same as when it paused', () => {
     const w = aWorkout(start, 40);
-    expect(workoutState(w, at(start, 100).getTime())).toBe('ended');
-    expect(workoutLength(w, at(start, 100).getTime())).toBe(40 * MIN);
+    expect(workoutState(w, at(start, 160).getTime())).toBe('ended');
+    expect(workoutLength(w, at(start, 160).getTime())).toBe(40 * MIN);
   });
 });
 
@@ -73,7 +74,7 @@ describe('a change through the undo history', () => {
   });
 
   it('leaves the end of a workout that has ended', async () => {
-    const start = new Date(Date.now() - 3 * 60 * MIN);
+    const start = new Date(Date.now() - 3 * 60 * MIN); // ended at two hours
     const id = await newWorkout(start);
     const itemId = await addItem(id, 'Squat');
     const [set] = await db.sets.where('itemId').equals(itemId).toArray();
@@ -93,7 +94,7 @@ describe('workoutToResume', () => {
   it('is the workout that has not ended', async () => {
     const now = new Date(2026, 10, 26, 20, 0);
     const id = await newWorkout(new Date(now.getTime() - 2 * HOUR));
-    await db.workouts.update(id, { lastActivityAt: new Date(now.getTime() - 40 * MIN).toISOString() });
+    await db.workouts.update(id, { lastActivityAt: new Date(now.getTime() - 100 * MIN).toISOString() });
     expect((await workoutToResume(now))?.id).toBe(id);
   });
 
@@ -104,9 +105,9 @@ describe('workoutToResume', () => {
     expect((await workoutToResume(now))?.id).toBe(later);
   });
 
-  it('is none an hour after the last change', async () => {
+  it('is none two hours after the last change', async () => {
     const now = new Date(2026, 10, 26, 20, 0);
-    await newWorkout(new Date(now.getTime() - 61 * MIN));
+    await newWorkout(new Date(now.getTime() - 121 * MIN));
     expect(await workoutToResume(now)).toBeUndefined();
   });
 

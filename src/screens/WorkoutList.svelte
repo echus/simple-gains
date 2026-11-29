@@ -10,7 +10,7 @@
   let workouts = $state.raw<WorkoutSummary[] | undefined>(undefined);
   $effect(() => watch(listWorkouts, (read) => (workouts = read)));
 
-  // For "in progress": a workout ends an hour after its last change, with no write to say so
+  // For "in progress": a workout ends two hours after its last change, with no write to say so
   let now = $state(Date.now());
   $effect(() => {
     const timer = setInterval(() => (now = Date.now()), 30_000);

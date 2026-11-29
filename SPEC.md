@@ -279,8 +279,8 @@ undo, from a tick to a note.
 | Time since the last change | The workout is | The timer shows |
 | --- | --- | --- |
 | Under 10 minutes | Going | Start to now, ticking |
-| 10 minutes to an hour | Paused | Start to the last change, standing still in a fainter grey |
-| An hour or more | Ended | Start to the last change |
+| 10 minutes to two hours | Paused | Start to the last change, standing still in a fainter grey |
+| Two hours or more | Ended | Start to the last change |
 
 - The length is always start to last change, so the timer never drops back once it stops
 - A change while paused counts the break as part of the workout, and the timer jumps on to now

@@ -6,14 +6,15 @@ import { byPosition } from './order';
 
 // No Finish button: a workout goes by its last change. Its length runs from its start to that
 // change. Ten minutes without one and its timer stops on that length, as it would end there.
-// An hour without one and it has ended: later edits don't move its end, and the app no longer
-// opens into it. A change before then counts the break as part of the workout.
+// Two hours without one and it has ended - long enough for a long cardio block between sets.
+// Later edits then don't move its end, and the app no longer opens into it. A change before
+// then counts the break as part of the workout.
 export const PAUSE_AFTER = 10 * 60 * 1000;
-export const END_AFTER = 60 * 60 * 1000;
+export const END_AFTER = 2 * 60 * 60 * 1000;
 
 export type WorkoutState = 'going' | 'paused' | 'ended';
 
-/** Whether a workout is going (changed in the last 10 minutes), paused or ended (an hour). */
+/** Whether a workout is going (changed in the last 10 minutes), paused or ended (two hours). */
 export function workoutState(workout: Pick<Workout, 'lastActivityAt'>, now = Date.now()): WorkoutState {
   const idle = now - Date.parse(workout.lastActivityAt);
   return idle < PAUSE_AFTER ? 'going' : idle < END_AFTER ? 'paused' : 'ended';
