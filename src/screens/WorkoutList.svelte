@@ -10,9 +10,9 @@
   import * as ui from '$lib/ui/icons';
 
   // A month's calendar, and under it that month's workouts, newest first - or one day's, picked
-  // on the calendar. Each shows its name first, its day in a small calendar block at the left,
-  // its exercises under the name, and its length - or, while it hasn't ended, a green dot that
-  // it's in progress
+  // on the calendar. Each shows its name first with its length beside it - or, while it hasn't
+  // ended, a green dot that it's in progress - its exercises under the name, and its day in a
+  // small calendar block at the right
 
   // Undefined until the first read
   let workouts = $state.raw<WorkoutSummary[] | undefined>(undefined);
@@ -85,10 +85,6 @@
           {@const going = workoutState(workout, now) !== 'ended'}
           <li>
             <a href={workoutPath(workout.id)}>
-              <span class="day" aria-hidden="true">
-                <span class="weekday">{day.weekday}</span>
-                <span class="date">{day.day}</span>
-              </span>
               <span class="body">
                 <span class="line">
                   <span class="name">{workout.name || 'Workout'}</span>
@@ -101,6 +97,10 @@
                 {#if exerciseNames.length}
                   <span class="exercises">{exerciseNames.join(', ')}</span>
                 {/if}
+              </span>
+              <span class="day" aria-hidden="true">
+                <span class="weekday">{day.weekday}</span>
+                <span class="date">{day.day}</span>
               </span>
             </a>
           </li>
@@ -229,12 +229,12 @@
   .line {
     display: flex;
     align-items: baseline;
-    gap: 12px;
+    gap: 10px;
   }
 
-  /* The workout's name leads */
+  /* The workout's name leads, its length or state just after it */
   .name {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     font-family: var(--font-title);
@@ -248,6 +248,7 @@
   .length {
     flex: none;
     color: var(--muted);
+    font-size: 0.9em;
     font-variant-numeric: tabular-nums;
   }
 
@@ -258,6 +259,7 @@
     align-items: center;
     gap: 6px;
     color: var(--done);
+    font-size: 0.9em;
     font-weight: 500;
   }
 
