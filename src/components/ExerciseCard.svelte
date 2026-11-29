@@ -236,13 +236,6 @@
     padding-bottom: 4px;
   }
 
-  /* More room at the sides on a wider screen, so the content isn't pressed to the left */
-  @media (min-width: 480px) {
-    .card {
-      padding-inline: 16px;
-    }
-  }
-
   /* A mouse gets the × on each set, where there's room for it */
   @media (hover: hover) and (min-width: 420px) {
     .card {
@@ -386,7 +379,8 @@
     transform: rotate(180deg);
   }
 
-  /* Last time's sets: a tinted box under the foot, its day at the top */
+  /* Last time's sets: a tinted box under the foot, its day at the top. Its text further in on a
+     wider screen, where the box is wide and the rows short */
   .past {
     margin: 8px 4px 0;
     padding: 8px 12px 10px;
@@ -394,6 +388,12 @@
     background: var(--fill-quiet);
     font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 480px) {
+    .past {
+      padding-left: 24px;
+    }
   }
 
   .caption {
