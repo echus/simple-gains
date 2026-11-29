@@ -8,6 +8,7 @@ import { db, isDatabaseNewer } from '$lib/db';
 import { loadUnits } from '$lib/settings.svelte';
 import { requestPersistentStorage } from '$lib/startup';
 import { startSync } from '$lib/sync/sync.svelte';
+import { addSamples } from '$lib/workouts/samples';
 import { watchInstall } from '$lib/ui/install.svelte';
 import { placeInDay, workoutToResume } from '$lib/workouts/workouts';
 import { go, router, workoutPath } from '$lib/ui/routes.svelte';
@@ -51,6 +52,8 @@ async function start() {
 
   requestPersistentStorage();
   await loadUnits().catch(() => {}); // kg until read
+  // A first visit gets a few sample workouts. Not in automated browsers: the tests start empty
+  if (!navigator.webdriver) await addSamples().catch(() => {});
 
   // Opening the phone mid-session goes straight back to the workout. Only at startup on the
   // list: the list must stay reachable while a workout is going

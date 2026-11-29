@@ -2,6 +2,7 @@
   import { commitImport, previewImport, type Outcome, type Picks } from '$lib/csv/commit';
   import { pending } from '$lib/csv/pending.svelte';
   import { go, listPath } from '$lib/ui/routes.svelte';
+  import { removeSamples } from '$lib/workouts/samples';
 
   // A CSV file's workouts, before they're written: the names to answer (only those that may be
   // an exercise already logged), the rows skipped, and what Import will add. Nothing is written
@@ -37,6 +38,7 @@
     failed = null;
     try {
       done = await commitImport(plan, picks);
+      await removeSamples(); // the user's own workouts are here now
       pending.value = null;
     } catch (e) {
       failed = (e as Error).message || 'Something went wrong.';

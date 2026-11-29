@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exercise, startWorkout } from './helpers.ts';
+import { addExercise, exercise, reloadSaved, startWorkout } from './helpers.ts';
 
 // Logging a workout in a real browser: the build works, and IndexedDB keeps every edit.
 
@@ -34,7 +34,7 @@ test('keeps a logged set through a reload', async ({ page }) => {
   await expect(page.getByLabel('Set 1 weight', { exact: true })).toHaveText('62.5 kg');
   await expect(page.getByLabel('Set 1 reps')).toHaveText('8 reps');
 
-  await page.reload();
+  await reloadSaved(page);
   await expect(page.getByLabel('Set 1 weight', { exact: true })).toHaveText('62.5 kg');
   await expect(page.getByLabel('Set 1 reps')).toHaveText('8 reps');
   await expect(done).toHaveAttribute('aria-pressed', 'true');
@@ -171,7 +171,7 @@ test('switches every weight to imperial from the app menu, kept in kg underneath
   await expect(press.getByLabel('Set 2 weight in lb')).toHaveValue('135');
 
   // And it stays
-  await page.reload();
+  await reloadSaved(page);
   await expect(exercise(page, 'Leg press').getByLabel('Set 2 weight in lb')).toHaveValue('135');
   await page.getByRole('button', { name: 'Options' }).click();
   await page.getByRole('group', { name: 'Units' }).getByRole('button', { name: 'Metric' }).click();
@@ -250,7 +250,7 @@ test('keeps an exercise note, shown as grey "Add note" while empty', async ({ pa
   await expect(note).toHaveAttribute('placeholder', 'Add note');
   await note.fill('Belt from set 3');
   await note.blur();
-  await page.reload();
+  await reloadSaved(page);
   await expect(page.getByLabel('Note for Squat')).toHaveValue('Belt from set 3');
 });
 
@@ -323,7 +323,7 @@ test('keeps every card while notes are typed into a later one', async ({ page })
   await page.getByLabel('Note for Lat pulldown').blur();
   await expect(exercise(page, 'Bench press')).toBeVisible();
   await expect(exercise(page, 'Lat pulldown')).toBeVisible();
-  await page.reload();
+  await reloadSaved(page);
   await expect(page.getByLabel('Exercise name')).toHaveCount(2);
 });
 
@@ -347,7 +347,7 @@ test('renames an exercise when the field is left', async ({ page }) => {
   await name.fill('Back squat');
   await name.press('Enter');
   await expect(exercise(page, 'Back squat')).toBeVisible();
-  await page.reload();
+  await reloadSaved(page);
   await expect(page.getByLabel('Exercise name')).toHaveValue('Back squat');
 
   // A blank name puts the old one back
@@ -481,7 +481,7 @@ test('switches the theme from the app menu, and keeps it', async ({ page }) => {
   await dark.click();
   await expect(dark).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.reload();
+  await reloadSaved(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 

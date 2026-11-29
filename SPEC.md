@@ -327,6 +327,21 @@ undo, from a tick to a note.
 - Once ended, changes no longer move the last change - fixing a typo the next day leaves the
   length alone. The app no longer opens into it and the list drops "in progress"
 
+### Sample workouts
+
+```
+src/lib/workouts/samples.ts   add and remove the samples
+```
+
+A first visit shows four workouts from the last two weeks - an upper and lower split, a little
+heavier the second week - so the list, last time and history show what the app does.
+
+- Added once per device, and only with no workouts and no sync
+- A note over the list says what they are, with Remove now
+- They go when the user starts a workout, connects sync or imports a CSV file
+- Fixed ids (`sample-1`), so two new devices that sync have one set
+- None in automated browsers (`navigator.webdriver`) - the browser tests start empty
+
 ### Deleting a workout
 
 - The ⋮ after the workout's date opens its menu with Delete workout
@@ -1043,8 +1058,6 @@ tests/browser/   Playwright on the production build
 
 ### Later
 
-- Sample workouts on a first visit, as the demo tasks in Dumb Tasks - a few months of them, so
-  the list and history show what the app does before any of the user's own
 - Merge one exercise into another, for a custom exercise made by mistake for a built-in lift
 - Rename a custom exercise
 - Import from screenshots of another tracker such as 1FIT - an AI model reads the image into

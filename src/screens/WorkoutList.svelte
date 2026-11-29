@@ -16,6 +16,7 @@
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
+  import { isSample, removeSamples } from '$lib/workouts/samples';
   import { shown } from '$lib/ui/calendar.svelte';
   import { go, workoutPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
@@ -84,7 +85,11 @@
   const planning = $derived(shown.day && shown.day > today ? shown.day : null);
   const shortDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
+  // Sample workouts from a first visit, until the user starts one of their own
+  const samples = $derived((workouts ?? []).some((w) => isSample(w.workout)));
+
   async function start() {
+    if (samples) await removeSamples();
     const place = (await placeInDay(planning ? await planWorkout(planning) : await newWorkout()))!;
     go(workoutPath(place.date, place.n));
   }
@@ -99,6 +104,9 @@
       <h2 id="listed"><span class="n">{heading.n}</span> {heading.words}</h2>
       {#if shown.day}<button class="whole" onclick={() => (shown.day = null)}>Whole month</button>{/if}
     </div>
+    {#if samples}
+      <p class="samples">Sample workouts to look around. They go when you start your own. <button onclick={removeSamples}>Remove now</button></p>
+    {/if}
     <!-- At the top of the list, where the new workout will show - newest first -->
     <button class="action new" onclick={start}
       ><Icon svg={ui.plus} size={14} />{planning ? `Plan a workout on ${shortDay(planning)}` : 'New workout'}</button
@@ -195,6 +203,29 @@
   }
 
   .whole:hover {
+    color: var(--text);
+  }
+
+  /* Over the list, quiet: the samples are not the user's */
+  .samples {
+    margin: 0 0 10px;
+    padding: 0 2px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .samples button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .samples button:hover {
     color: var(--text);
   }
 

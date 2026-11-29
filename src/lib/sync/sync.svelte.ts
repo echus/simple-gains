@@ -7,6 +7,7 @@ import { SignedOutError, startFrom, syncWith } from './engine';
 import { loadGoogle, refreshToken, signIn, signOut } from './google-auth';
 import { accountOf, deviceId, identity, loadSettings, NOT_SYNCED, saveSettings, type DriveSettings, type Settings } from './settings';
 import { serverUrl, WebDavBackend } from './webdav';
+import { removeSamples } from '../workouts/samples';
 
 // When and how the workouts sync, with Google Drive or a WebDAV server, and the state the sync
 // menu shows. Syncs on open, when the app comes back into view or its window gets focus, a few
@@ -200,6 +201,7 @@ export function syncNow(): Promise<void> {
 
 /** Starts syncing with these settings, from scratch. Workouts on both sides are merged. */
 async function connect(next: Settings) {
+  await removeSamples(); // not to every device
   settings = next;
   tidied = false;
   rejectedPassword = null;
