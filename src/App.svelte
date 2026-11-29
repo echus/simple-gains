@@ -3,6 +3,7 @@
   import Outdated from './components/Outdated.svelte';
   import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
+  import ExerciseHistory from './screens/ExerciseHistory.svelte';
   import Import from './screens/Import.svelte';
   import Workout from './screens/Workout.svelte';
   import WorkoutList from './screens/WorkoutList.svelte';
@@ -48,6 +49,10 @@
       <span class="spinner" aria-hidden="true"></span>{status.retrying ? 'Trying again...' : 'Loading workouts...'}
     </p>
   {/if}
+{:else if router.route.screen === 'exercise'}
+  {#key router.route.id}
+    <ExerciseHistory id={router.route.id} />
+  {/key}
 {:else if router.route.screen === 'import'}
   <Import />
 {:else if router.route.screen === 'workout'}

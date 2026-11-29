@@ -12,6 +12,7 @@
   import { formatDate } from '$lib/workouts/dates';
   import { lastTime, lastTimeRows, setRow, type LastTime } from '$lib/workouts/last-time';
   import { lastTimeShown } from '$lib/ui/last-time.svelte';
+  import { exercisePath } from '$lib/ui/routes.svelte';
   import { units } from '$lib/settings.svelte';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import type { Exercise, WorkoutItem, WorkoutSet } from '$lib/types';
@@ -145,6 +146,11 @@
         {#if menuOpen}
           <!-- As the app menu: a panel with compact rows. Undo brings a deleted exercise back -->
           <div class="menu-panel panel" role="menu" aria-label="More for {called}">
+            {#if item.exerciseId}
+              <a class="item" role="menuitem" href={exercisePath(item.exerciseId)}
+                ><span class="icon"><Icon svg={ui.chart} size={14} /></span>History</a
+              >
+            {/if}
             <button
               class="item"
               role="menuitem"
@@ -226,8 +232,9 @@
         {#if last && best}
           <!-- Two soft chips at the right: the best set, and the switch for last time's sets -->
           <div class="chips">
-            <span class="chip best" title="On {formatDate(last.best.date)}"
-              ><span class="chip-label">Best</span>{best.reps} × {best.weight}</span
+            <!-- Opens the exercise's history -->
+            <a class="chip best" href={exercisePath(item.exerciseId)} title="On {formatDate(last.best.date)} - see history"
+              ><span class="chip-label">Best</span>{best.reps} × {best.weight}</a
             >
             <button
               class="chip toggle"
@@ -387,6 +394,14 @@
     gap: 4px;
     margin: 0 0 0 auto;
     padding-left: 4px;
+  }
+
+  a.chip {
+    text-decoration: none;
+  }
+
+  a.chip:hover {
+    background: color-mix(in srgb, var(--muted) 22%, transparent);
   }
 
   .chip {
@@ -559,6 +574,10 @@
   .panel {
     padding: 4px;
     width: max-content;
+  }
+
+  a.item {
+    text-decoration: none;
   }
 
   .item {

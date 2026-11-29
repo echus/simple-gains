@@ -608,13 +608,20 @@ src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
 - A workout that has not ended shows a green dot that breathes and "In progress" in place of its
   length
 - A past workout opens in the same screen as logging - editing it works the same
-- Exercise history opens from the exercise card. It lists every workout with that
-  `exerciseId` newest first with the date, typed name and sets of each
+- Exercise history (`#/e/<exerciseId>`) opens from the Best chip on an exercise card or
+  "History" in its ⋮ menu. At the top the exercise's name and its best set, as the chip's
+- Then the chart, and every workout with that `exerciseId` newest first - a white card each with
+  the date, the workout's name, the name typed there when it differs, and each set reps first,
+  e.g. "8 × 62.5 kg". A tap opens that workout
 - Warm-ups and sets never ticked show in grey
 
 ### Chart
 
-- One line over time - best set weight or estimated 1RM, switched by a toggle above it
+- One line over time - best set weight or estimated 1RM, switched by a "Best set | Est. 1RM"
+  switch above it. A point for each session in the done green, faint gridlines with their
+  values, and the first and last day under it
+- Pointing at it, or a tap, picks the nearest session - a dashed crosshair, and the line over the
+  chart says its day and value. The session list under it is the table view
 - Custom SVG - one line chart does not need a library
 - Counts done working sets only
 - Estimated 1RM by Epley - weight × (1 + reps / 30). A set of 1 rep counts as its weight

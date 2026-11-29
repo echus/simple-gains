@@ -2,18 +2,25 @@
 
 // A workout's link is its day, and its number in that day from the second one on, earliest
 // first: #/2026-11-29, #/2026-11-29/2 (see dayNumber)
-export type Route = { screen: 'list' } | { screen: 'workout'; date: string; n: number } | { screen: 'import' };
+export type Route =
+  | { screen: 'list' }
+  | { screen: 'workout'; date: string; n: number }
+  | { screen: 'exercise'; id: string }
+  | { screen: 'import' };
 
 export function parseRoute(hash: string): Route {
   const workout = hash.match(/^#\/(\d{4}-\d{2}-\d{2})(?:\/(\d+))?$/);
   if (workout) return { screen: 'workout', date: workout[1], n: Number(workout[2] ?? 1) };
   if (hash === '#/import') return { screen: 'import' };
+  const exercise = hash.match(/^#\/e\/([a-z0-9_]+)$/);
+  if (exercise) return { screen: 'exercise', id: exercise[1] };
   return { screen: 'list' };
 }
 
 export const workoutPath = (date: string, n: number) => (n > 1 ? `#/${date}/${n}` : `#/${date}`);
 export const listPath = '#/';
 export const importPath = '#/import';
+export const exercisePath = (id: string) => `#/e/${id}`;
 
 const state = $state({ route: parseRoute(location.hash) });
 
