@@ -1,0 +1,23 @@
+# Basic hardening for every page and file
+#   X-Content-Type-Options - browsers use the stated file type and do not guess one
+#   Referrer-Policy - other sites get the origin only, not the full address
+#   X-Frame-Options - other sites cannot show the app in a frame
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+# Always check for a new app shell, so a deploy reaches open tabs on their next load
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+
+# Keep previews and workers.dev addresses out of search results - only simplegains.app itself
+# should be found
+https://:preview.simplegains.app/*
+  X-Robots-Tag: noindex
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex
+https://:version.:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex

@@ -1,0 +1,13 @@
+// Cloudflare Worker serving the built app as static files - no Worker code. Workers Builds runs
+// `npm run build` and deploys `dist`.
+{
+  "name": "simple-gains",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" },
+  // Cloudflare makes the DNS record and certificate. www redirects here via a Redirect Rule.
+  // Previews get <name>.simplegains.app. Workers Builds can deploy each push to a branch other
+  // than main as the Preview "staging" (Preview command: `npx wrangler preview --name staging`).
+  "routes": [{ "pattern": "simplegains.app", "custom_domain": true, "previews_enabled": true }],
+  // Required by `wrangler preview`, even empty
+  "previews": {}
+}

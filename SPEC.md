@@ -685,12 +685,15 @@ Features that some browsers lack are detected and have a fallback.
 vite.config.ts       manifest and service worker (vite-plugin-pwa)
 src/lib/startup.ts   persistent storage
 wrangler.jsonc       Cloudflare Workers with static assets
+public/_headers      security headers, no-cache on the page shell, noindex on previews
 ```
 
 - The service worker caches the whole app - it works with no network after the first visit
 - A new version waits and takes over the next time the app opens - a reload mid-set would close
   the keypad
-- Static assets only. The Worker is attached to one host and other hosts redirect to it
+- Static assets only. The Worker is attached to simplegains.app - www gets a 301 Redirect Rule
+  to it that keeps the path and query string
+- Workers Builds builds and deploys each push to main
 
 ## Tests
 
