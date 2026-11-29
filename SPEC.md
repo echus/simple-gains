@@ -531,7 +531,8 @@ Fuzzy score:
 - A changed letter is not a slip - "abduction" is not "adduction" and "pushdown" is not
   "pulldown"
 - A typed word also matches as the start of a word - from 2 letters for the last word, still
-  being typed ("bench pr"), and from 3 for the others ("lat raise")
+  being typed ("bench pr"), and from 3 for the others ("lat raise"). That orders the list only -
+  a strong match needs whole words, or "abs" would be taken as hip abduction (ab-ductor)
 - Names that differ only in spaces meet - "pullup", "pull up" and "pull-up"
 - Score = 2 × matched words / (typed words + candidate words) - word order does not count
 

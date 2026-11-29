@@ -64,7 +64,6 @@ export const EXAMPLES: Example[] = [
   ['face pulls', 'face_pull', 'auto'],
   ['Lateral raise', 'lateral_raise', 'auto'],
   ['lateral raises', 'lateral_raise', 'auto'],
-  ['lat raise', 'lateral_raise', 'auto'],
   ['bicep curl', 'dumbbell_curl', 'auto'],
   ['biceps curls', 'dumbbell_curl', 'auto'],
   ['hammer curls', 'hammer_curl', 'auto'],
@@ -77,7 +76,13 @@ export const EXAMPLES: Example[] = [
   ["farmer's carry", 'farmers_walk', 'auto'],
   ['farmers walk', 'farmers_walk', 'auto'],
 
-  // Half typed, or one word short: listed, not taken
+  // Half typed, or one word short: listed, not taken. The start of a word is never enough
+  ['abs', null, 'ask'],
+  ['ab', null, 'ask'],
+  ['push', null, 'ask'],
+  ['dead', 'deadlift', 'ask'],
+  ['bench pr', 'barbell_bench_press', 'ask'],
+  ['lat raise', 'lateral_raise', 'ask'],
   ['bench', 'barbell_bench_press', 'ask'],
   ['incline bench', 'incline_bench_press', 'ask'],
   ['decline bench', 'decline_bench_press', 'ask'],
