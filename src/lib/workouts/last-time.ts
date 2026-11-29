@@ -32,7 +32,7 @@ export function estimatedMax(set: WorkoutSet): number {
  * Which set is stronger: the higher estimated one-rep max - it weighs the weight and the reps
  * together. Then the heavier, then the most reps (for no weight or assistance, all one max).
  */
-const byStrength = (a: WorkoutSet, b: WorkoutSet) =>
+export const byStrength = (a: WorkoutSet, b: WorkoutSet) =>
   estimatedMax(a) - estimatedMax(b) || a.weight! - b.weight! || a.reps! - b.reps!;
 
 /**

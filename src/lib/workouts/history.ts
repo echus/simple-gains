@@ -1,11 +1,20 @@
 import { db } from '../db';
 import { builtInById } from '../exercises/built-in';
 import type { Exercise, Workout, WorkoutSet } from '../types';
-import { estimatedMax } from './last-time';
+import { byStrength, estimatedMax } from './last-time';
 import { byPosition } from './order';
 import { byNewest } from './workouts';
 
-// Every session of one exercise, for its history page and chart (see SPEC "History").
+// Every exercise logged, for the list of exercises, and every session of one, for its history
+// page and chart (see SPEC "History").
+
+export interface Logged {
+  exerciseId: string;
+  name: string; // as on its history page: the exercise's name, or as typed the last time
+  sessions: number; // workouts it's in
+  last: string; // the date of the latest
+  best: WorkoutSet | null; // the best set of all (see byStrength)
+}
 
 export interface Session {
   workout: Workout;
@@ -22,6 +31,41 @@ export interface History {
 
 /** A done working set with a weight and reps: what the chart and the bests count. */
 export const isWorkingSet = (s: WorkoutSet) => s.done && !s.isWarmup && s.weight !== null && s.reps !== null;
+
+/** Every exercise in a workout done or under way, the latest done first. */
+export async function loggedExercises(): Promise<Logged[]> {
+  return db.transaction('r', db.exercises, db.workouts, db.items, db.sets, async () => {
+    const custom = new Map((await db.exercises.toArray()).map((e) => [e.id, e]));
+    const workouts = new Map((await db.workouts.toArray()).filter((w) => !w.planned).map((w) => [w.id, w]));
+    const items = (await db.items.toArray()).filter((i) => i.exerciseId && workouts.has(i.workoutId));
+    const setsOf = new Map<string, WorkoutSet[]>();
+    for (const s of await db.sets.where('itemId').anyOf(items.map((i) => i.id)).toArray())
+      setsOf.set(s.itemId, [...(setsOf.get(s.itemId) ?? []), s]);
+
+    const out = new Map<string, { typed: string; best: WorkoutSet | null; latest: Workout; in: Set<string> }>();
+    for (const item of items) {
+      const workout = workouts.get(item.workoutId)!;
+      const best = (setsOf.get(item.id) ?? []).filter(isWorkingSet).reduce<WorkoutSet | null>((b, s) => (!b || byStrength(s, b) > 0 ? s : b), null);
+      const seen = out.get(item.exerciseId);
+      if (!seen) {
+        out.set(item.exerciseId, { typed: item.nameAsTyped, best, latest: workout, in: new Set([workout.id]) });
+        continue;
+      }
+      seen.in.add(workout.id); // once each, though it may be in a workout twice
+      if (byNewest(workout, seen.latest) < 0) Object.assign(seen, { typed: item.nameAsTyped, latest: workout });
+      if (best && (!seen.best || byStrength(best, seen.best) > 0)) seen.best = best;
+    }
+    return [...out.entries()]
+      .sort(([, a], [, b]) => byNewest(a.latest, b.latest))
+      .map(([exerciseId, e]) => ({
+        exerciseId,
+        name: (builtInById.get(exerciseId) ?? custom.get(exerciseId))?.displayName ?? e.typed,
+        sessions: e.in.size,
+        last: e.latest.date,
+        best: e.best,
+      }));
+  });
+}
 
 export async function exerciseHistory(exerciseId: string): Promise<History> {
   return db.transaction('r', db.exercises, db.workouts, db.items, db.sets, async () => {

@@ -18,7 +18,7 @@
   import { watch } from '$lib/ui/live';
   import { isSample, removeSamples } from '$lib/workouts/samples';
   import { shown } from '$lib/ui/calendar.svelte';
-  import { go, workoutPath } from '$lib/ui/routes.svelte';
+  import { blocksPath, exercisesPath, go, workoutPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
 
   // A month's calendar, and under it that month's workouts, newest first - or one day's, picked
@@ -108,10 +108,15 @@
     {#if samples}
       <p class="samples">Sample workouts to look around. They go when you start your own. <button class="text-button" onclick={removeSamples}>Remove now</button></p>
     {/if}
-    <!-- At the top of the list, where the new workout will show - newest first -->
-    <button class="action new" onclick={start}
-      ><Icon svg={ui.plus} size={14} />{planning ? `Plan a workout on ${shortDay(planning)}` : 'New workout'}</button
-    >
+    <!-- At the top of the list, where the new workout will show - newest first. Beside it the
+         blocks, which plan workouts ahead, and every exercise's history -->
+    <div class="actions">
+      <button class="action new" onclick={start}
+        ><Icon svg={ui.plus} size={14} />{planning ? `Plan a workout on ${shortDay(planning)}` : 'New workout'}</button
+      >
+      <a class="action" href={blocksPath()}>Blocks</a>
+      <a class="action" href={exercisesPath}>Exercises</a>
+    </div>
     {#if listed.length}
       <ul class="cards" aria-label="Workouts">
         {#each listed as { workout, exerciseNames } (workout.id)}
@@ -156,14 +161,28 @@
     padding: 16px 0 64px;
   }
 
-  /* A pill (.action, app.css), as Add exercise, a size up so it is easy to find */
+  /* New workout leads: a pill (.action, app.css) as Add exercise, a size up so it is easy to
+     find. Blocks and Exercises sit at the row's right, as plain pills in grey */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 14px;
+  }
+
   .new {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    margin: 4px 0 14px;
+    margin-right: auto;
     padding: 10px 20px;
     font-size: 1rem;
+  }
+
+  .actions a {
+    color: var(--muted);
+    text-decoration: none;
   }
 
   /* Over the list: how many, and when. Plain above its sheet, as the bucket names in Dumb Tasks */
@@ -212,7 +231,7 @@
     overflow: clip;
   }
 
-  a {
+  .cards a {
     display: flex;
     align-items: center;
     gap: 14px;
@@ -222,7 +241,7 @@
   }
 
   /* The same tint as the keyboard's focus (app.css) */
-  a:hover {
+  .cards a:hover {
     background: var(--tint-focus);
   }
 

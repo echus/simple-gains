@@ -1,0 +1,123 @@
+<script lang="ts">
+  import { units } from '$lib/unit-setting.svelte';
+  import { watch } from '$lib/ui/live';
+  import { exercisePath } from '$lib/ui/routes.svelte';
+  import { plural } from '$lib/ui/words';
+  import { formatDate } from '$lib/workouts/dates';
+  import { loggedExercises, type Logged } from '$lib/workouts/history';
+  import { setRow } from '$lib/workouts/last-time';
+
+  // Every exercise logged, the latest done first. Each opens its history
+
+  let exercises = $state.raw<Logged[] | undefined>(undefined);
+  $effect(() => watch(loggedExercises, (read) => (exercises = read)));
+</script>
+
+<main>
+  <h2>Exercises</h2>
+  {#if exercises?.length}
+    <ul class="cards" aria-label="Exercises">
+      {#each exercises as e (e.exerciseId)}
+        <li class="card">
+          <a href={exercisePath(e.exerciseId)}>
+            <span class="line">
+              <span class="name">{e.name}</span>
+              {#if e.best}
+                {@const row = setRow(e.best, units.value)}
+                <span class="best"><span class="label">Best</span>{row.reps} × {row.weight}</span>
+              {/if}
+            </span>
+            <span class="detail">{plural(e.sessions, 'session')} · last on {formatDate(e.last)}</span>
+          </a>
+        </li>
+      {/each}
+    </ul>
+  {:else if exercises}
+    <p class="empty">Exercises show here once they're in a workout, each with its history.</p>
+  {/if}
+</main>
+
+<style>
+  main {
+    flex: 1;
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 16px 0 64px;
+  }
+
+  h2 {
+    margin: 0;
+    padding: 0 2px;
+    font-family: var(--font-title);
+    font-variation-settings: var(--title-opsz);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .empty {
+    margin: 0;
+    padding: 0 2px;
+    color: var(--muted);
+  }
+
+  /* As the workout cards on the list */
+  .cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    overflow: clip;
+  }
+
+  a {
+    display: grid;
+    gap: 2px;
+    padding: 12px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--tint-focus);
+  }
+
+  .line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .name {
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-title);
+    font-variation-settings: var(--title-opsz);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* As the Best chip on a workout's exercise, without the chip */
+  .best {
+    flex: none;
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .label {
+    margin-right: 5px;
+    color: var(--muted);
+  }
+
+  .detail {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+</style>

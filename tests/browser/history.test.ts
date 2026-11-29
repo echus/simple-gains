@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addExercise, exercise, startWorkout } from './helpers.ts';
 
-// An exercise's history: from its Best chip or its menu, a chart and every session
+// An exercise's history: from its Best chip, its menu or the list of exercises, a chart and every session
 
 async function importSessions(page: Page) {
   const rows = ['date,workout,exercise,set,weight,reps'];
@@ -49,4 +49,25 @@ test('opens from the exercise menu', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'History' }).click();
   await expect(page).toHaveURL(/#\/e\/barbell_back_squat$/);
   await expect(page.getByRole('heading', { name: 'Back squat' })).toBeVisible();
+});
+
+test('lists every exercise logged, the latest first, each opening its history', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 20, 18, 0) });
+  await page.goto('/');
+  await importSessions(page);
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  await page.getByRole('link', { name: 'simple gains' }).click();
+  await page.getByRole('link', { name: 'Exercises' }).click();
+
+  await expect(page).toHaveURL(/#\/e$/);
+  const rows = page.getByRole('list', { name: 'Exercises' }).getByRole('link');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('Back squat');
+  await expect(rows.nth(0)).toContainText('1 session · last on Fri, Nov 20');
+  await expect(rows.nth(1)).toContainText('Bench press');
+  await expect(rows.nth(1)).toContainText(/Best\s*8 × 62.5 kg/);
+  await expect(rows.nth(1)).toContainText('3 sessions · last on Mon, Nov 16');
+  await rows.nth(1).click();
+  await expect(page).toHaveURL(/#\/e\/barbell_bench_press$/);
 });

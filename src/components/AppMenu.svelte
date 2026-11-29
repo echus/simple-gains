@@ -7,7 +7,7 @@
   import { parseCsv } from '$lib/csv/parse';
   import { planImport } from '$lib/csv/plan';
   import { pending } from '$lib/csv/pending.svelte';
-  import { blocksPath, go, importPath } from '$lib/ui/routes.svelte';
+  import { go, importPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
 
   // The app's options behind a button at the end of the header, as the menu in Dumb Tasks - the
@@ -94,12 +94,6 @@
               >
             {/each}
           </div>
-        </div>
-        <!-- Training blocks: weeks of workouts planned ahead (screens/Blocks) -->
-        <div class="data">
-          <a class="menu-item" href={blocksPath()} onclick={() => (open = false)}
-            ><span class="icon"><Icon svg={ui.blocks} size={14} /></span>Blocks</a
-          >
         </div>
         <!-- Every workout out to a CSV file, or a file's workouts in -->
         <div class="data">

@@ -33,6 +33,7 @@ src/
   screens/
     WorkoutList.svelte      a month's calendar and its workouts, new and planned
     Workout.svelte          one workout - logging and editing a past one use this screen
+    Exercises.svelte        every exercise logged, each opening its history
     ExerciseHistory.svelte  every session of one exercise and its chart
     Import.svelte           CSV review and summary
     Blocks.svelte           training blocks - the list and one block to change
@@ -41,7 +42,7 @@ src/
     SetRow.svelte           set number, weight, reps and done
     UndoButton.svelte       undo in the header
     SyncMenu.svelte         the header's sync and backup menu, its tabs in sync-menu/
-    AppMenu.svelte          the header's Options menu (gear) - theme, units, blocks, CSV, install
+    AppMenu.svelte          the header's Options menu (gear) - theme, units, CSV, install
     Chart.svelte            SVG line chart
     MonthCalendar.svelte    the home screen's month of days
     TextField.svelte        text field that writes on every key press
@@ -204,6 +205,7 @@ Hash routes keep the system back button inside the installed app.
 | `#/` | Workout list |
 | `#/<date>` | A day's first workout, e.g. `#/2026-11-29` |
 | `#/<date>/<n>` | A day's second workout and on, by start time - `#/2026-11-29/2` |
+| `#/e` | Every exercise logged |
 | `#/e/<exerciseId>` | History of one exercise |
 | `#/import` | Import review |
 | `#/blocks`, `#/blocks/<id>`, `#/blocks/new` | Training blocks, one block, a new block |
@@ -406,8 +408,8 @@ src/components/MonthCalendar.svelte   the line naming each block in the month
 ```
 
 A block is a named run of weeks, the same each week. Each weekday is rest or a copy of a
-workout done before - "Upper A" on Monday, "Lower A" on Wednesday. It is reached from Blocks in
-the Options menu.
+workout done before - "Upper A" on Monday, "Lower A" on Wednesday. It is reached from Blocks
+beside New workout on the list.
 
 - Weeks run Monday to Sunday, so a block lines up with the calendar's rows. A start on another
   day moves back to its Monday
@@ -703,14 +705,15 @@ Starting thresholds, tuned against `name-examples.ts`:
 src/screens/WorkoutList.svelte       the month's calendar and its workouts, newest first
 src/components/MonthCalendar.svelte  a month of days, the ones with a workout filled in
 src/lib/workouts/calendar.ts         months and weeks for the calendar
+src/screens/Exercises.svelte         every exercise logged
 src/screens/ExerciseHistory.svelte   sessions of one exercise and the chart
 src/components/Chart.svelte          SVG line chart
-src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
+src/lib/workouts/history.ts          exercises logged, sessions of one exercise, best set and e1RM
 ```
 
 - Home - a month's calendar and that month's workouts under it, newest first. As the done
   history in Dumb Tasks. "New workout" is a larger pill at the top of the list, where the new
-  workout will show
+  workout will show. Small grey pills for Blocks and Exercises sit at the right of its row
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at
   most 40px, with the month centred straight on the page - no panel behind it
@@ -727,8 +730,11 @@ src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
 - A workout that has not ended shows a green dot that breathes and "In progress" in place of its
   length
 - A past workout opens in the same screen as logging - editing it works the same
-- Exercise history (`#/e/<exerciseId>`) opens from the Best chip on an exercise card or
-  "History" in its ⋮ menu. At the top the exercise's name and its best set, as the chip's
+- Exercises (`#/e`) lists every exercise in a workout done or under way, the latest done first.
+  Each card has the name as on its history page, its best set at the right, then how many
+  sessions and the day of the last. A tap opens its history
+- Exercise history (`#/e/<exerciseId>`) opens from the Exercises list, the Best chip on an
+  exercise card or "History" in its ⋮ menu. At the top the exercise's name and its best set, as the chip's
 - Then the chart, and every workout with that `exerciseId` newest first - a white card each with
   the date, the workout's name, the name typed there when it differs, and each set reps first,
   e.g. "8 × 62.5 kg". A tap opens that workout

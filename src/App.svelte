@@ -6,6 +6,7 @@
   import Unreadable from './components/Unreadable.svelte';
   import Blocks from './screens/Blocks.svelte';
   import ExerciseHistory from './screens/ExerciseHistory.svelte';
+  import Exercises from './screens/Exercises.svelte';
   import Import from './screens/Import.svelte';
   import Workout from './screens/Workout.svelte';
   import WorkoutList from './screens/WorkoutList.svelte';
@@ -52,6 +53,8 @@
       <span class="spinner" aria-hidden="true"></span>{status.retrying ? 'Trying again...' : 'Loading workouts...'}
     </p>
   {/if}
+{:else if router.route.screen === 'exercises'}
+  <Exercises />
 {:else if router.route.screen === 'exercise'}
   {#key router.route.id}
     <ExerciseHistory id={router.route.id} />
