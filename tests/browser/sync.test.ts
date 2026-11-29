@@ -100,3 +100,12 @@ test('syncs workouts, changes and deletes between two devices', async ({ browser
   await a.getByRole('button', { name: 'Sync now' }).click();
   await syncUntil(b, () => expect(b.getByRole('list', { name: 'Workouts' })).toHaveCount(0, { timeout: 1_000 }));
 });
+
+test('the sign-in Worker answers the app only, and says when Drive is not set up', async ({ page }) => {
+  await page.goto('/');
+  const status = (path: string, method: string, body?: string) =>
+    page.evaluate(async ([p, m, b]) => (await fetch(p, { method: m, body: b, headers: { 'Content-Type': 'application/json' } })).status, [path, method, body] as const);
+  expect(await status('/auth/token', 'GET')).toBe(403); // not a POST
+  // This build has no Google client: a working sign-in needs one (see wrangler.jsonc)
+  expect(await status('/auth/token', 'POST', JSON.stringify({ connection: '0'.repeat(26) }))).toBe(501);
+});

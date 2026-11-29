@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { cloudflare } from '@cloudflare/vite-plugin'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
@@ -8,6 +9,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   plugins: [
     svelte(),
+    // Runs the Worker (worker/index.ts) beside the app in dev and preview. Not in unit tests
+    !process.env.VITEST && cloudflare(),
     // Installs as an app and works offline: the service worker keeps the whole app. A new version
     // waits and takes over the next time the app opens - a reload mid-set would close the keypad
     VitePWA({
@@ -16,6 +19,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+        // The sign-in Worker, never the app shell
+        navigateFallbackDenylist: [/^\/auth\//],
       },
       manifest: {
         name: 'Simple Gains',

@@ -893,7 +893,7 @@ Change   { key: "<table>/<id>", table, id, at: { field: time }, deletedAt }
 | Server setup | None | CORS for the app's origin |
 
 - No proxy for WebDAV - it would see passwords and workouts
-- Drive shows only in a build with `VITE_GOOGLE_CLIENT_ID` set
+- Drive shows only in a build with `VITE_GOOGLE_CLIENT_ID` set (see Google sign-in)
 
 ## Browsers
 
@@ -938,7 +938,8 @@ src/lib/startup.ts                 persistent storage
 src/lib/ui/install.svelte.ts       how this browser installs it, and its prompt
 src/components/InstallSection.svelte   "Install app" in the Options menu
 scripts/make-icons.js              home screen icons from the favicon's g
-wrangler.jsonc       Cloudflare Workers with static assets
+wrangler.jsonc       Cloudflare Worker - the static app and the sign-in helper
+worker/index.ts      Google sign-in helper on /auth/*
 public/_headers      security headers, no-cache on the page shell, noindex on previews
 ```
 
@@ -951,9 +952,39 @@ public/_headers      security headers, no-cache on the page shell, noindex on pr
   corners. The maskable one has the g smaller, inside the middle 80% Android keeps
 - A new version waits and takes over the next time the app opens - a reload mid-set would close
   the keypad
-- Static assets only. The Worker is attached to simplegains.app - www gets a 301 Redirect Rule
-  to it that keeps the path and query string
-- Workers Builds builds and deploys each push to main
+- The Worker is attached to simplegains.app - www gets a 301 Redirect Rule to it that keeps the
+  path and query string
+- Workers Builds builds and deploys each push to main. The build uses the Cloudflare Vite plugin,
+  so `npm run dev` and `npm run preview` run the Worker too
+- The Worker only answers POSTs to `/auth/*` from the app's own host. Everything else is the
+  static app
+
+### Google sign-in
+
+```
+Google popup            gives a one-time code
+  ↓
+worker/index.ts         exchanges the code for a refresh token
+  ↓
+HttpOnly cookie         keeps the refresh token so the device stays signed in
+```
+
+- Workouts never go through the Worker
+- One cookie for each connection, named with an id kept in the device's sync settings
+- Disconnect forgets the cookie but does not revoke Google's access - revoking signs out every
+  device
+
+Drive needs a Google OAuth client of its own - not the Dumb Tasks one, as the hidden app folder
+belongs to the client.
+
+1. In Google Cloud, turn on the Google Drive API
+2. On the OAuth consent screen, add the `drive.appdata` scope and publish the app - in Testing,
+   Google ends the sign-in after 7 days
+3. Make a client of type Web application with `https://simplegains.app` as a JavaScript origin
+4. In Workers Builds, set `VITE_GOOGLE_CLIENT_ID` as a build variable and `GOOGLE_CLIENT_SECRET`
+   as a secret
+5. Locally, `VITE_GOOGLE_CLIENT_ID` goes in `.env.local` and `GOOGLE_CLIENT_SECRET` in
+   `.dev.vars`, with `http://localhost:5190` as another JavaScript origin
 
 ## Tests
 
@@ -977,6 +1008,12 @@ tests/browser/   Playwright on the production build
 | Browser drag | Exercises and sets by mouse and by touch on a 360 px wide phone screen |
 | Browser swipe | Delete and undo. Swipes from a screen edge are ignored |
 | Browser offline | The app loads and saves with the network off |
+| Merge | Each merge case is the same in either order and merging again changes nothing |
+| Two devices | Export, empty the database, import - renames, deletes and orphans |
+| Browser sync | Two browser contexts through a WebDAV server faked in the test |
+
+- Google Drive is not covered - its sign-in needs a real Google account. Test it on a preview
+  before relying on it
 
 ## Plans
 
