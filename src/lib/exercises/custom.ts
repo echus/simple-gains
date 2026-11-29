@@ -1,9 +1,8 @@
 import { db } from '../db';
 import type { Exercise } from '../types';
 
-// Until the built-in list and matching come (build step 3), every typed name is a custom
-// exercise of its own. Names that differ only in case or punctuation share one. No aliases are
-// saved here: one saved now would later be an exact match that hides the built-in lift.
+// Custom exercises: made when a name is given an exercise of its own ("Create" in the picker,
+// see ExerciseCard). Names that differ only in case or punctuation share one.
 
 /** "Cable Y-raise" → "custom_cable_y_raise". */
 export function customId(name: string): string {

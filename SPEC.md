@@ -281,10 +281,18 @@ src/lib/workouts/order.ts            fractional index order
 - A new exercise starts from last time - once named, its one blank set becomes a set for each
   set done there, warm-ups too, with their weight and reps. None of them done. A set already
   typed in keeps its values
-- The exercise name at the top of the card is a field. A new name saves on Enter or when the
-  field is left and changes the exercise for that item only - past workouts keep theirs. A blank
-  name puts the old one back, or leaves a new one unnamed. From build step 3 a new name goes
-  through the picker
+- The exercise name at the top of the card is a field. A new name changes the exercise for that
+  item only - past workouts keep theirs. A blank name puts the old one back, or leaves a new one
+  unnamed
+- While a new name is typed, the picker lists under it the exercises it may be (see Matching),
+  then "Create '<name>'". One row is active - the strong match when there is one, otherwise
+  Create. The arrow keys move it
+- Enter, or leaving the field, takes the active row. A tap takes any row. Nothing unsure is taken
+  without being picked
+- An exact name keeps what was typed. Any other pick shows the exercise's own name, and the typed
+  name is saved as its alias
+- Undo while a name is typed drops the name - the Undo button does not take the focus, undo lets
+  go of the field itself
 - Exercise note - a text field under the card's name, always there. It shows "Add note" in grey
   while empty. Typed text is in ink
 - The ⋮ beside the caret opens the exercise's menu, while it is unfolded. "Delete exercise"
@@ -542,8 +550,9 @@ Starting thresholds, tuned against `name-examples.ts`:
 
 ### Aliases
 
-- Picking a candidate or creating an exercise saves the typed name's key as an alias - next
-  time it is an exact match
+- Picking a candidate for a name that was not an exact match saves the typed name's key as its
+  alias - next time it is an exact match. A created exercise needs none - its name is exact
+- Undo of a pick leaves the alias - it is not part of the workout
 - One alias points to one exercise. A later pick of another exercise for the same name moves
   the alias. Past workouts keep their `exerciseId`
 - `WorkoutItem.nameAsTyped` keeps the name as typed - the card, the history and the export show

@@ -27,7 +27,15 @@
 
 <svelte:window {onkeydown} />
 
-<button aria-label="Undo" title="Undo ({mod}Z)" disabled={!history.canUndo} onclick={undo}>
+<!-- Pressing it doesn't take the focus: undo lets go of the field itself, so a name being typed
+     is dropped rather than saved (see isLeavingForUndo) -->
+<button
+  aria-label="Undo"
+  title="Undo ({mod}Z)"
+  disabled={!history.canUndo}
+  onpointerdown={(e) => e.preventDefault()}
+  onclick={undo}
+>
   <Icon svg={ui.undo} size={18} />
 </button>
 

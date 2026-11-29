@@ -103,7 +103,7 @@ export async function edit<T>(workoutId: string, action: () => Promise<T>, typin
   // All in one transaction, so a change made meanwhile in another tab isn't taken for this one
   const { result, changes } = await db.transaction(
     'rw',
-    [db.workouts, db.items, db.sets, db.exercises, db.settings],
+    [db.workouts, db.items, db.sets, db.exercises, db.aliases, db.settings],
     async () => {
       const before = await snapshot(workoutId);
       const result = await action();

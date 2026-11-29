@@ -1,6 +1,7 @@
 import { generateKeyBetween } from 'fractional-indexing';
 import { ulid } from 'ulid';
 import { db } from '../db';
+import { saveAlias } from '../exercises/aliases';
 import { exerciseForName } from '../exercises/custom';
 import type { WorkoutItem, WorkoutSet } from '../types';
 import { positionAtEnd, positionBefore } from './order';
@@ -62,19 +63,27 @@ export async function deleteItem(id: string): Promise<void> {
 }
 
 /**
- * Renames an exercise in a workout: the typed name and the exercise it points to. Other
- * workouts keep theirs. Until the picker (build step 3) the name decides the exercise.
+ * Renames an exercise in a workout: the name it shows and the exercise it points to. Other
+ * workouts keep theirs. `pick` is the exercise picked for it (see ExerciseCard). With none, the
+ * name is a custom exercise of its own, made if new.
  */
-export async function renameItem(id: string, name: string): Promise<void> {
+export async function renameItem(id: string, name: string, pick?: Pick): Promise<void> {
   const typed = name.trim().replace(/\s+/g, ' ');
   if (!typed) throw new Error('An exercise needs a name.');
-  await db.transaction('rw', [db.exercises, db.items, db.sets, db.workouts], async () => {
+  await db.transaction('rw', [db.exercises, db.aliases, db.items, db.sets, db.workouts], async () => {
     const item = await db.items.get(id);
     if (!item) return;
-    const exercise = await exerciseForName(typed);
-    await db.items.update(id, { nameAsTyped: typed, exerciseId: exercise.id });
-    if (exercise.id !== item.exerciseId) await startFromLastTime(item.id, exercise.id, item.workoutId);
+    const exerciseId = pick ? pick.exerciseId : (await exerciseForName(typed)).id;
+    if (pick?.alias) await saveAlias(pick.alias, exerciseId);
+    await db.items.update(id, { nameAsTyped: typed, exerciseId });
+    if (exerciseId !== item.exerciseId) await startFromLastTime(item.id, exerciseId, item.workoutId);
   });
+}
+
+/** An exercise picked for a name (see ExerciseCard), and the typed name to save as its alias. */
+export interface Pick {
+  exerciseId: string;
+  alias?: string;
 }
 
 /**

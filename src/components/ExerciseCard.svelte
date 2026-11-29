@@ -1,7 +1,9 @@
 <script lang="ts">
   import { slide } from 'svelte/transition';
   import Icon from './Icon.svelte';
+  import ExercisePicker from './ExercisePicker.svelte';
   import SetRow from './SetRow.svelte';
+  import { findMatches, type Candidate } from '$lib/exercises/match';
   import TextField from './TextField.svelte';
   import { deleteItem, renameItem, updateItemNotes } from '$lib/workouts/items';
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
@@ -42,12 +44,88 @@
   // The name saves when the field is left or on Enter, not on each key press: each name
   // points to an exercise, and the letters on the way would make exercises of their own
   let nameDraft = $state<string | null>(null);
+  const clean = (name: string | null) => name?.trim().replace(/\s+/g, ' ') ?? '';
+  const typedName = $derived(clean(nameDraft));
 
+  // While a new name is typed: the exercises it may be (see match.ts), for the picker under it.
+  // The active row is the strong match if there is one, and otherwise Create - Enter, or leaving
+  // the field, takes it. Nothing unsure is taken without being picked
+  let candidates = $state.raw<Candidate[]>([]);
+  let shownFor = ''; // the name the candidates are for
+  let active = $state(0);
+  const picking = $derived(nameDraft !== null && typedName !== '' && typedName !== item.nameAsTyped);
+  let lookup = 0;
+  $effect(() => {
+    const typed = typedName;
+    if (!picking) return;
+    const mine = ++lookup;
+    findMatches(typed).then((m) => {
+      if (mine !== lookup) return; // typed on since
+      // Looked up again for the same name (the workout redrew): the row moved to stays
+      const again = shownFor === typed && active <= m.candidates.length;
+      candidates = m.candidates;
+      shownFor = typed;
+      if (!again) active = m.strong ? m.candidates.indexOf(m.strong) : m.candidates.length;
+    });
+  });
+
+  /** Gives the exercise the typed name, with the picker's row `row` (candidates.length: Create). */
+  function take(typed: string, row: number) {
+    const c = candidates[row];
+    if (!c) return change(() => renameItem(item.id, typed));
+    // An exact name keeps what was typed. Otherwise the card shows the exercise's own name, and
+    // the typed one becomes its alias, an exact match next time
+    if (c.exact) change(() => renameItem(item.id, typed, { exerciseId: c.exercise.id }));
+    else change(() => renameItem(item.id, c.exercise.displayName, { exerciseId: c.exercise.id, alias: typed }));
+  }
+
+  /**
+   * Enter, or a row tapped: that row, and the field is left. Enter before the list has caught up
+   * with the last letter typed takes what leaving would - the list shown was for another name.
+   */
+  function pickRow(row: number, input: HTMLInputElement | null) {
+    const typed = typedName;
+    nameDraft = null; // so leaving the field doesn't take a row again
+    if (typed && typed !== item.nameAsTyped) {
+      if (shownFor === typed) take(typed, row);
+      else takeBest(typed);
+    }
+    input?.blur();
+  }
+
+  /** The strong match for a name, or else an exercise of its own. */
+  async function takeBest(typed: string) {
+    const m = await findMatches(typed);
+    candidates = m.candidates;
+    shownFor = typed;
+    take(typed, m.strong ? m.candidates.indexOf(m.strong) : m.candidates.length);
+  }
+
+  /** Leaving the field takes the active row - the strong match, or Create. */
   function saveName() {
-    const typed = nameDraft?.trim().replace(/\s+/g, ' ');
+    const typed = typedName;
     nameDraft = null;
     if (isLeavingForUndo()) return; // undo wins over a name not yet saved
-    if (typed && typed !== item.nameAsTyped) change(() => renameItem(item.id, typed));
+    if (typed && typed !== item.nameAsTyped) takeBest(typed);
+  }
+
+  let nameField = $state<HTMLInputElement>();
+
+  function nameKeys(e: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+    const rows = candidates.length + 1;
+    if (e.key === 'ArrowDown' && picking) {
+      e.preventDefault();
+      active = (active + 1) % rows;
+    } else if (e.key === 'ArrowUp' && picking) {
+      e.preventDefault();
+      active = (active + rows - 1) % rows;
+    } else if (e.key === 'Enter') {
+      if (picking) pickRow(active, e.currentTarget);
+      else e.currentTarget.blur();
+    } else if (e.key === 'Escape') {
+      nameDraft = null;
+      e.currentTarget.blur();
+    }
   }
 
   // Folded: kept while the workout is open, not saved
@@ -87,7 +165,13 @@
       <span class="number" aria-hidden="true">{number}.</span>
       <input
         class="name"
+        bind:this={nameField}
+        role="combobox"
         aria-label="Exercise name"
+        aria-autocomplete="list"
+        aria-expanded={picking}
+        aria-controls="pick-{item.id}"
+        aria-activedescendant={picking ? `pick-${item.id}-${active}` : undefined}
         placeholder="Exercise name"
         autocomplete="off"
         autocapitalize="sentences"
@@ -96,14 +180,17 @@
         onfocus={() => (nameDraft = item.nameAsTyped)}
         oninput={(e) => (nameDraft = e.currentTarget.value)}
         onblur={saveName}
-        onkeydown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') {
-            nameDraft = null;
-            e.currentTarget.blur();
-          }
-        }}
+        onkeydown={nameKeys}
       />
+      {#if picking}
+        <ExercisePicker
+          id="pick-{item.id}"
+          typed={typedName}
+          {candidates}
+          {active}
+          pick={(row) => pickRow(row, nameField ?? null)}
+        />
+      {/if}
     </div>
     {#if folded}
       <span class="summary">{doneCount}/{sets.length} sets done</span>
@@ -286,6 +373,7 @@
   }
 
   .title {
+    position: relative; /* for the picker under the name */
     display: flex;
     align-items: baseline;
     flex: 1;
