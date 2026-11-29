@@ -41,6 +41,7 @@ src/
     UndoButton.svelte       undo in the header
     AppMenu.svelte          the header's Options menu (gear) - theme, metric or imperial
     Chart.svelte            SVG line chart
+    MonthCalendar.svelte    the home screen's month of days
     TextField.svelte        text field that writes on every key press
   lib/                      everything that is not a component, imported as $lib
     types.ts                data model
