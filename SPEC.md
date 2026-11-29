@@ -527,7 +527,8 @@ src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
   month shown is kept while the app is open
 - Over the list a line says how many and when, e.g. "10 workouts in November" or "2 workouts on
   Wed, Nov 25"
-- Each entry leads with its name and its length just after it, e.g. "52 min", its exercises
+- Each workout is a card of its own, with a little room between. It leads with its name and its
+  length just after it, e.g. "52 min", its exercises
   under the name and its day in a small calendar block at the right ("Thu" over "26")
 - A workout that has not ended shows a green dot that breathes and "In progress" in place of its
   length

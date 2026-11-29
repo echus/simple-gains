@@ -79,7 +79,7 @@
       {#if shown.day}<button class="whole" onclick={() => (shown.day = null)}>Whole month</button>{/if}
     </div>
     {#if listed.length}
-      <ul class="sheet" aria-label="Workouts">
+      <ul class="cards" aria-label="Workouts">
         {#each listed as { workout, exerciseNames } (workout.id)}
           {@const day = dayParts(workout.date)}
           {@const going = workoutState(workout, now) !== 'ended'}
@@ -174,19 +174,22 @@
     color: var(--text);
   }
 
-  /* A white sheet with a thin border, as the workout screen's */
-  .sheet {
-    overflow: clip;
+  /* Each workout on a card of its own, with a little room between, so the list is easy to scan */
+  .cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* a long line of exercises shortens, not widens the card */
+    gap: 8px;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--glow-ring);
-    border-radius: var(--radius);
-    background: var(--surface);
     list-style: none;
   }
 
-  li + li {
-    border-top: 1px solid var(--hairline);
+  /* White with a thin border, as the workout screen's sheet */
+  li {
+    overflow: clip;
+    border: 1px solid var(--glow-ring);
+    border-radius: var(--radius);
+    background: var(--surface);
   }
 
   a {
