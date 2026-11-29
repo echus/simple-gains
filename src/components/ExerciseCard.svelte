@@ -440,9 +440,16 @@
     white-space: nowrap;
   }
 
+  /* The words in grey and a little bold: "Best", and the Last time switch. The best set's numbers
+     are ink */
+  .chip-label,
+  .toggle {
+    color: var(--muted);
+    font-weight: 500;
+  }
+
   .chip-label {
     margin-right: 2px;
-    color: var(--muted);
   }
 
   .toggle {
