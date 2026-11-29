@@ -16,8 +16,8 @@
     type LoadedWorkout,
   } from '$lib/workouts/workouts';
   import { watch } from '$lib/ui/live';
-  import { sortable } from '$lib/ui/drag-and-drop';
-  import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
+  import { sortable } from '$lib/ui/gestures/drag-and-drop';
+  import { exerciseDrag, FOLD_MS } from '$lib/ui/gestures/drag.svelte';
   import { moveItem } from '$lib/workouts/items';
   import { tick } from 'svelte';
   import { go, listPath } from '$lib/ui/routes.svelte';

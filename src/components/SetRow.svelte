@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { cubicOut } from 'svelte/easing';
-  import { swipeToDelete } from '$lib/ui/swipe-delete';
+  import { swipeToDelete } from '$lib/ui/gestures/swipe-delete';
   import { units } from '$lib/settings.svelte';
   import { fromShown, toShown } from '$lib/units';
   import Icon from './Icon.svelte';

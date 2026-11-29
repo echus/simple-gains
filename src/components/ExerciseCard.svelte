@@ -7,14 +7,14 @@
   import { deleteItem, renameItem, updateItemNotes } from '$lib/workouts/items';
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
   import { addSet, moveSet, setLabels } from '$lib/workouts/sets';
-  import { sortable } from '$lib/ui/drag-and-drop';
+  import { sortable } from '$lib/ui/gestures/drag-and-drop';
   import { watch } from '$lib/ui/live';
   import { formatDate } from '$lib/workouts/dates';
   import { lastTime, lastTimeRows, setRow, type LastTime } from '$lib/workouts/last-time';
   import { lastTimeShown } from '$lib/ui/last-time.svelte';
   import { exercisePath } from '$lib/ui/routes.svelte';
   import { units } from '$lib/settings.svelte';
-  import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
+  import { exerciseDrag, FOLD_MS } from '$lib/ui/gestures/drag.svelte';
   import type { Exercise, WorkoutItem, WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 

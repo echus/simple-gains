@@ -6,12 +6,13 @@ A simple local-first log for weight training.
 
 ### Design choices
 
-- Static web app in TypeScript made with Svelte 5 and Vite
+- Web app in TypeScript made with Svelte 5 and Vite, served by a Cloudflare Worker that also
+  helps with Google sign-in
 - PWA with a service worker - works offline in a gym with no signal and installs on a phone
 - All data in IndexedDB through Dexie - the app needs no server to work and has no accounts
 - Every edit writes to IndexedDB straight away - there is no save button
-- CSV with one row per set is the only import and export format - it is the contract with
-  other tools
+- CSV with one row per set is the format for other tools. The JSON sync file is the backup -
+  it also carries aliases, blocks and deletes
 - Exercise names are free text. Each name points to a canonical exercise through an alias so
   history groups one lift under any name
 - Built-in exercises ship in the code and custom exercises live in IndexedDB - a new app version
@@ -55,7 +56,8 @@ src/
     csv/                    columns, export, parse, import plan, commit
     sync/                   change records, merge, sync file, engine, backends
     config.ts               what a build comes with - the Google client id
-    ui/                     drag and drop, swipe, routes, live queries, database status
+    ui/                     routes, live queries, database status, theme, icons
+      gestures/             drag and drop, and swipe to delete
 public/                     icons
 tests/                      same layout as src/
   lib/ components/          unit tests (npm test)
@@ -111,6 +113,22 @@ Import.svelte           review of the names that need a pick and then the summar
   v
 csv/commit.ts           writes aliases, custom exercises, workouts, items and sets
                         in one transaction
+```
+
+A sync:
+
+```
+any write to a synced table
+  |
+  v
+sync/changes.ts         middleware records the time of each changed field, or the delete
+  |
+  v
+sync/sync.svelte.ts     3 s later, or on open, focus or every minute, starts a sync
+  |
+  v
+sync/engine.ts          pulls the other devices' changed files, merges them in (merge.ts),
+                        and pushes this device's file if it changed
 ```
 
 ## Data
@@ -500,10 +518,12 @@ src/components/UndoButton.svelte     undo in the header, as in Dumb Tasks
 ## Drag and drop
 
 ```
-src/lib/ui/drag-and-drop.ts   sortable action, press to drop
-src/lib/ui/drag-layout.ts     where the row lands and the rows parting
-src/lib/ui/drag-preview.ts    the copy under the pointer
-src/lib/ui/drag-scroll.ts     scrolling near the top and bottom of the screen
+src/lib/ui/gestures/drag-and-drop.ts   sortable action, press to drop
+src/lib/ui/gestures/drag-layout.ts     where the row lands and the rows parting
+src/lib/ui/gestures/drag-preview.ts    the copy under the pointer
+src/lib/ui/gestures/drag-scroll.ts     scrolling near the top and bottom of the screen
+src/lib/ui/gestures/drag.svelte.ts     an exercise drag folding the cards
+src/lib/ui/gestures/swipe-delete.ts    swiping a set away
 ```
 
 Custom code for mouse and touch - the browser's drag and drop is unreliable on touch and cannot
@@ -1032,18 +1052,6 @@ tests/browser/   Playwright on the production build
 
 ## Plans
 
-### Build order
-
-1. Data model, IndexedDB and the workout screen with exercises by name only and sets
-2. Drag to reorder exercises and sets
-3. Last time
-4. Built-in exercise list, normalising, matching and aliases
-5. CSV export and import with the review - import needs the matcher
-6. Workout list, exercise history and the chart
-7. PWA install and a couple of weeks of use in real sessions
-8. Planned workouts and blocks
-9. Sync with Google Drive and WebDAV, and backup export and import of the sync file
-
 ### AI name matching
 
 - An extra step between the fuzzy score and the history, behind a setting that is off by
@@ -1058,8 +1066,6 @@ tests/browser/   Playwright on the production build
 
 ### Later
 
-- Merge one exercise into another, for a custom exercise made by mistake for a built-in lift
-- Rename a custom exercise
 - Import from screenshots of another tracker such as 1FIT - an AI model reads the image into
   CSV rows and they go through the same review as a CSV import. Behind the AI setting
 
@@ -1068,5 +1074,7 @@ tests/browser/   Playwright on the production build
 - Accounts in the app - sync uses the user's own Google Drive or WebDAV server
 - Sharing or social features
 - Progression schemes - weights that go up by themselves from week to week
+- Renaming or merging exercises by hand - names are matched without the user, and the rare
+  unclear name is asked once on its card (see Matching)
 - Rest timers, plate calculators, body measurements, nutrition and wearables
 - A native app
