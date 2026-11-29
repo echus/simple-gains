@@ -17,6 +17,8 @@ const SETTLE_MS = 180; // a dropped row gliding into place (as .drag-preview.set
 export interface SortableOptions {
   /** Where in a row it's picked up from. */
   handle: string;
+  /** Parts of the handle it isn't picked up from: a list of its own, say. */
+  skip?: string;
   /** Writes the move: the row's id, and the id of the row it lands before (null: the end). */
   move: (id: string, beforeId: string | null) => Promise<unknown>;
   /**
@@ -75,6 +77,8 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
   function rowFor(el: EventTarget | null): HTMLElement | null {
     const handle = (el as Element | null)?.closest?.(opts.handle);
     if (!handle || !ul.contains(handle)) return null;
+    const skipped = opts.skip ? (el as Element).closest(opts.skip) : null;
+    if (skipped && handle.contains(skipped)) return null;
     let li = handle.closest('li');
     while (li && li.parentElement !== ul) li = li.parentElement?.closest('li') ?? null;
     return li?.dataset.id ? li : null;
@@ -273,9 +277,30 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     opts.drop?.();
   }
 
+  // A touch's moves go to the element first touched, even once it's gone from the page (a
+  // folded card's body) - so they're heard there, not as they reach the list
+  let touched: EventTarget | null = null;
+
   function onTouchStart(e: TouchEvent) {
-    if (e.touches.length === 1) press(e.touches[0].clientX, e.touches[0].clientY, e.target, false);
-    else cancel();
+    if (e.touches.length !== 1) return cancel();
+    if (!press(e.touches[0].clientX, e.touches[0].clientY, e.target, false)) return;
+    untouch();
+    touched = e.target!;
+    touched.addEventListener('touchmove', onTouchMove as EventListener, { passive: false });
+    touched.addEventListener('touchend', onTouchEnd as EventListener);
+    touched.addEventListener('touchcancel', onTouchCancel);
+  }
+
+  function untouch() {
+    touched?.removeEventListener('touchmove', onTouchMove as EventListener);
+    touched?.removeEventListener('touchend', onTouchEnd as EventListener);
+    touched?.removeEventListener('touchcancel', onTouchCancel);
+    touched = null;
+  }
+
+  function onTouchCancel() {
+    untouch();
+    cancel();
   }
 
   function onTouchMove(e: TouchEvent) {
@@ -284,6 +309,7 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
   }
 
   function onTouchEnd(e: TouchEvent) {
+    untouch();
     if (release()) e.preventDefault(); // no click afterwards: no warm-up toggle, no caret
   }
 
@@ -322,9 +348,6 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
   }
 
   ul.addEventListener('touchstart', onTouchStart, { passive: true });
-  ul.addEventListener('touchmove', onTouchMove, { passive: false });
-  ul.addEventListener('touchend', onTouchEnd);
-  ul.addEventListener('touchcancel', cancel);
   ul.addEventListener('pointerdown', onPointerDown);
   return {
     update(next: SortableOptions) {
@@ -335,10 +358,8 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
       if (active) stop();
       if (preview || busy) reset();
       unlisten();
+      untouch();
       ul.removeEventListener('touchstart', onTouchStart);
-      ul.removeEventListener('touchmove', onTouchMove);
-      ul.removeEventListener('touchend', onTouchEnd);
-      ul.removeEventListener('touchcancel', cancel);
       ul.removeEventListener('pointerdown', onPointerDown);
     },
   };

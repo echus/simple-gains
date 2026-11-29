@@ -137,13 +137,14 @@
         {/if}
       </header>
 
-      <!-- An exercise is dragged by its name. It lifts off at once, as the cards fold so each
-           is one row -->
+      <!-- An exercise is dragged from anywhere on its card but its sets, which drag on their own.
+           It lifts off at once, as the cards fold so each is one row -->
       <ul
         class="items"
         aria-label="Exercises"
         use:sortable={{
-          handle: '.head .name, .head .number',
+          handle: '.card',
+          skip: '.sets',
           move: (moved, before) => edit(id, () => moveItem(moved, before)),
           lift: async () => {
             exerciseDrag.folding = true;

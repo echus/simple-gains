@@ -284,6 +284,13 @@
     transition: background-color 250ms ease;
   }
 
+  /* Held: the tint as on any row (see li.pressing in app.css), which this rule would override */
+  .card:global(.pressing) {
+    transition:
+      background-color 250ms ease,
+      var(--tint-in);
+  }
+
   .card.complete {
     background: var(--fill-complete);
   }

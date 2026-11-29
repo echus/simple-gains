@@ -482,8 +482,8 @@ rank 20 × 40 kg over 5 × 100 kg.
 
 | Gesture | On | Does |
 | --- | --- | --- |
-| Hold, then move | Set row anywhere, exercise name | Drag by finger - as tasks in Dumb Tasks |
-| Press and move | Set row anywhere, exercise name | Drag by mouse |
+| Hold, then move | Set row anywhere, exercise card outside its sets | Drag by finger - as tasks in Dumb Tasks |
+| Press and move | Set row anywhere, exercise card outside its sets | Drag by mouse |
 | Swipe left | Set row | Delete - undo brings it back |
 | Tap | Fields, ✓, set label | Edit, done, warm-up |
 | Mouse | × on a set row on hover, just left of the tick (windows 420px and wider), the exercise's ⋮ menu | Delete |
@@ -552,7 +552,7 @@ The drag files start as copies of [`src/lib/ui/drag-*.ts`](https://github.com/ec
 
 | Dumb Tasks | Simple Gains |
 | --- | --- |
-| Long press anywhere on the row picks up | The same for a set. An exercise by its name only |
+| Long press anywhere on the row picks up | The same for a set. An exercise anywhere on its card but its sets |
 | Tasks, buckets and tabs in the code | Any list given to the action |
 | Moves between lists and onto tabs | No moves between lists |
 | One row height | Exercise drag collapses the cards first |
