@@ -66,18 +66,14 @@
 </div>
 
 <style>
-  /* On the sheet's own white, with its thin border. The month sits in the middle at its own
-     width, so the days stay square and close together on a wide screen */
+  /* Straight on the page, with no panel: an overview over the list's sheet. The month sits in
+     the middle at its own width, so the days stay square and close together on a wide screen */
   .calendar {
     --cell: 40px;
     --gap: 4px;
     display: grid;
     justify-content: center;
     grid-template-columns: min(100%, calc(7 * var(--cell) + 6 * var(--gap)));
-    padding: 12px 16px 16px;
-    border: 1px solid var(--glow-ring);
-    border-radius: var(--radius);
-    background: var(--surface);
   }
 
   .nav {
