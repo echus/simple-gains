@@ -102,10 +102,10 @@
     <!-- The eye goes to the number; the words after are quieter -->
     <div class="listed">
       <h2 id="listed"><span class="n">{heading.n}</span> {heading.words}</h2>
-      {#if shown.day}<button class="whole" onclick={() => (shown.day = null)}>Whole month</button>{/if}
+      {#if shown.day}<button class="text-button" onclick={() => (shown.day = null)}>Whole month</button>{/if}
     </div>
     {#if samples}
-      <p class="samples">Sample workouts to look around. They go when you start your own. <button onclick={removeSamples}>Remove now</button></p>
+      <p class="samples">Sample workouts to look around. They go when you start your own. <button class="text-button" onclick={removeSamples}>Remove now</button></p>
     {/if}
     <!-- At the top of the list, where the new workout will show - newest first -->
     <button class="action new" onclick={start}
@@ -117,7 +117,7 @@
           {@const day = dayParts(workout.date)}
           {@const state = workoutState(workout, now)}
           {@const going = state === 'going' || state === 'paused'}
-          <li>
+          <li class="card">
             <a href={workoutPath(workout.date, numbers.get(workout.id) ?? 1)}>
               <span class="body">
                 <span class="line">
@@ -189,44 +189,12 @@
     padding: 20px 2px 8px;
   }
 
-  /* Back from one day to the month: quiet words, as "back to today" in Dumb Tasks */
-  .whole {
-    flex: none;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--muted);
-    font-size: 0.85rem;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .whole:hover {
-    color: var(--text);
-  }
-
   /* Over the list, quiet: the samples are not the user's */
   .samples {
     margin: 0 0 10px;
     padding: 0 2px;
     color: var(--muted);
     font-size: 0.9rem;
-  }
-
-  .samples button {
-    padding: 0;
-    border: none;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .samples button:hover {
-    color: var(--text);
   }
 
   /* Each workout on a card of its own, with a little room between, so the list is easy to scan */
@@ -239,12 +207,8 @@
     list-style: none;
   }
 
-  /* White with a thin border, as the workout screen's sheet */
   li {
     overflow: clip;
-    border: 1px solid var(--glow-ring);
-    border-radius: var(--radius);
-    background: var(--surface);
   }
 
   a {

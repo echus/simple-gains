@@ -104,7 +104,7 @@
       <ul class="cards" aria-label="Blocks">
         {#each blocks as block (block.id)}
           {@const week = blockWeek(block, today)}
-          <li>
+          <li class="card">
             <a href={blocksPath(block.id)}>
               <span class="line">
                 <span class="name">{block.name}</span>
@@ -127,14 +127,14 @@
     {/if}
   {:else if missing}
     <h2>Block</h2>
-    <section class="panel">
+    <section class="card panel">
       <p>No block here. It may have been deleted.</p>
       <a class="action back" href={blocksPath()}>Back to blocks</a>
     </section>
   {:else if draft}
     <h2>{id === 'new' ? 'New block' : draft.name || 'Block'}</h2>
     <form
-      class="panel"
+      class="card panel"
       onsubmit={(e) => {
         e.preventDefault();
         save();
@@ -142,16 +142,16 @@
     >
       <label class="field">
         <span class="label">Name</span>
-        <input class="text" bind:value={draft.name} placeholder="Block" autocomplete="off" />
+        <input class="field-input" bind:value={draft.name} placeholder="Block" autocomplete="off" />
       </label>
       <div class="pair">
         <label class="field">
           <span class="label">Starts</span>
-          <input class="text" type="date" bind:value={draft.start} required />
+          <input class="field-input" type="date" bind:value={draft.start} required />
         </label>
         <label class="field weeks">
           <span class="label">Weeks</span>
-          <input class="text" type="number" inputmode="numeric" min="1" max="52" bind:value={draft.weeks} required />
+          <input class="field-input" type="number" inputmode="numeric" min="1" max="52" bind:value={draft.weeks} required />
         </label>
       </div>
       <!-- Weeks run Monday to Sunday, so a block lines up with the calendar's rows -->
@@ -162,7 +162,7 @@
         {#each WEEKDAYS as day (day.weekday)}
           <label class="day">
             <span>{day.long}</span>
-            <select bind:value={draft.days[day.weekday]}>
+            <select class="field-input" bind:value={draft.days[day.weekday]}>
               <option value="">Rest</option>
               {#each sources as w (w.id)}
                 <option value={w.id}>{sourceLabel(w)}</option>
@@ -181,9 +181,9 @@
       </p>
       <div class="buttons">
         <button class="action primary" type="submit" disabled={saving}>Save</button>
-        <a class="cancel" href={blocksPath()}>Cancel</a>
+        <a class="text-button" href={blocksPath()}>Cancel</a>
         {#if id !== 'new'}
-          <button class="delete" type="button" onclick={remove} onblur={() => (deleting = false)}
+          <button class="text-button delete" type="button" onclick={remove} onblur={() => (deleting = false)}
             >{deleting ? 'Delete block and its planned workouts?' : 'Delete block'}</button
           >
         {/if}
@@ -252,9 +252,6 @@
 
   li {
     overflow: clip;
-    border: 1px solid var(--glow-ring);
-    border-radius: var(--radius);
-    background: var(--surface);
   }
 
   li a {
@@ -303,9 +300,6 @@
     display: grid;
     gap: 12px;
     padding: 12px;
-    border: 1px solid var(--glow-ring);
-    border-radius: var(--radius);
-    background: var(--surface);
   }
 
   .field {
@@ -325,25 +319,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 90px;
     gap: 10px;
-  }
-
-  /* As the number fields on a set: a soft grey fill, no border */
-  .text,
-  select {
-    width: 100%;
-    min-width: 0;
-    height: 38px;
-    padding: 0 10px;
-    border: none;
-    border-radius: 8px;
-    background: var(--fill-quiet);
-    color: var(--text);
-    font: inherit;
-  }
-
-  .text:focus-visible,
-  select:focus-visible {
-    box-shadow: inset 0 0 0 1.5px var(--border-strong);
   }
 
   .days {
@@ -374,18 +349,6 @@
 
   .primary {
     padding: 8px 20px;
-  }
-
-  .cancel,
-  .delete {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--muted);
-    font-size: 0.9rem;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
   }
 
   .delete {

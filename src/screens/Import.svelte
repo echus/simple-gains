@@ -63,18 +63,18 @@
   <h2>Import</h2>
 
   {#if done}
-    <section class="panel">
+    <section class="card panel">
       <p class="lead">Imported {summary(done)}.</p>
       {#if done.duplicates}<p class="note">{plural(done.duplicates, 'set')} already here, left out.</p>{/if}
       <button class="action" onclick={() => go(listPath)}>Back to workouts</button>
     </section>
   {:else if !file}
-    <section class="panel">
+    <section class="card panel">
       <p>No file to import. Pick one from Options → Import CSV.</p>
       <button class="action" onclick={() => go(listPath)}>Back to workouts</button>
     </section>
   {:else if !plan && 'parsed' in file}
-    <section class="panel">
+    <section class="card panel">
       <p class="file">{file.fileName}</p>
       <p class="lead">{file.parsed.message}</p>
       <p class="note">A file needs date, exercise, weight and reps columns.</p>
@@ -85,7 +85,7 @@
 
     {#if asked.length}
       <!-- Only names that may be an exercise already logged. Its own until answered -->
-      <section class="panel" aria-label="Names to check">
+      <section class="card panel" aria-label="Names to check">
         <p class="lead">
           {asked.length === 1
             ? 'This name could be an exercise you’ve already logged. Pick it, or keep it as its own.'
@@ -114,7 +114,7 @@
       </section>
     {/if}
 
-    <section class="panel" aria-label="Summary">
+    <section class="card panel" aria-label="Summary">
       {#if preview}
         <p class="lead">{summary(preview)}</p>
         {#if preview.workoutsJoined}
@@ -135,7 +135,7 @@
       {#if failed}<p class="failed" role="alert">Nothing was imported: {failed}</p>{/if}
       <div class="buttons">
         <button class="action primary" onclick={importAll} disabled={importing || !preview || !preview.setsAdded}>Import</button>
-        <button class="cancel" onclick={leave}>Cancel</button>
+        <button class="text-button" onclick={leave}>Cancel</button>
       </div>
     </section>
   {/if}
@@ -171,9 +171,6 @@
     display: grid;
     gap: 8px;
     padding: 12px;
-    border: 1px solid var(--glow-ring);
-    border-radius: var(--radius);
-    background: var(--surface);
   }
 
   p {
@@ -248,13 +245,4 @@
     padding: 8px 20px;
   }
 
-  .cancel {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--muted);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
 </style>

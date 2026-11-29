@@ -107,7 +107,7 @@
           {#if menuOpen}
             <!-- As the exercise's ⋮ menu -->
             <div class="menu-panel panel" role="menu" aria-label="More for workout">
-              <button class="item" class:danger={confirming} role="menuitem" onclick={remove}
+              <button class="menu-item" class:danger={confirming} role="menuitem" onclick={remove}
                 ><span class="icon"><Icon svg={ui.trash} size={14} /></span>{confirming ? 'Delete this workout?' : 'Delete workout'}</button
               >
             </div>
@@ -254,33 +254,11 @@
     width: max-content;
   }
 
-  .item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 6px 10px;
-    border: none;
-    border-radius: calc(var(--radius-float) - 4px);
-    background: none;
-    color: var(--text);
-    font-size: 0.9rem;
-    text-align: left;
-    white-space: nowrap;
-    cursor: pointer;
-  }
 
-  .item:hover {
-    background: var(--tint-focus);
-  }
 
-  .item .icon {
-    display: inline-grid;
-    color: var(--muted);
-  }
 
-  .item.danger,
-  .item.danger .icon {
+  .menu-item.danger,
+  .menu-item.danger .icon {
     color: var(--danger);
   }
 

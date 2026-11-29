@@ -147,12 +147,12 @@
           <!-- As the app menu: a panel with compact rows. Undo brings a deleted exercise back -->
           <div class="menu-panel panel" role="menu" aria-label="More for {called}">
             {#if item.exerciseId}
-              <a class="item" role="menuitem" href={exercisePath(item.exerciseId)}
+              <a class="menu-item" role="menuitem" href={exercisePath(item.exerciseId)}
                 ><span class="icon"><Icon svg={ui.chart} size={14} /></span>History</a
               >
             {/if}
             <button
-              class="item"
+              class="menu-item"
               role="menuitem"
               onclick={() => {
                 menuOpen = false;
@@ -576,33 +576,7 @@
     width: max-content;
   }
 
-  a.item {
-    text-decoration: none;
-  }
 
-  .item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 6px 10px;
-    border: none;
-    border-radius: calc(var(--radius-float) - 4px); /* inside the menu's corner and padding */
-    background: none;
-    color: var(--text);
-    font-size: 0.9rem;
-    text-align: left;
-    white-space: nowrap;
-    cursor: pointer;
-  }
 
-  /* The same tint as the keyboard's focus (app.css) */
-  .item:hover {
-    background: var(--tint-focus);
-  }
 
-  .item .icon {
-    display: inline-grid;
-    color: var(--muted);
-  }
 </style>

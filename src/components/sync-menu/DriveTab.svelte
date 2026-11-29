@@ -15,7 +15,7 @@
     {:else}
       <SyncNowButton />
     {/if}
-    <button class="quiet" onclick={disconnect}>Disconnect</button>
+    <button class="text-button" onclick={disconnect}>Disconnect</button>
   </div>
 {:else if sync.service === 'webdav'}
   <p>Disconnect WebDAV to sync with Google Drive.</p>

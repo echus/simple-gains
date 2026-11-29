@@ -346,3 +346,93 @@ li.drag-source {
   cursor: grabbing !important;
   user-select: none;
 }
+
+/* Shared parts, so each looks the same wherever it is */
+
+/* A button in the header: undo, sync, options */
+.header-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius); /* for the focus tint */
+  background: none;
+  color: var(--ink-faded);
+  cursor: pointer;
+}
+
+.header-button:hover:not(:disabled),
+.header-button[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+/* A row in a menu panel, with a small grey icon: Options, and the ⋮ of a workout or exercise */
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: calc(var(--radius-float) - 4px); /* inside the panel's corner and padding */
+  background: none;
+  color: var(--text);
+  font-size: 0.9rem;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background: var(--tint-focus);
+}
+
+.menu-item .icon {
+  display: inline-grid;
+  color: var(--muted);
+}
+
+/* Words that do something, quiet and underlined: Cancel, Whole month, Disconnect */
+.text-button {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: var(--text);
+}
+
+/* A white panel with a thin edge on the grey page: workouts, exercises, blocks, sessions */
+.card {
+  border: 1px solid var(--glow-ring);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* A text field filled grey, as the numbers of a set. 16px, so phones don't zoom in on focus */
+.field-input {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: var(--fill-quiet);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.field-input:focus-visible {
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}

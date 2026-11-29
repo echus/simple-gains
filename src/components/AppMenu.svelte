@@ -67,7 +67,7 @@
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
 <div class="app-menu" bind:this={menu}>
-  <button class="icon-button" aria-label="Options" title="Options" aria-expanded={open} onclick={() => (open = !open)}>
+  <button class="header-button" aria-label="Options" title="Options" aria-expanded={open} onclick={() => (open = !open)}>
     <Icon svg={ui.gear} size={18} />
   </button>
 
@@ -97,16 +97,16 @@
         </div>
         <!-- Training blocks: weeks of workouts planned ahead (screens/Blocks) -->
         <div class="data">
-          <a class="item" href={blocksPath()} onclick={() => (open = false)}
+          <a class="menu-item" href={blocksPath()} onclick={() => (open = false)}
             ><span class="icon"><Icon svg={ui.blocks} size={14} /></span>Blocks</a
           >
         </div>
         <!-- Every workout out to a CSV file, or a file's workouts in -->
         <div class="data">
-          <button class="item" onclick={exportAll} disabled={exporting}
+          <button class="menu-item" onclick={exportAll} disabled={exporting}
             ><span class="icon"><Icon svg={ui.exportFile} size={14} /></span>Export CSV</button
           >
-          <button class="item" onclick={() => fileInput?.click()}
+          <button class="menu-item" onclick={() => fileInput?.click()}
             ><span class="icon"><Icon svg={ui.importFile} size={14} /></span>Import CSV</button
           >
           <input bind:this={fileInput} class="file" type="file" accept=".csv,text/csv" aria-label="CSV file to import" onchange={importFile} />
@@ -124,23 +124,7 @@
     margin-right: 6px;
   }
 
-  /* Like the undo button */
-  .icon-button {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border: none;
-    border-radius: var(--radius); /* for the focus tint */
-    background: none;
-    color: var(--ink-faded);
-    cursor: pointer;
-  }
 
-  .icon-button:hover,
-  .icon-button[aria-expanded='true'] {
-    color: var(--accent);
-  }
 
   /* A little padding round compact rows, the switches (app.css) on top. No lines between the
      parts, just a little room. Only as wide as its widest row */
@@ -175,34 +159,9 @@
     padding: 0 4px;
   }
 
-  .item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 6px 10px;
-    border: none;
-    border-radius: calc(var(--radius-float) - 4px);
-    background: none;
-    color: var(--text);
-    font-size: 0.9rem;
-    text-align: left;
-    white-space: nowrap;
-    cursor: pointer;
-  }
 
-  a.item {
-    text-decoration: none;
-  }
 
-  .item:hover {
-    background: var(--tint-focus);
-  }
 
-  .item .icon {
-    display: inline-grid;
-    color: var(--muted);
-  }
 
   .file {
     display: none;

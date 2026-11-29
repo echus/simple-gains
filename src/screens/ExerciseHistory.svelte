@@ -72,7 +72,7 @@
     </header>
 
     {#if points.length >= 2}
-      <section class="panel" aria-label="Chart">
+      <section class="card panel" aria-label="Chart">
         {#if !assisted}
           <div class="switch" role="group" aria-label="Chart shows">
             <button aria-pressed={measure === 'best'} onclick={() => (measure = 'best')}>Best set</button>
@@ -87,7 +87,7 @@
       <ul class="sessions" aria-label="Sessions">
         {#each sessions as s (s.workout.id)}
           <li>
-            <button class="session" onclick={() => open(s.workout.id)}>
+            <button class="card session" onclick={() => open(s.workout.id)}>
               <span class="line">
                 <span class="date">{formatDate(s.workout.date)}</span>
                 <span class="workout">{s.workout.name}</span>
@@ -155,9 +155,6 @@
     display: grid;
     gap: 10px;
     padding: 12px;
-    border: 1px solid var(--glow-ring);
-    border-radius: var(--radius);
-    background: var(--surface);
   }
 
   .switch {
@@ -177,9 +174,6 @@
     gap: 4px;
     width: 100%;
     padding: 12px;
-    border: 1px solid var(--glow-ring);
-    border-radius: var(--radius);
-    background: var(--surface);
     color: inherit;
     text-align: left;
     cursor: pointer;

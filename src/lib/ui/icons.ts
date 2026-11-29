@@ -1,12 +1,10 @@
 // Icons for the app's own controls (Phosphor, bold)
-export { default as arrowLeft } from '@phosphor-icons/core/assets/bold/arrow-left-bold.svg?raw';
 export { default as caretDown } from '@phosphor-icons/core/assets/bold/caret-down-bold.svg?raw';
 export { default as caretLeft } from '@phosphor-icons/core/assets/bold/caret-left-bold.svg?raw';
 export { default as caretRight } from '@phosphor-icons/core/assets/bold/caret-right-bold.svg?raw';
 export { default as check } from '@phosphor-icons/core/assets/bold/check-bold.svg?raw';
 export { default as trash } from '@phosphor-icons/core/assets/bold/trash-bold.svg?raw';
 export { default as undo } from '@phosphor-icons/core/assets/bold/arrow-u-up-left-bold.svg?raw';
-export { default as redo } from '@phosphor-icons/core/assets/bold/arrow-u-up-right-bold.svg?raw';
 export { default as plus } from '@phosphor-icons/core/assets/bold/plus-bold.svg?raw';
 export { default as x } from '@phosphor-icons/core/assets/bold/x-bold.svg?raw';
 export { default as more } from '@phosphor-icons/core/assets/bold/dots-three-vertical-bold.svg?raw';
@@ -20,6 +18,5 @@ export { default as googleDrive } from '@phosphor-icons/core/assets/bold/google-
 export { default as server } from '@phosphor-icons/core/assets/bold/hard-drives-bold.svg?raw';
 export { default as file } from '@phosphor-icons/core/assets/bold/file-arrow-down-bold.svg?raw';
 export { default as gear } from '@phosphor-icons/core/assets/bold/gear-six-bold.svg?raw';
-export { default as enter } from '@phosphor-icons/core/assets/bold/arrow-elbow-down-left-bold.svg?raw';
 export { default as sun } from '@phosphor-icons/core/assets/fill/sun-fill.svg?raw';
 export { default as moon } from '@phosphor-icons/core/assets/fill/moon-fill.svg?raw';

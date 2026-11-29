@@ -38,17 +38,17 @@
     <form onsubmit={submit}>
       <label>
         Password
-        <input type="password" autocomplete="current-password" required bind:value={fields.password} />
+        <input class="field-input" type="password" autocomplete="current-password" required bind:value={fields.password} />
       </label>
       <div class="actions">
         <button class="action" type="submit" disabled={checking}>Sign in again</button>
-        <button class="quiet" type="button" onclick={disconnect}>Disconnect</button>
+        <button class="text-button" type="button" onclick={disconnect}>Disconnect</button>
       </div>
     </form>
   {:else}
     <div class="actions">
       <SyncNowButton />
-      <button class="quiet" onclick={disconnect}>Disconnect</button>
+      <button class="text-button" onclick={disconnect}>Disconnect</button>
     </div>
   {/if}
 {:else if sync.service === 'drive'}
@@ -57,15 +57,15 @@
   <form onsubmit={submit}>
     <label>
       Folder address
-      <input type="url" autocomplete="url" placeholder="https://" required bind:value={fields.url} />
+      <input class="field-input" type="url" autocomplete="url" placeholder="https://" required bind:value={fields.url} />
     </label>
     <label>
       Username
-      <input autocomplete="username" autocapitalize="none" spellcheck="false" required bind:value={fields.username} />
+      <input class="field-input" autocomplete="username" autocapitalize="none" spellcheck="false" required bind:value={fields.username} />
     </label>
     <label>
       Password
-      <input type="password" autocomplete="current-password" required bind:value={fields.password} />
+      <input class="field-input" type="password" autocomplete="current-password" required bind:value={fields.password} />
     </label>
     <p>
       The app keeps your workouts in a <span class="nowrap">simple-gains</span> folder at this address. The server must allow this
@@ -74,7 +74,7 @@
     <div class="actions">
       <button class="action" type="submit" disabled={checking}>{checking ? 'Connecting…' : 'Connect'}</button>
       <button
-        class="quiet"
+        class="text-button"
         type="button"
         onclick={() => {
           formOpen = false;

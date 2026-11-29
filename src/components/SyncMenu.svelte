@@ -34,7 +34,7 @@
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
 <div bind:this={menu}>
-  <button class="icon-button" class:syncing={sync.syncing} class:attention aria-label={label} title={label} aria-expanded={open} onclick={() => (open = !open)}>
+  <button class="header-button" class:syncing={sync.syncing} class:attention aria-label={label} title={label} aria-expanded={open} onclick={() => (open = !open)}>
     <Icon svg={ui.sync} size={18} />
   </button>
 
@@ -47,26 +47,12 @@
 </div>
 
 <style>
-  /* As the Options button */
-  .icon-button {
+  /* The header button (app.css), turning while it syncs */
+  .header-button {
     position: relative;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border: none;
-    border-radius: var(--radius); /* for the focus tint */
-    background: none;
-    color: var(--ink-faded);
-    cursor: pointer;
   }
 
-  .icon-button:hover,
-  .icon-button[aria-expanded='true'] {
-    color: var(--accent);
-  }
-
-  .icon-button.syncing :global(svg) {
+  .header-button.syncing :global(svg) {
     animation: spin 1s linear infinite;
   }
 
@@ -77,13 +63,13 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .icon-button.syncing :global(svg) {
+    .header-button.syncing :global(svg) {
       animation: none;
     }
   }
 
   /* Signed out or failing: a small red dot on the icon */
-  .icon-button.attention::after {
+  .header-button.attention::after {
     content: '';
     position: absolute;
     top: 8px;
@@ -124,45 +110,11 @@
     font-size: 0.8rem;
   }
 
-  /* As the fields on the Blocks screen. 16px, so phones don't zoom in on focus */
-  .panel :global(input) {
-    min-width: 0;
-    height: 38px;
-    padding: 0 10px;
-    border: none;
-    border-radius: 8px;
-    background: var(--fill-quiet);
-    color: var(--text);
-    font: inherit;
-    font-size: 16px;
-  }
-
-  .panel :global(input:focus) {
-    outline: none;
-    box-shadow: inset 0 0 0 1.5px var(--border-strong);
-  }
-
   .panel :global(.actions) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 14px;
-  }
-
-  /* A second choice: underlined words, as Cancel on the import screen */
-  .panel :global(.quiet) {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--muted);
-    font-size: 0.85rem;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .panel :global(.quiet:hover) {
-    color: var(--text);
   }
 
   .panel :global(.error),

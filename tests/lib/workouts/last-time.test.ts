@@ -2,7 +2,7 @@ import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
 import { addItem, renameItem } from '$lib/workouts/items';
-import { estimatedMax, formatLastTime, lastTime, lastTimeRows } from '$lib/workouts/last-time';
+import { estimatedMax, lastTime, lastTimeRows } from '$lib/workouts/last-time';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
 import { newWorkout } from '$lib/workouts/workouts';
@@ -35,10 +35,6 @@ describe('lastTimeRows', () => {
 
   it('reads in lb when imperial is picked', () => {
     expect(rows([[61.235, 5], [61.235, 5]], 'lb')).toEqual(['2 sets of 5 × 135 lb']);
-  });
-
-  it('reads out on one line', () => {
-    expect(formatLastTime(sets([[60, 8], [62.5, 6], [62.5, 6]]), 'kg')).toBe('8 × 60 kg, then 2 sets of 6 × 62.5 kg');
   });
 });
 

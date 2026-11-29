@@ -1,5 +1,4 @@
 import { liveQuery } from 'dexie';
-import { noteFault } from '../db';
 import { showUnreadable } from './status.svelte';
 
 /**
@@ -9,10 +8,7 @@ import { showUnreadable } from './status.svelte';
 export function watch<T>(query: () => Promise<T>, next: (value: T) => void): () => void {
   const sub = liveQuery(query).subscribe({
     next,
-    error(e) {
-      noteFault(e);
-      showUnreadable(e);
-    },
+    error: showUnreadable,
   });
   return () => sub.unsubscribe();
 }

@@ -30,6 +30,7 @@
 <!-- Pressing it doesn't take the focus: undo lets go of the field itself, so a name being typed
      is dropped rather than saved (see isLeavingForUndo) -->
 <button
+  class="header-button"
   aria-label="Undo"
   title="Undo ({mod}Z)"
   disabled={!history.canUndo}
@@ -40,22 +41,7 @@
 </button>
 
 <style>
-  button {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border: none;
-    border-radius: var(--radius); /* for the focus tint */
-    background: none;
-    color: var(--ink-faded);
-    cursor: pointer;
-  }
-
-  button:hover:not(:disabled) {
-    color: var(--accent);
-  }
-
+  /* The header button (app.css), grey while there's nothing to undo */
   button:disabled {
     color: var(--icon-disabled);
     cursor: default;

@@ -97,10 +97,3 @@ export function lastTimeRows(sets: WorkoutSet[], unit: Unit): LastTimeRow[] {
   }
   return runs.map(({ weight, reps, count }) => ({ reps: count > 1 ? `${count} sets of ${reps}` : String(reps), weight }));
 }
-
-/** Last time on one line, for reading out: "8 × 60 kg, then 6, 5 × 62.5 kg". */
-export function formatLastTime(sets: WorkoutSet[], unit: Unit): string {
-  return lastTimeRows(sets, unit)
-    .map((r) => `${r.reps} × ${r.weight}`)
-    .join(', then ');
-}
