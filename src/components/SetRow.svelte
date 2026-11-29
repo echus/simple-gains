@@ -81,6 +81,11 @@
     if (editing && !row?.contains(e.relatedTarget as Node | null)) editing = false;
   }
 
+  // What each field shows, and a width that fits it: the number sits right by its unit
+  const weightText = $derived(weightDraft ?? formatNumber(set.weight));
+  const repsText = $derived(repsDraft ?? formatNumber(set.reps));
+  const fit = (text: string) => `${Math.max(text.length, 1) + 0.6}ch`;
+
   // Enter moves on to the reps, and from the reps closes the keypad. In a done set being
   // changed it's finished at once
   function next(e: KeyboardEvent) {
@@ -112,7 +117,8 @@
         inputmode="decimal"
         autocomplete="off"
         enterkeyhint="next"
-        value={weightDraft ?? formatNumber(set.weight)}
+        value={weightText}
+        style:width={fit(weightText)}
         oninput={typeWeight}
         onfocus={() => {
           endTyping();
@@ -142,7 +148,8 @@
         inputmode="numeric"
         autocomplete="off"
         enterkeyhint="done"
-        value={repsDraft ?? formatNumber(set.reps)}
+        value={repsText}
+        style:width={fit(repsText)}
         oninput={typeReps}
         onfocus={() => {
           endTyping();
@@ -156,11 +163,11 @@
   {:else}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <span class="field for-weight shown" class:fresh={popping} aria-label="{name} weight" title="Double-click to change" onpointerup={() => tapped('weight')}
-      ><span class="number">{formatNumber(set.weight) || '–'}</span> <span class="suffix">{set.unit}</span></span
+      ><span class="number" style:width={fit(formatNumber(set.weight) || '–')}>{formatNumber(set.weight) || '–'}</span> <span class="suffix">{set.unit}</span></span
     >
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <span class="field for-reps shown" class:fresh={popping} aria-label="{name} reps" title="Double-click to change" onpointerup={() => tapped('reps')}
-      ><span class="number">{formatNumber(set.reps) || '–'}</span> <span class="suffix">reps</span></span
+      ><span class="number" style:width={fit(formatNumber(set.reps) || '–')}>{formatNumber(set.reps) || '–'}</span> <span class="suffix">reps</span></span
     >
   {/if}
 
@@ -220,12 +227,14 @@
     font-weight: 400;
   }
 
-  /* The number centred in its field, with no box at all, and its unit just outside. The card's
-     one text size, in fields and done text alike */
+  /* The number and its unit side by side, centred together in the column. The field is as wide
+     as its number (see fit), and the whole column is its label, so a tap anywhere in it lands
+     in the field. The card's one text size, in fields and done text alike */
   .field {
     display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    gap: 4px;
     min-width: 0;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -234,12 +243,12 @@
 
   input,
   .number {
-    flex: 1;
+    flex: none;
     min-width: 0;
     height: 36px;
-    padding: 0 4px;
+    padding: 0;
     line-height: 36px;
-    text-align: center;
+    text-align: right;
   }
 
   input {
@@ -263,20 +272,12 @@
     opacity: 1;
   }
 
-  /* A set width for each unit, so the boxes line up from row to row */
+  /* Grey, just after the number */
   .suffix {
     flex: none;
     color: var(--muted);
     font-weight: 400;
     text-align: left;
-  }
-
-  .for-weight .suffix {
-    width: 1.3em; /* "kg" or "lb" */
-  }
-
-  .for-reps .suffix {
-    width: 2.2em; /* "reps" */
   }
 
   /* The weight's unit is a switch: dotted, as a hint it does something */

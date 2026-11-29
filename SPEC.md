@@ -236,8 +236,8 @@ src/lib/workouts/order.ts            fractional index order
 | ✓ | Toggles done | Only once the set has a weight and reps - 0 kg counts. The tick pops in, filled green |
 
 - The row fits a 360 px wide screen
-- Each field holds only its number, centred. Its unit ("kg", "reps") sits just outside it, to
-  the right
+- Each number sits right by its unit ("kg", "reps"), the two centred together in their column.
+  The whole column is the field's label, so a tap anywhere in it lands in the field
 - A done set shows its weight and reps as text in place of the fields, laid out the same so
   nothing moves. Its row has a faint green fill. A double-click or double tap makes them fields
   again - Enter or leaving the row puts the text back. The set stays done throughout
@@ -273,9 +273,9 @@ src/lib/workouts/order.ts            fractional index order
   through the picker
 - Exercise note - a text field under the card's name, always there. It shows "Add note" in grey
   while empty. Typed text is in ink
-- A small bin at the right of the Add set row deletes the exercise and its sets. No confirm -
-  undo brings it back
-- The caret at the top right folds a card down to its name and a count such as "2/3 done". The
+- The ⋮ beside the caret opens the exercise's menu, while it is unfolded. "Delete exercise"
+  there deletes it with its sets. No confirm - undo brings it back
+- The caret at the top right folds a card down to its name and a count such as "2/3 sets done". The
   fold lasts while the workout is open
 
 ### Ending
@@ -317,7 +317,7 @@ typed there does not matter.
 | Press and move on the handle | Set row, card header | Drag - picks up at once with no hold |
 | Swipe left | Set row | Delete - undo brings it back |
 | Tap | Fields, ✓, set number | Edit, done, warm-up |
-| Mouse | × on a set row on hover (windows 420px and wider), bin on a card | Delete |
+| Mouse | × on a set row on hover (windows 420px and wider), the exercise's ⋮ menu | Delete |
 
 - Long press is not used - it would clash with text selection in the number fields and with
   the browser's own menus

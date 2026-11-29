@@ -47,7 +47,7 @@
   .row {
     position: relative;
     display: flex;
-    padding: 10px 12px;
+    padding: 16px 12px;
     border-top: 1px solid var(--hairline);
   }
 

@@ -9,8 +9,8 @@
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
-  // One exercise in a workout: its name, its note, its sets, then a row to add a set and
-  // delete it. The caret folds it down to its name and a count of sets done
+  // One exercise in a workout: its name, its note, its sets and a row to add a set. The ⋮ menu
+  // beside the caret has delete; the caret folds it down to its name and a count of sets done
   let { item, sets }: { item: WorkoutItem; sets: WorkoutSet[] } = $props();
 
   // For the buttons' labels: one just added has no name yet
@@ -34,9 +34,26 @@
   const doneCount = $derived(sets.filter((s) => s.done).length);
   const MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150;
 
+  // The ⋮ menu: shut by a click outside it or Escape, and when the exercise folds
+  let menuOpen = $state(false);
+  let menu = $state<HTMLElement>();
+  $effect(() => {
+    if (collapsed) menuOpen = false;
+  });
+
+  function onwindowclick(e: MouseEvent) {
+    if (menuOpen && menu && !e.composedPath().includes(menu)) menuOpen = false;
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (menuOpen && e.key === 'Escape') menuOpen = false;
+  }
+
   // Every change goes through the workout's undo history
   const change = <T,>(action: () => Promise<T>, typing: string | null = null) => edit(item.workoutId, action, typing);
 </script>
+
+<svelte:window onclick={onwindowclick} {onkeydown} />
 
 <li class="card" aria-label={called} data-item={item.id}>
   <div class="head">
@@ -62,7 +79,30 @@
       />
     </div>
     {#if collapsed}
-      <span class="summary">{doneCount}/{sets.length} done</span>
+      <span class="summary">{doneCount}/{sets.length} sets done</span>
+    {:else}
+      <div class="more" bind:this={menu}>
+        <button
+          class="icon-button"
+          aria-label="More for {called}"
+          title="More"
+          aria-expanded={menuOpen}
+          onclick={() => (menuOpen = !menuOpen)}><Icon svg={ui.more} size={16} /></button
+        >
+        {#if menuOpen}
+          <!-- As the app menu: a panel with compact rows. Undo brings a deleted exercise back -->
+          <div class="menu-panel panel" role="menu" aria-label="More for {called}">
+            <button
+              class="item"
+              role="menuitem"
+              onclick={() => {
+                menuOpen = false;
+                change(() => deleteItem(item.id));
+              }}><span class="icon"><Icon svg={ui.trash} size={14} /></span>Delete exercise</button
+            >
+          </div>
+        {/if}
+      </div>
     {/if}
     <button
       class="fold"
@@ -86,21 +126,17 @@
         />
       </div>
 
-
       <ul class="sets" aria-label="Sets of {called}">
         {#each sets as set, i (set.id)}
           <SetRow {set} label={labels[i]} exercise={called} {change} />
         {/each}
       </ul>
 
-      <!-- Add set at the left: a copy of the last set. Delete at the right: undo brings it back -->
+      <!-- Add set at the left: a copy of the last set -->
       <div class="foot">
         <button class="action add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id))}
           ><Icon svg={ui.plus} size={12} />Add set</button
         >
-        <button class="delete" aria-label="Delete {called}" title="Delete exercise" onclick={() => change(() => deleteItem(item.id))}>
-          <Icon svg={ui.trash} size={16} />
-        </button>
       </div>
     </div>
   {/if}
@@ -111,7 +147,7 @@
      Dumb Tasks */
   .card {
     position: relative;
-    padding: 4px 8px 8px;
+    padding: 4px 8px 16px; /* room at the foot, so one exercise stands apart from the next */
     border-top: 1px solid var(--hairline);
 
     /* The set row's columns: handle (build step 2), set number,
@@ -205,12 +241,11 @@
     list-style: none;
   }
 
-  /* Add set at the left, in line with the name, and delete at the right */
+  /* Add set at the left, in line with the name */
   .foot {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin: 6px 0 2px 4px;
+    margin: 12px 0 0 4px;
   }
 
   /* A pill (.action, app.css), as the buttons in Dumb Tasks' menus */
@@ -220,22 +255,58 @@
     gap: 5px;
   }
 
-  /* Small and grey, at the right under the ticks */
-  .delete {
+  .more {
+    position: relative;
+  }
+
+  /* Like the caret beside it */
+  .icon-button {
     display: grid;
     place-items: center;
     width: 32px;
-    height: 32px;
+    height: 36px;
     padding: 0;
     border: none;
-    border-radius: var(--radius);
+    border-radius: var(--radius); /* for the focus tint */
     background: none;
     color: var(--muted);
     cursor: pointer;
   }
 
-  .delete:hover {
-    background: var(--fill-quiet);
+  .icon-button:hover,
+  .icon-button[aria-expanded='true'] {
     color: var(--text);
+  }
+
+  /* The app menu's panel (app.css), against the ⋮ button */
+  .panel {
+    padding: 4px;
+    width: max-content;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    border-radius: calc(var(--radius-float) - 4px); /* inside the menu's corner and padding */
+    background: none;
+    color: var(--text);
+    font-size: 0.9rem;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* The same tint as the keyboard's focus (app.css) */
+  .item:hover {
+    background: var(--tint-focus);
+  }
+
+  .item .icon {
+    display: inline-grid;
+    color: var(--muted);
   }
 </style>

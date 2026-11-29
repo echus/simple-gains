@@ -117,6 +117,15 @@ test('ticks a set only once its weight and reps are in', async ({ page }) => {
   await expect(done).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('shows the exercise menu only while the exercise is open', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const more = page.getByRole('button', { name: 'More for Squat' });
+  await expect(more).toBeVisible();
+  await page.getByRole('button', { name: 'Hide sets of Squat' }).click();
+  await expect(more).toBeHidden();
+});
+
 test('folds an exercise down to its name and sets done', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');
@@ -127,7 +136,7 @@ test('folds an exercise down to its name and sets done', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Hide sets of Squat' }).click();
   await expect(page.getByLabel('Set 1 weight', { exact: true })).toBeHidden();
-  await expect(exercise(page, 'Squat')).toContainText('1/2 done');
+  await expect(exercise(page, 'Squat')).toContainText('1/2 sets done');
 
   await page.getByRole('button', { name: 'Show sets of Squat' }).click();
   await expect(page.getByLabel('Set 2 weight in kg')).toBeVisible();
@@ -259,17 +268,18 @@ test('grows a note with its text, and wraps a long workout name', async ({ page 
   await expect.poll(() => name.evaluate((n) => n.scrollHeight <= n.clientHeight)).toBe(true);
 });
 
-test('deletes an exercise with its bin, and undo brings it back', async ({ page }) => {
+test('deletes an exercise from its menu, and undo brings it back', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');
   await addExercise(page, 'Deadlift');
-  await page.getByRole('button', { name: 'Delete Squat' }).click();
+  await page.getByRole('button', { name: 'More for Squat' }).click();
+  await page.getByRole('menuitem', { name: 'Delete exercise' }).click();
   await expect(exercise(page, 'Squat')).toBeHidden();
   await expect(exercise(page, 'Deadlift')).toBeVisible();
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(exercise(page, 'Squat')).toBeVisible();
-  await page.getByRole('button', { name: 'More' }).click(); // redo is in the app menu
+  await page.getByRole('button', { name: 'More', exact: true }).click(); // redo is in the app menu
   await page.getByRole('button', { name: 'Redo' }).click();
   await expect(exercise(page, 'Squat')).toBeHidden();
 });
@@ -322,7 +332,7 @@ test('drops a name not yet saved when undo is pressed', async ({ page }) => {
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByLabel('Exercise name')).toHaveValue('Squat');
   await expect(page.getByLabel('Set 1 reps')).toHaveValue('');
-  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Redo' })).toBeEnabled();
 });
 
@@ -383,7 +393,7 @@ test.describe('on an iPhone', () => {
 test('switches the theme from the app menu, and keeps it', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   const dark = page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' });
   await expect(dark).toHaveAttribute('aria-pressed', 'false');
   await dark.click();
