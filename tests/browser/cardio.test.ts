@@ -31,3 +31,40 @@ test('logs intervals by time, easy parts between, added a round at a time', asyn
   await expect(card.getByLabel('Done of Treadmill')).toHaveText('2 intervals · 3:30 · 0.25 km');
   await expect(card.getByRole('link', { name: /^Best/ })).toHaveCount(0);
 });
+
+test('charts total time or distance, and lists cardio on its own tab with no best', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 20, 18, 0) });
+  await startWorkout(page);
+  await addExercise(page, 'Treadmill');
+  let card = exercise(page, 'Treadmill');
+  await card.getByLabel('Set 1 time').fill('2000');
+  await card.getByLabel('Set 1 distance in km').fill('3');
+  await card.getByRole('button', { name: 'Set 1 done' }).click();
+  await expect(card.getByLabel('Set 1 time')).toHaveText('20:00'); // saved, before the page is left
+
+  // Three days on, a new treadmill starts from last time
+  await page.clock.setSystemTime(new Date(2026, 10, 23, 18, 0));
+  await startWorkout(page);
+  await addExercise(page, 'Treadmill');
+  card = exercise(page, 'Treadmill');
+  await expect(card.getByLabel('Set 1 time')).toHaveValue('20:00');
+  await card.getByLabel('Set 1 time').fill('2500');
+  await card.getByRole('button', { name: 'Set 1 done' }).click();
+  await card.getByRole('button', { name: 'Last time' }).click();
+  await expect(card.locator('.past')).toContainText('20:00 · 3 km');
+
+  await page.getByRole('link', { name: 'simple gains' }).click();
+  await page.getByRole('link', { name: 'Exercises' }).click();
+  await expect(page.getByRole('tab')).toHaveCount(0); // one group: no switch
+  const row = page.getByRole('list', { name: 'Cardio' }).getByRole('link');
+  await expect(row).toContainText('Treadmill');
+  await expect(row).toContainText('2 sessions · last on Mon, Nov 23');
+  await expect(row).not.toContainText('Best');
+  await row.click();
+
+  await expect(page.locator('.head .best')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: /^Total time each session/ })).toBeVisible();
+  await page.getByRole('group', { name: 'Chart shows' }).getByRole('button', { name: 'Total distance' }).click();
+  await expect(page.getByRole('img', { name: /^Total distance each session/ })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Sessions' }).getByRole('listitem').first()).toContainText('25:00 · 3 km');
+});

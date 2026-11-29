@@ -1,18 +1,20 @@
 <script lang="ts">
   import Chart, { type Point } from '../components/Chart.svelte';
+  import { isCardio } from '$lib/exercises/region';
   import { units } from '$lib/unit-setting.svelte';
   import { watch } from '$lib/ui/live';
   import { go, workoutPath } from '$lib/ui/routes.svelte';
   import { formatDate } from '$lib/workouts/dates';
   import { isWorkingSet, exerciseHistory, type History } from '$lib/workouts/history';
-  import { estimatedMax, setRow } from '$lib/workouts/last-time';
-  import { formatNumber } from '$lib/workouts/sets';
+  import { cardioText, estimatedMax, setRow } from '$lib/workouts/last-time';
+  import { formatNumber, formatTime } from '$lib/workouts/sets';
   import { placeInDay } from '$lib/workouts/workouts';
-  import { toShown } from '$lib/units';
+  import { distanceShown, distanceUnit, toShown } from '$lib/units';
   import type { WorkoutSet } from '$lib/types';
 
   // One exercise's history: its best set, a chart over time, and every session newest first.
-  // A session opens its workout. Warm-ups and sets never ticked are grey (see SPEC "History")
+  // A session opens its workout. Warm-ups and sets never ticked are grey (see SPEC "History").
+  // Cardio has no best, and its chart is each session's total time or distance
 
   let { id }: { id: string } = $props();
 
@@ -22,6 +24,7 @@
   const sessions = $derived(history?.sessions ?? []);
   const name = $derived(history?.exercise?.displayName ?? sessions[0]?.names[0] ?? 'Exercise');
   const unit = $derived(units.value);
+  const cardio = $derived(isCardio(id));
 
   // The best set of all: the highest estimated one-rep max, as "Best" on a workout's exercise
   const best = $derived.by(() => {
@@ -39,7 +42,7 @@
   let measure = $state<Measure>('best');
   const assisted = $derived(sessions.some((s) => s.best && s.best.weight! <= 0));
   const shown = $derived<Measure>(assisted ? 'best' : measure);
-  const points = $derived.by((): Point[] =>
+  const liftPoints = $derived.by((): Point[] =>
     sessions
       .filter((s) => s.best)
       .toReversed()
@@ -50,6 +53,26 @@
           : { date: s.workout.date, value: toShown(s.max, unit)!, label: `est. 1RM ${formatNumber(toShown(s.max, unit)!)} ${unit}` };
       }),
   );
+
+  // Cardio: each session's done parts added up, easy ones too - its time in minutes, or its
+  // distance. Distance only once two sessions have one, enough for a line
+  type Total = 'time' | 'distance';
+  let total = $state<Total>('time');
+  const sum = (sets: WorkoutSet[], field: 'seconds' | 'distance') => sets.filter((s) => s.done).reduce((t, s) => t + (s[field] ?? 0), 0);
+  const hasDistance = $derived(sessions.filter((s) => sum(s.sets, 'distance') > 0).length >= 2);
+  const shownTotal = $derived<Total>(hasDistance ? total : 'time');
+  const cardioPoints = $derived.by((): Point[] =>
+    sessions
+      .map((s) => ({ date: s.workout.date, seconds: sum(s.sets, 'seconds'), metres: sum(s.sets, 'distance') }))
+      .filter((s) => (shownTotal === 'time' ? s.seconds : s.metres) > 0)
+      .toReversed()
+      .map((s) =>
+        shownTotal === 'time'
+          ? { date: s.date, value: Math.round((s.seconds / 60) * 10) / 10, label: `total ${formatTime(s.seconds)}` }
+          : { date: s.date, value: distanceShown(s.metres, unit)!, label: `total ${formatNumber(distanceShown(s.metres, unit))} ${distanceUnit(unit)}` },
+      ),
+  );
+  const points = $derived(cardio ? cardioPoints : liftPoints);
 
   const weight = (s: WorkoutSet) => (s.weight === null ? '–' : `${formatNumber(toShown(s.weight, unit))} ${unit}`);
 
@@ -73,13 +96,27 @@
 
     {#if points.length >= 2}
       <section class="card panel" aria-label="Chart">
-        {#if !assisted}
-          <div class="switch" role="group" aria-label="Chart shows">
-            <button aria-pressed={measure === 'best'} onclick={() => (measure = 'best')}>Best set</button>
-            <button aria-pressed={measure === 'max'} onclick={() => (measure = 'max')}>Est. 1RM</button>
-          </div>
+        {#if cardio}
+          {#if hasDistance}
+            <div class="switch" role="group" aria-label="Chart shows">
+              <button aria-pressed={shownTotal === 'time'} onclick={() => (total = 'time')}>Total time</button>
+              <button aria-pressed={shownTotal === 'distance'} onclick={() => (total = 'distance')}>Total distance</button>
+            </div>
+          {/if}
+          <Chart
+            {points}
+            unit={shownTotal === 'time' ? 'min' : distanceUnit(unit)}
+            label={shownTotal === 'time' ? 'Total time each session' : 'Total distance each session'}
+          />
+        {:else}
+          {#if !assisted}
+            <div class="switch" role="group" aria-label="Chart shows">
+              <button aria-pressed={measure === 'best'} onclick={() => (measure = 'best')}>Best set</button>
+              <button aria-pressed={measure === 'max'} onclick={() => (measure = 'max')}>Est. 1RM</button>
+            </div>
+          {/if}
+          <Chart {points} {unit} label={shown === 'best' ? 'Best set each session' : 'Estimated one-rep max each session'} />
         {/if}
-        <Chart {points} {unit} label={shown === 'best' ? 'Best set each session' : 'Estimated one-rep max each session'} />
       </section>
     {/if}
 
@@ -98,7 +135,9 @@
               <span class="sets">
                 {#each s.sets as set (set.id)}
                   <span class="set" class:quiet={!set.done || set.isWarmup}
-                    >{#if set.isWarmup}<span class="warm">Warm up</span>{/if}{set.reps ?? '–'} × {weight(set)}</span
+                    >{#if set.isWarmup}<span class="warm">{cardio ? 'Easy' : 'Warm up'}</span>{/if}{cardio
+                      ? cardioText(set, unit) || '–'
+                      : `${set.reps ?? '–'} × ${weight(set)}`}</span
                   >
                 {/each}
               </span>
