@@ -98,7 +98,7 @@
      parts, just a little room. Only as wide as its widest row */
   .panel {
     width: min-content;
-    padding: 4px;
+    padding: 4px 4px 10px; /* room under the last switch */
   }
 
   .panel > :global(* + *:not(h2 + *)) {
@@ -109,7 +109,7 @@
   /* A small heading, as the month names over the workout list */
   h2 {
     margin: 0;
-    padding: 6px 8px 0;
+    padding: 8px 8px 6px; /* room before the switches */
     color: var(--muted);
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
