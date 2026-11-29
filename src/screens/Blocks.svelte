@@ -107,7 +107,6 @@
           <li>
             <a href={blocksPath(block.id)}>
               <span class="line">
-                <span class="band" aria-hidden="true"></span>
                 <span class="name">{block.name}</span>
                 <span class="when">
                   {#if week}Week {week} of {block.weeks}{:else if block.start > today}Starts {formatDate(block.start)}{:else}Ended{/if}
@@ -274,16 +273,6 @@
     display: flex;
     align-items: baseline;
     gap: 10px;
-  }
-
-  /* The block's colour, as its band on the calendar */
-  .band {
-    flex: none;
-    align-self: center;
-    width: 14px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--block);
   }
 
   .name {

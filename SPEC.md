@@ -371,8 +371,8 @@ and reps filled in, none done.
 
 - Its header and its card in the list say "Planned" in place of the timer or length - "Missed"
   once its day has gone untouched
-- The calendar marks a day with only planned workouts with a dashed outline of the done green -
-  dashed, so it is not taken for the picked day's solid ring. Done days stay filled
+- The calendar gives a day with only planned workouts a pale wash of the done green. Done days
+  are filled in the full wash
 - The app never opens into a planned workout
 
 ### Blocks
@@ -380,7 +380,7 @@ and reps filled in, none done.
 ```
 src/lib/workouts/blocks.ts         save and delete a block, and plan its workouts
 src/screens/Blocks.svelte          the list of blocks and one block to change
-src/components/MonthCalendar.svelte   the band and name of each block in the month
+src/components/MonthCalendar.svelte   the line naming each block in the month
 ```
 
 A block is a named run of weeks, the same each week. Each weekday is rest or a copy of a
@@ -405,9 +405,9 @@ Save
 - Deleting a block takes its planned workouts with it. Delete asks once on the same button
 - No progression - the weights stay as copied until changed by hand
 
-The calendar draws a thin blue band under each week of a block, and a line under the month for
-each block in it: "Hypertrophy · week 3 of 8" while it runs, "starts Mon, Nov 30, 8 weeks"
-before it, "ended Sun, Jan 24" after it. The line opens the block.
+The calendar shows a block only as a quiet line under the month - its planned days already show
+where it runs. "Hypertrophy · week 3 of 8" while it runs, "starts Mon, Nov 30, 8 weeks" before
+it, "ended Sun, Jan 24" after it. The line opens the block.
 
 ### Last time
 

@@ -11,7 +11,7 @@
   // done green, days with only planned ones outlined, today marked with a dot. A workout day,
   // or any day from today on, lists just that day (see WorkoutList) - a later one to plan a
   // workout on. The arrows step back to the first month with a workout, and on a year ahead.
-  // A training block's weeks have a thin band under them, and a line under the month names it
+  // A line under the month names each training block in it
   interface Props {
     month: string; // YYYY-MM
     picked: string | null; // the day listed on its own, if one is
@@ -37,7 +37,6 @@
       .filter((b) => b.start <= `${month}-31` && blockEnd(b) >= `${month}-01`)
       .toSorted((a, b) => (a.start < b.start ? -1 : 1)),
   );
-  const inBlock = (day: string) => shownBlocks.some((b) => blockWeek(b, day) !== null);
 
   // "Hypertrophy · week 3 of 8" while it runs, when it starts or ended otherwise
   function blockLine(b: Block): string {
@@ -75,7 +74,6 @@
         {@const n = counts.get(day)!}
         <button
           class="day worked"
-          class:block={inBlock(day)}
           class:planned={plannedDays.has(day)}
           class:later={day > today && !plannedDays.has(day)}
           class:today={day === today}
@@ -88,7 +86,6 @@
         <!-- Free to plan a workout on -->
         <button
           class="day free"
-          class:block={inBlock(day)}
           class:today={day === today}
           class:later={day > today}
           class:picked={day === picked}
@@ -97,7 +94,7 @@
           onclick={() => pick(day)}>{Number(day.slice(8))}</button
         >
       {:else}
-        <span class="day" class:block={inBlock(day)} class:today={day === today}>{Number(day.slice(8))}</span>
+        <span class="day" class:today={day === today}>{Number(day.slice(8))}</span>
       {/if}
     {/each}
   </div>
@@ -107,9 +104,7 @@
       {#each shownBlocks as b (b.id)}
         <li>
           <a href={blocksPath(b.id)}
-            ><span class="band" aria-hidden="true"></span><span class="block-text"
-              ><span class="block-name">{b.name}</span> · {blockLine(b)}</span
-            ></a
+            ><span class="block-name">{b.name}</span> · {blockLine(b)}</a
           >
         </li>
       {/each}
@@ -227,11 +222,9 @@
     }
   }
 
-  /* Only planned: a dashed outline of the done green, no fill - filled once it's done. Dashed, so
-     it's not taken for the solid ring of the day picked */
+  /* Only planned: a pale wash of the done green - filled in once it's done */
   .worked.planned {
-    background: none;
-    border: 1.5px dashed var(--done-ink);
+    background: var(--fill-planned);
   }
 
   /* A day from today on, free to plan on */
@@ -250,41 +243,23 @@
     box-shadow: inset 0 0 0 2px var(--done-ink);
   }
 
-  /* A day in a training block: a thin band in the gap under it. Blocks run Monday to Sunday,
-     so the band spans the week's row, rounded at its ends */
-  .block::before {
-    content: '';
-    position: absolute;
-    right: calc(var(--gap) / -2);
-    bottom: -3px;
-    left: calc(var(--gap) / -2);
-    height: 2px;
-    background: var(--block);
-  }
-
-  .grid > :nth-child(7n + 1).block::before {
-    left: 3px;
-    border-radius: 2px 0 0 2px;
-  }
-
-  .grid > :nth-child(7n).block::before {
-    right: 3px;
-    border-radius: 0 2px 2px 0;
-  }
-
+  /* Under the month, quiet: the name in ink and its week in grey, as the line over the list.
+     Each opens its block */
   .blocks {
     display: grid;
     gap: 2px;
     margin: 12px 0 0;
     padding: 0;
     list-style: none;
+    text-align: center;
   }
 
   .blocks a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    display: block;
+    overflow: hidden;
     color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.85rem;
     text-decoration: none;
   }
@@ -293,24 +268,9 @@
     color: var(--text);
   }
 
-  .block-text {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .block-name {
     color: var(--text);
     font-weight: 500;
-  }
-
-  .band {
-    flex: none;
-    width: 14px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--block);
   }
 
   /* Today: a dot under the date */
