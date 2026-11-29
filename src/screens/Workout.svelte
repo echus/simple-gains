@@ -109,7 +109,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 6px 12px;
-    padding: 12px 12px 10px;
+    padding: 12px 12px 18px;
   }
 
   .head :global(.workout-name) {
