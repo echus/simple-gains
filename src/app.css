@@ -58,6 +58,9 @@
   --on-done: #0d1117;
   --done-ink: var(--green);
   --fill-done: color-mix(in srgb, var(--green) 16%, var(--surface));
+  /* A training block's band under its weeks on the calendar: a calm blue, apart from the green
+     of workouts done */
+  --block: #7d9bff;
   /* An exercise with every set done: a lighter wash behind its done pills */
   --fill-complete: color-mix(in srgb, var(--green) 7%, var(--surface));
   --fill-day: color-mix(in srgb, var(--green) 20%, var(--surface));
@@ -87,6 +90,7 @@
     --fill-complete: color-mix(in srgb, var(--green) 9%, var(--surface));
     --fill-day: color-mix(in srgb, var(--green) 34%, var(--bg)); /* stronger: on the grey page */
     --done-ink: color-mix(in srgb, var(--green) 55%, black);
+    --block: #4f6fe0;
     --glow-ring: rgb(0 0 0 / 0.1);
     --hairline: color-mix(in srgb, black 7%, var(--surface));
     --raised: var(--surface);
@@ -109,6 +113,7 @@
   --fill-complete: color-mix(in srgb, var(--green) 9%, var(--surface));
   --fill-day: color-mix(in srgb, var(--green) 34%, var(--bg));
   --done-ink: color-mix(in srgb, var(--green) 55%, black);
+  --block: #4f6fe0;
   --glow-ring: rgb(0 0 0 / 0.1);
   --hairline: color-mix(in srgb, black 7%, var(--surface));
   --raised: var(--surface);

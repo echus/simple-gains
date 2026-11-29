@@ -3,6 +3,7 @@
   import Outdated from './components/Outdated.svelte';
   import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
+  import Blocks from './screens/Blocks.svelte';
   import ExerciseHistory from './screens/ExerciseHistory.svelte';
   import Import from './screens/Import.svelte';
   import Workout from './screens/Workout.svelte';
@@ -55,6 +56,10 @@
   {/key}
 {:else if router.route.screen === 'import'}
   <Import />
+{:else if router.route.screen === 'blocks'}
+  {#key router.route.id}
+    <Blocks id={router.route.id} />
+  {/key}
 {:else if router.route.screen === 'workout'}
   <!-- The link names a day and a number in it: found once as the screen opens, so the screen
        stays on that workout even if the day's numbers change. No workout there: '' shows that -->

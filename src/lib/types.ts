@@ -44,6 +44,20 @@ export interface Workout {
   lastActivityAt: string; // the last change while it was live: it ends two hours after, and its length runs to here
   updatedAt: string;
   planned?: boolean; // planned for its day and not started yet. Absent: false
+  blockId?: string; // the training block that planned it, if one did
+}
+
+/**
+ * A training block: a named run of weeks, each the same - a workout on some weekdays, repeated
+ * from an earlier one. It plans those workouts (see workouts/blocks.ts).
+ */
+export interface Block {
+  id: string; // ULID
+  name: string;
+  start: string; // YYYY-MM-DD, a Monday
+  weeks: number;
+  days: { weekday: number; from: string }[]; // 1 Monday to 7 Sunday, and the workout to repeat
+  createdAt: string;
 }
 
 /** One exercise in one workout. */

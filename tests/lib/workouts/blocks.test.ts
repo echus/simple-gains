@@ -1,0 +1,71 @@
+import '../reset';
+import { describe, expect, it } from 'vitest';
+import { db } from '$lib/db';
+import { addDays, blockEnd, blockWeek, deleteBlock, mondayOf, saveBlock } from '$lib/workouts/blocks';
+import { addItem } from '$lib/workouts/items';
+import { updateSet } from '$lib/workouts/sets';
+import { markActivity, newWorkout, updateWorkout } from '$lib/workouts/workouts';
+
+async function upperA() {
+  const id = await newWorkout(new Date(2026, 10, 23, 18, 0));
+  await updateWorkout(id, { name: 'Upper A', notes: 'felt tired' });
+  const item = await addItem(id, 'Bench press');
+  const [set] = await db.sets.where('itemId').equals(item).toArray();
+  await updateSet(set.id, { weight: 60, reps: 8, done: true });
+  return id;
+}
+
+const NOW = new Date(2026, 10, 29, 20, 0); // a Sunday
+
+describe('dates', () => {
+  it('steps days, finds Mondays, and the week of a block', () => {
+    expect(addDays('2026-11-30', 7)).toBe('2026-12-07');
+    expect(mondayOf('2026-12-03')).toBe('2026-11-30');
+    expect(mondayOf('2026-11-30')).toBe('2026-11-30');
+    const block = { start: '2026-11-30', weeks: 8 };
+    expect(blockEnd(block)).toBe('2027-01-24');
+    expect(blockWeek(block, '2026-12-16')).toBe(3);
+    expect(blockWeek(block, '2027-01-25')).toBeNull();
+  });
+});
+
+describe('saveBlock', () => {
+  it('plans a copy of the workout on each of its days, sets not done, no workout note', async () => {
+    const from = await upperA();
+    const id = await saveBlock({ name: 'Hypertrophy', start: '2026-12-02', weeks: 2, days: [{ weekday: 1, from }, { weekday: 4, from }] }, NOW);
+    const planned = (await db.workouts.toArray()).filter((w) => w.blockId === id).map((w) => w.date).sort();
+    expect(planned).toEqual(['2026-11-30', '2026-12-03', '2026-12-07', '2026-12-10']);
+    const w = (await db.workouts.toArray()).find((x) => x.date === '2026-12-03')!;
+    expect(w).toMatchObject({ name: 'Upper A', notes: '', planned: true, time: null });
+    const [item] = await db.items.where('workoutId').equals(w.id).toArray();
+    const [source] = await db.items.where('workoutId').equals(from).toArray();
+    expect(item).toMatchObject({ nameAsTyped: 'Bench press', exerciseId: source.exerciseId });
+    expect(await db.sets.where('itemId').equals(item.id).toArray()).toMatchObject([{ weight: 60, reps: 8, done: false }]);
+  });
+
+  it('plans nothing before today', async () => {
+    const from = await upperA();
+    const id = await saveBlock({ name: 'B', start: '2026-11-23', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
+    expect((await db.workouts.toArray()).filter((w) => w.blockId === id).map((w) => w.date)).toEqual(['2026-11-30']);
+  });
+
+  it('plans again when changed, keeping workouts already started', async () => {
+    const from = await upperA();
+    const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
+    const first = (await db.workouts.toArray()).find((w) => w.date === '2026-11-30')!;
+    await markActivity(first.id, new Date(2026, 10, 30, 18, 0)); // started on its day
+    await saveBlock({ id, name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 3, from }] }, new Date(2026, 10, 30, 19, 0));
+    const dates = (await db.workouts.toArray()).filter((w) => w.blockId === id).map((w) => w.date).sort();
+    expect(dates).toEqual(['2026-11-30', '2026-12-02', '2026-12-09']);
+  });
+
+  it('deletes only the planned workouts with the block', async () => {
+    const from = await upperA();
+    const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
+    const first = (await db.workouts.toArray()).find((w) => w.date === '2026-11-30')!;
+    await markActivity(first.id, new Date(2026, 10, 30, 18, 0));
+    await deleteBlock(id);
+    expect((await db.workouts.toArray()).filter((w) => w.blockId === id).map((w) => w.date)).toEqual(['2026-11-30']);
+    expect(await db.blocks.count()).toBe(0);
+  });
+});

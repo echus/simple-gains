@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { BUILT_IN } from './exercises/built-in';
 import { normalise, squashed } from './exercises/normalise';
-import type { Alias, Exercise, Setting, Workout, WorkoutItem, WorkoutSet } from './types';
+import type { Alias, Block, Exercise, Setting, Workout, WorkoutItem, WorkoutSet } from './types';
 import { KG_PER_LB } from './units';
 
 // `exercises` holds custom exercises only: built-in ones ship in the code.
@@ -13,6 +13,7 @@ export const db = new Dexie('simple-gains') as Dexie & {
   items: EntityTable<WorkoutItem, 'id'>;
   sets: EntityTable<WorkoutSet, 'id'>;
   settings: EntityTable<Setting, 'key'>;
+  blocks: EntityTable<Block, 'id'>;
 };
 
 // Installed apps have this data, so never edit a version once it's released. To change the
@@ -58,6 +59,9 @@ db.version(3)
       await tx.table('exercises').delete(custom.id);
     }
   });
+
+// Version 4: training blocks (workouts/blocks.ts)
+db.version(4).stores({ blocks: 'id' });
 
 /** How long the database gets to answer before the app says it can't read the workouts. */
 export const ANSWER_TIME = 10_000;

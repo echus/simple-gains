@@ -34,6 +34,7 @@ src/
     Workout.svelte          one workout - logging and editing a past one use this screen
     ExerciseHistory.svelte  every session of one exercise and its chart
     Import.svelte           CSV review and summary
+    Blocks.svelte           training blocks - the list and one block to change
   components/
     ExerciseCard.svelte     one exercise in a workout with its set rows and last time
     SetRow.svelte           set number, weight, reps and done
@@ -48,7 +49,7 @@ src/
     settings.svelte.ts      metric or imperial
     units.ts                weights kept in kg, shown in kg or lb
     startup.ts              persistent storage request
-    workouts/               workout, item and set operations, undo, order, dates, repeat, last time, history
+    workouts/               workout, item and set operations, undo, order, dates, repeat, last time, history, blocks
     exercises/              built-in list, normalising, matching, aliases
     csv/                    columns, export, parse, import plan, commit
     ui/                     drag and drop, swipe, routes, live queries, database status
@@ -124,9 +125,10 @@ src/lib/ui/status.svelte.ts    whether the database can be used
 ```
 Exercise     { id, displayName, movement, equipment, grip, angle, primaryMuscles[], assisted, isCustom }
 Alias        { name, exerciseId }
-Workout      { id, date, time, name, notes, createdAt, lastActivityAt, updatedAt }
+Workout      { id, date, time, name, notes, createdAt, lastActivityAt, updatedAt, planned, blockId }
 WorkoutItem  { id, workoutId, exerciseId, nameAsTyped, position, notes }
 Set          { id, itemId, position, weight, reps, isWarmup, done }
+Block        { id, name, start, weeks, days[{ weekday, from }], createdAt }
 ```
 
 `Set` is `WorkoutSet` in the code - JavaScript has its own `Set`.
@@ -138,6 +140,7 @@ Set          { id, itemId, position, weight, reps, isWarmup, done }
 | `workouts` | `id, date` | |
 | `items` | `id, workoutId, exerciseId` | One exercise in one workout |
 | `sets` | `id, itemId` | |
+| `blocks` | `id` | Training blocks |
 | `settings` | `key` | Metric or imperial (`unit`) for showing weights, later the AI toggle |
 
 ### Fields
@@ -154,6 +157,8 @@ Set          { id, itemId, position, weight, reps, isWarmup, done }
 | `Set.weight` | Always kg, whatever unit it is shown in. Per hand for dumbbells. 0 or the added load for bodyweight. Negative for assistance. Null until typed |
 | `Set.reps` | Null until typed |
 | `Set.done` | False until ticked. Imported sets are done unless the file says otherwise |
+| `Block.start` | A Monday, `YYYY-MM-DD` |
+| `Block.days` | `weekday` 1 (Monday) to 7, `from` - the id of the workout that day repeats |
 
 ### Storage
 
@@ -177,6 +182,7 @@ Hash routes keep the system back button inside the installed app.
 | `#/<date>/<n>` | A day's second workout and on, by start time - `#/2026-11-29/2` |
 | `#/e/<exerciseId>` | History of one exercise |
 | `#/import` | Import review |
+| `#/blocks`, `#/blocks/<id>`, `#/blocks/new` | Training blocks, one block, a new block |
 
 - A link finds its workout once, as the screen opens. Deleting an earlier workout that day
   shifts the numbers after it - an old link to the last one then shows nothing
@@ -342,6 +348,40 @@ and reps filled in, none done.
 - The calendar marks a day with only planned workouts with a dashed outline of the done green -
   dashed, so it is not taken for the picked day's solid ring. Done days stay filled
 - The app never opens into a planned workout
+
+### Blocks
+
+```
+src/lib/workouts/blocks.ts         save and delete a block, and plan its workouts
+src/screens/Blocks.svelte          the list of blocks and one block to change
+src/components/MonthCalendar.svelte   the band and name of each block in the month
+```
+
+A block is a named run of weeks, the same each week. Each weekday is rest or a copy of a
+workout done before - "Upper A" on Monday, "Lower A" on Wednesday. It is reached from Blocks in
+the Options menu.
+
+- Weeks run Monday to Sunday, so a block lines up with the calendar's rows. A start on another
+  day moves back to its Monday
+- A new block starts next Monday, or today on a Monday, for 4 weeks. 1 to 52 weeks
+- A day picks from the latest workout of each name. Planned workouts are not offered
+
+```
+Save
+  ↓  delete the block's workouts still planned, from today on
+  ↓  plan a copy for each of its days from today to its end where the block has none
+```
+
+- A copy has the workout's name, its exercises with their notes, and every set with its weight,
+  reps and warm-up, none done. Not the workout's own note - that was about its day
+- A copy is a planned workout like any other (see Planned workouts) with `Workout.blockId` set
+- Workouts started or done stay as they are when the block changes or is deleted
+- Deleting a block takes its planned workouts with it. Delete asks once on the same button
+- No progression - the weights stay as copied until changed by hand
+
+The calendar draws a thin blue band under each week of a block, and a line under the month for
+each block in it: "Hypertrophy · week 3 of 8" while it runs, "starts Mon, Nov 30, 8 weeks"
+before it, "ended Sun, Jan 24" after it. The line opens the block.
 
 ### Last time
 
@@ -853,17 +893,6 @@ tests/browser/   Playwright on the production build
 7. PWA install and a couple of weeks of use in real sessions
 8. Planned workouts and blocks
 9. Sync with Google Drive and WebDAV, and backup export and import of the sync file
-
-### Blocks
-
-- Planned workouts are built - see Planned workouts
-- A block is a named run of weeks, e.g. "Hypertrophy" for 8 weeks from a start date. It holds
-  the workouts of a week, each on a weekday - "Upper A" on Monday, "Lower A" on Tuesday
-- A block makes the planned workouts for its weeks. Changing the block changes the planned
-  workouts not yet started
-- The calendar shows each block as a band of colour across its days, with the block's name and
-  week, e.g. "Hypertrophy · week 3 of 8"
-- No progression - the weights in a block stay as entered until changed by hand
 
 ### AI name matching
 

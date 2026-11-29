@@ -13,6 +13,8 @@
     workoutState,
     type WorkoutSummary,
   } from '$lib/workouts/workouts';
+  import { db } from '$lib/db';
+  import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
   import { shown } from '$lib/ui/calendar.svelte';
   import { go, workoutPath } from '$lib/ui/routes.svelte';
@@ -26,6 +28,8 @@
   // Undefined until the first read
   let workouts = $state.raw<WorkoutSummary[] | undefined>(undefined);
   $effect(() => watch(listWorkouts, (read) => (workouts = read)));
+  let blocks = $state.raw<Block[]>([]);
+  $effect(() => watch(() => db.blocks.toArray(), (read) => (blocks = read)));
 
   // For "In progress": a workout ends two hours after its last change, with no write to say so
   let now = $state(Date.now());
@@ -88,7 +92,7 @@
 
 <main>
   {#if workouts}
-    <MonthCalendar {month} picked={shown.day} {counts} {plannedDays} {first} {today} {show} pick={pickDay} />
+    <MonthCalendar {month} picked={shown.day} {counts} {plannedDays} {blocks} {first} {today} {show} pick={pickDay} />
 
     <!-- The eye goes to the number; the words after are quieter -->
     <div class="listed">
