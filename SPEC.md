@@ -518,7 +518,8 @@ src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
   this one, with the month's name between them. Weeks run from Monday
 - Days with a workout are filled with the faint done green, today has a dot under its date and
   days still to come are fainter. A tap on a workout day lists only that day, ringed in green.
-  "Whole month" beside the line over the list, or the same day again, lists the month again. The
+  "Whole month" beside the line over the list, the month's name or the same day again lists
+  the month again. The
   month shown is kept while the app is open
 - Over the list a line says how many and when, e.g. "10 workouts in November" or "2 workouts on
   Wed, Nov 25"

@@ -30,7 +30,12 @@
     <button class="arrow" aria-label="Previous month" disabled={month <= first} onclick={() => show(addMonths(month, -1))}>
       <Icon svg={ui.caretLeft} size={16} />
     </button>
-    <h2 class="month">{monthLabel(month)}</h2>
+    <!-- The month's name lists the whole month, after a day was picked -->
+    <h2 class="month-heading">
+      <button class="month" aria-label="Show every workout in {monthLabel(month)}" onclick={() => show(month)}
+        >{monthLabel(month)}</button
+      >
+    </h2>
     <button class="arrow" aria-label="Next month" disabled={month >= thisMonth} onclick={() => show(addMonths(month, 1))}>
       <Icon svg={ui.caretRight} size={16} />
     </button>
@@ -97,18 +102,27 @@
     visibility: hidden;
   }
 
-  /* The month, between the arrows */
-  .month {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
+  .month-heading {
     margin: 0;
+  }
+
+  /* The month, between the arrows: words, with a tint under the pointer */
+  .month {
+    padding: 4px 12px;
+    border: none;
+    border-radius: 999px;
+    background: none;
     color: var(--text);
+    cursor: pointer;
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 0.95rem;
     font-weight: 500;
     white-space: nowrap;
+  }
+
+  .month:hover {
+    background: var(--tint-focus);
   }
 
 

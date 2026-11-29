@@ -374,7 +374,7 @@ test("lists the month's workouts under a calendar, name first, with in progress 
   await page.getByLabel('Workout name').fill('Upper A');
   await addExercise(page, 'Bench press');
   await page.goto('/#/');
-  await expect(page.getByRole('heading', { name: 'November', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show every workout in November' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
   const row = page.getByRole('list', { name: 'Workouts' }).getByRole('link');
   await expect(row).toContainText('Upper A');
@@ -389,6 +389,11 @@ test("lists the month's workouts under a calendar, name first, with in progress 
   await page.getByRole('button', { name: /^1 workout on Thursday, November 26/ }).click();
   await expect(page.getByRole('heading', { name: '1 workout on Thu, Nov 26' })).toBeVisible();
   await page.getByRole('button', { name: 'Whole month' }).click();
+  await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
+
+  // So does the month's name
+  await page.getByRole('button', { name: /^1 workout on Thursday, November 26/ }).click();
+  await page.getByRole('button', { name: 'Show every workout in November' }).click();
   await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
 });
 
