@@ -78,13 +78,19 @@
             save={(notes) => edit(id, () => updateWorkout(id, { notes }), `workouts:${id}:notes`)}
           />
         </div>
-        <p
-          class="timer {state}"
-          aria-label="Workout time"
-          title={state === 'going' ? undefined : state === 'paused' ? 'Paused: no change for 10 minutes' : 'Ended'}
-        >
-          {formatElapsed(workoutLength(workout, now))}
-        </p>
+        <!-- Planned and not started: says so in place of the timer. Its first change on its day
+             starts it (see markActivity) -->
+        {#if state === 'planned' || state === 'missed'}
+          <p class="timer planned" aria-label="Workout time">{state === 'planned' ? 'Planned' : 'Missed'}</p>
+        {:else}
+          <p
+            class="timer {state}"
+            aria-label="Workout time"
+            title={state === 'going' ? undefined : state === 'paused' ? 'Paused: no change for 10 minutes' : 'Ended'}
+          >
+            {formatElapsed(workoutLength(workout, now))}
+          </p>
+        {/if}
       </header>
 
       <!-- An exercise is dragged by its name. It lifts off at once, as the cards fold so each

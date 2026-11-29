@@ -24,7 +24,7 @@ async function drag(page: Page, pointer: Pointer, handle: Locator, target: () =>
   if (pointer === 'mouse') {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
-    if (hold) await page.waitForTimeout(300);
+    if (hold) await page.waitForTimeout(500); // past the 200 ms hold, with room on a busy machine
     // Past the slop, and a text field's. Held first, a move sideways doesn't select text
     await page.mouse.move(from.x + (hold ? 30 : 0), from.y + 24, { steps: 4 });
     await page.waitForTimeout(300); // the cards folding

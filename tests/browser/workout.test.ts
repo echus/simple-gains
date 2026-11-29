@@ -369,9 +369,9 @@ test("lists the month's workouts under a calendar, name first, with in progress 
   await expect(row).toContainText('Bench press');
   await expect(row).toContainText('In progress');
 
-  // Nothing before the first workout's month, or after this one
+  // Nothing before the first workout's month. Later months, to plan workouts on
   await expect(page.getByRole('button', { name: 'Previous month' })).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Next month' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Next month' })).toBeVisible();
 
   // A workout day lists just that day, until "Whole month"
   await page.getByRole('button', { name: /^1 workout on Thursday, November 26/ }).click();

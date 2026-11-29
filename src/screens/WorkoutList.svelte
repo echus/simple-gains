@@ -7,6 +7,7 @@
     dayNumbers,
     listWorkouts,
     newWorkout,
+    planWorkout,
     placeInDay,
     workoutLength,
     workoutState,
@@ -38,11 +39,15 @@
   const inMonth = $derived((workouts ?? []).filter((w) => monthOf(w.workout.date) === month));
   const listed = $derived(shown.day ? inMonth.filter((w) => w.workout.date === shown.day) : inMonth);
 
-  // Workouts on each day of the month, for the calendar
+  // Workouts on each day of the month, for the calendar, and the days with only planned ones
   const counts = $derived.by(() => {
     const out = new Map<string, number>();
     for (const { workout } of inMonth) out.set(workout.date, (out.get(workout.date) ?? 0) + 1);
     return out;
+  });
+  const plannedDays = $derived.by(() => {
+    const done = new Set(inMonth.filter((w) => !w.workout.planned).map((w) => w.workout.date));
+    return new Set(inMonth.filter((w) => w.workout.planned && !done.has(w.workout.date)).map((w) => w.workout.date));
   });
 
   // For each workout's link: its date, and its number in the day from the second one on
@@ -71,15 +76,19 @@
     return { n, words: `${what} on ${day}` };
   });
 
+  // A later day picked: the button plans a workout on it, rather than starting one today
+  const planning = $derived(shown.day && shown.day > today ? shown.day : null);
+  const shortDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
   async function start() {
-    const place = (await placeInDay(await newWorkout()))!;
+    const place = (await placeInDay(planning ? await planWorkout(planning) : await newWorkout()))!;
     go(workoutPath(place.date, place.n));
   }
 </script>
 
 <main>
   {#if workouts}
-    <MonthCalendar {month} picked={shown.day} {counts} {first} {today} {show} pick={pickDay} />
+    <MonthCalendar {month} picked={shown.day} {counts} {plannedDays} {first} {today} {show} pick={pickDay} />
 
     <!-- The eye goes to the number; the words after are quieter -->
     <div class="listed">
@@ -87,12 +96,15 @@
       {#if shown.day}<button class="whole" onclick={() => (shown.day = null)}>Whole month</button>{/if}
     </div>
     <!-- At the top of the list, where the new workout will show - newest first -->
-    <button class="action new" onclick={start}><Icon svg={ui.plus} size={14} />New workout</button>
+    <button class="action new" onclick={start}
+      ><Icon svg={ui.plus} size={14} />{planning ? `Plan a workout on ${shortDay(planning)}` : 'New workout'}</button
+    >
     {#if listed.length}
       <ul class="cards" aria-label="Workouts">
         {#each listed as { workout, exerciseNames } (workout.id)}
           {@const day = dayParts(workout.date)}
-          {@const going = workoutState(workout, now) !== 'ended'}
+          {@const state = workoutState(workout, now)}
+          {@const going = state === 'going' || state === 'paused'}
           <li>
             <a href={workoutPath(workout.date, numbers.get(workout.id) ?? 1)}>
               <span class="body">
@@ -100,6 +112,10 @@
                   <span class="name">{workout.name || 'Workout'}</span>
                   {#if going}
                     <span class="state"><span class="dot" aria-hidden="true"></span>In progress</span>
+                  {:else if state === 'planned'}
+                    <span class="length">Planned</span>
+                  {:else if state === 'missed'}
+                    <span class="length">Missed</span>
                   {:else}
                     <span class="length">{formatDuration(workoutLength(workout, now))}</span>
                   {/if}

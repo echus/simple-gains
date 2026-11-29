@@ -12,16 +12,22 @@ import { byPosition } from './order';
 export const PAUSE_AFTER = 10 * 60 * 1000;
 export const END_AFTER = 2 * 60 * 60 * 1000;
 
-export type WorkoutState = 'going' | 'paused' | 'ended';
+export type WorkoutState = 'going' | 'paused' | 'ended' | 'planned' | 'missed';
 
 /** Whether a workout is going (changed in the last 10 minutes), paused or ended (two hours). */
-export function workoutState(workout: Pick<Workout, 'lastActivityAt'>, now = Date.now()): WorkoutState {
+/** What decides a workout's state: its last change, and for a planned one its day. */
+type StateOf = Pick<Workout, 'lastActivityAt'> & Partial<Pick<Workout, 'date' | 'planned'>>;
+
+export function workoutState(workout: StateOf, now = Date.now()): WorkoutState {
+  // Planned and not started: still to come today or later, missed once its day is gone
+  if (workout.planned) return workout.date! < localDate(new Date(now)) ? 'missed' : 'planned';
   const idle = now - Date.parse(workout.lastActivityAt);
   return idle < PAUSE_AFTER ? 'going' : idle < END_AFTER ? 'paused' : 'ended';
 }
 
 /** How long a workout has run: to now while it's going, else to its last change. */
-export function workoutLength(workout: Pick<Workout, 'createdAt' | 'lastActivityAt'>, now = Date.now()): number {
+export function workoutLength(workout: StateOf & Pick<Workout, 'createdAt'>, now = Date.now()): number {
+  if (workout.planned) return 0;
   const end = workoutState(workout, now) === 'going' ? now : Date.parse(workout.lastActivityAt);
   return Math.max(0, end - Date.parse(workout.createdAt));
 }
@@ -29,9 +35,42 @@ export function workoutLength(workout: Pick<Workout, 'createdAt' | 'lastActivity
 /** Notes a change to a workout, while it hasn't ended. Call inside a transaction. */
 export async function markActivity(id: string, now = new Date()): Promise<void> {
   const workout = await db.workouts.get(id);
-  if (workout && workoutState(workout, now.getTime()) !== 'ended') {
+  if (!workout) return;
+  if (workout.planned) return startPlanned(workout, now);
+  if (workoutState(workout, now.getTime()) !== 'ended') {
     await db.workouts.update(id, { lastActivityAt: now.toISOString() });
   }
+}
+
+/**
+ * A planned workout changed: on its day it starts, the timer counting from now. Before its day
+ * it stays planned - it's being planned. After its day (missed, filled in later) it's done that
+ * day, with no time running.
+ */
+async function startPlanned(workout: Workout, now: Date): Promise<void> {
+  const today = localDate(now);
+  if (workout.date > today) return;
+  const at = now.toISOString();
+  if (workout.date === today) await db.workouts.update(workout.id, { planned: false, time: localTime(now), createdAt: at, lastActivityAt: at });
+  else await db.workouts.update(workout.id, { planned: false, lastActivityAt: workout.createdAt });
+}
+
+/** Plans an empty workout on a later day (or today), its name from the day. Returns its id. */
+export async function planWorkout(date: string, now = new Date()): Promise<string> {
+  const at = now.toISOString();
+  const workout: Workout = {
+    id: ulid(now.getTime()),
+    date,
+    time: null,
+    name: defaultName(date),
+    notes: '',
+    createdAt: at,
+    updatedAt: at,
+    lastActivityAt: at,
+    planned: true,
+  };
+  await db.workouts.add(workout);
+  return workout.id;
 }
 
 /** A blank workout for now. Returns its id. */
@@ -91,7 +130,7 @@ export async function workoutToResume(now = new Date()): Promise<Workout | undef
   const recent = await db.workouts
     .where('date')
     .aboveOrEqual(since)
-    .filter((w) => workoutState(w, now.getTime()) !== 'ended' && Date.parse(w.createdAt) <= now.getTime())
+    .filter((w) => !w.planned && workoutState(w, now.getTime()) !== 'ended' && Date.parse(w.createdAt) <= now.getTime())
     .toArray();
   return recent.sort((a, b) => (a.lastActivityAt < b.lastActivityAt ? 1 : -1))[0];
 }

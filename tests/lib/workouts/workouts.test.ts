@@ -8,8 +8,10 @@ import {
   dropIfEmpty,
   listWorkouts,
   loadWorkout,
+  markActivity,
   newWorkout,
   placeInDay,
+  planWorkout,
   updateWorkout,
   workoutOnDay,
   workoutLength,
@@ -235,5 +237,33 @@ describe('renameItem', () => {
     await renameItem(renamed, ' Back  squat ');
     expect(await db.items.get(renamed)).toMatchObject({ nameAsTyped: 'Back squat', exerciseId: 'custom_back_squat' });
     expect(await db.items.get(kept)).toMatchObject({ nameAsTyped: 'Sqat', exerciseId: 'custom_sqat' });
+  });
+});
+
+describe('planned workouts', () => {
+  it('is planned, then missed once its day has gone, and never resumed', async () => {
+    const id = await planWorkout('2026-12-03', new Date(2026, 10, 29, 20, 0));
+    const w = (await db.workouts.get(id))!;
+    expect(workoutState(w, new Date(2026, 11, 2, 9, 0).getTime())).toBe('planned');
+    expect(workoutState(w, new Date(2026, 11, 3, 23, 0).getTime())).toBe('planned');
+    expect(workoutState(w, new Date(2026, 11, 4, 9, 0).getTime())).toBe('missed');
+    expect(await workoutToResume(new Date(2026, 11, 3, 9, 0))).toBeUndefined();
+  });
+
+  it('stays planned when changed before its day, and starts at its first change on the day', async () => {
+    const id = await planWorkout('2026-12-03', new Date(2026, 10, 29, 20, 0));
+    await markActivity(id, new Date(2026, 11, 1, 10, 0));
+    expect((await db.workouts.get(id))!.planned).toBe(true);
+    const on = new Date(2026, 11, 3, 18, 30);
+    await markActivity(id, on);
+    expect(await db.workouts.get(id)).toMatchObject({ planned: false, time: '18:30', createdAt: on.toISOString(), lastActivityAt: on.toISOString() });
+  });
+
+  it('is done on its day, with no time running, when a missed one is filled in later', async () => {
+    const id = await planWorkout('2026-12-03', new Date(2026, 10, 29, 20, 0));
+    await markActivity(id, new Date(2026, 11, 5, 10, 0));
+    const w = (await db.workouts.get(id))!;
+    expect(w.planned).toBe(false);
+    expect(workoutState(w, new Date(2026, 11, 5, 10, 0).getTime())).toBe('ended');
   });
 });

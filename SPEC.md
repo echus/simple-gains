@@ -317,6 +317,32 @@ undo, from a tick to a note.
 - Once ended, changes no longer move the last change - fixing a typo the next day leaves the
   length alone. The app no longer opens into it and the list drops "in progress"
 
+### Planned workouts
+
+```
+src/lib/workouts/workouts.ts   planWorkout, and a planned workout starting (markActivity)
+```
+
+A workout can be planned for a later day, with its exercises and the sets to aim for - weight
+and reps filled in, none done.
+
+- The calendar steps on up to a year ahead. A tap on any day from today on lists that day, and
+  the button over the list becomes "Plan a workout on Thu, Dec 3". It opens the planned workout,
+  to fill in as any other
+- `Workout.planned` - true until it starts. Its time is blank
+
+| When it changes | The planned workout |
+| --- | --- |
+| Before its day | Stays planned - it is being planned |
+| On its day | Starts - its time and the timer from now, going as any workout |
+| After its day (missed, filled in later) | Done that day, with no time running |
+
+- Its header and its card in the list say "Planned" in place of the timer or length - "Missed"
+  once its day has gone untouched
+- The calendar marks a day with only planned workouts with a dashed outline of the done green -
+  dashed, so it is not taken for the picked day's solid ring. Done days stay filled
+- The app never opens into a planned workout
+
 ### Last time
 
 ```
@@ -828,19 +854,15 @@ tests/browser/   Playwright on the production build
 8. Planned workouts and blocks
 9. Sync with Google Drive and WebDAV, and backup export and import of the sync file
 
-### Planned workouts and blocks
+### Blocks
 
-- A planned workout is a workout on a later day, with its exercises and the sets to aim for -
-  weight and reps filled in, none done
-- On its day it opens as the day's workout and starts the timer at the first change. Unchanged
-  by the end of its day, it stays in the list as missed
+- Planned workouts are built - see Planned workouts
 - A block is a named run of weeks, e.g. "Hypertrophy" for 8 weeks from a start date. It holds
   the workouts of a week, each on a weekday - "Upper A" on Monday, "Lower A" on Tuesday
 - A block makes the planned workouts for its weeks. Changing the block changes the planned
   workouts not yet started
 - The calendar shows each block as a band of colour across its days, with the block's name and
   week, e.g. "Hypertrophy · week 3 of 8"
-- Planned days show as an outline. Done days stay filled
 - No progression - the weights in a block stay as entered until changed by hand
 
 ### AI name matching

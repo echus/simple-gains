@@ -4,22 +4,24 @@
   import * as ui from '$lib/ui/icons';
 
   // A month of days, as the done history in Dumb Tasks: the days with a workout filled in the
-  // done green, today marked with a dot. A workout day lists just that day (see WorkoutList).
-  // The arrows step back to the first month with a workout, and on to this one
+  // done green, days with only planned ones outlined, today marked with a dot. A workout day,
+  // or any day from today on, lists just that day (see WorkoutList) - a later one to plan a
+  // workout on. The arrows step back to the first month with a workout, and on a year ahead
   interface Props {
     month: string; // YYYY-MM
     picked: string | null; // the day listed on its own, if one is
     counts: Map<string, number>; // workouts on each day
+    plannedDays: Set<string>; // the days with only planned workouts
     first: string; // the first month to step back to
     today: string; // YYYY-MM-DD
     show: (month: string) => void;
     pick: (day: string) => void;
   }
 
-  let { month, picked, counts, first, today, show, pick }: Props = $props();
+  let { month, picked, counts, plannedDays, first, today, show, pick }: Props = $props();
 
   const weekdays = weekdayLabels();
-  const thisMonth = $derived(today.slice(0, 7));
+  const lastMonth = $derived(addMonths(today.slice(0, 7), 12));
   const dayLabel = (day: string) =>
     new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -36,7 +38,7 @@
         >{monthLabel(month)}</button
       >
     </h2>
-    <button class="arrow" aria-label="Next month" disabled={month >= thisMonth} onclick={() => show(addMonths(month, 1))}>
+    <button class="arrow" aria-label="Next month" disabled={month >= lastMonth} onclick={() => show(addMonths(month, 1))}>
       <Icon svg={ui.caretRight} size={16} />
     </button>
   </div>
@@ -52,14 +54,27 @@
         {@const n = counts.get(day)!}
         <button
           class="day worked"
+          class:planned={plannedDays.has(day)}
+          class:later={day > today && !plannedDays.has(day)}
           class:today={day === today}
           class:picked={day === picked}
           aria-pressed={day === picked}
-          aria-label="{n} {n === 1 ? 'workout' : 'workouts'} on {dayLabel(day)}{day === today ? ', today' : ''}"
+          aria-label="{n} {plannedDays.has(day) ? 'planned ' : ''}{n === 1 ? 'workout' : 'workouts'} on {dayLabel(day)}{day === today ? ', today' : ''}"
+          onclick={() => pick(day)}>{Number(day.slice(8))}</button
+        >
+      {:else if day >= today}
+        <!-- Free to plan a workout on -->
+        <button
+          class="day free"
+          class:today={day === today}
+          class:later={day > today}
+          class:picked={day === picked}
+          aria-pressed={day === picked}
+          aria-label="Nothing on {dayLabel(day)}{day === today ? ', today' : ''}"
           onclick={() => pick(day)}>{Number(day.slice(8))}</button
         >
       {:else}
-        <span class="day" class:today={day === today} class:later={day > today}>{Number(day.slice(8))}</span>
+        <span class="day" class:today={day === today}>{Number(day.slice(8))}</span>
       {/if}
     {/each}
   </div>
@@ -175,8 +190,26 @@
     }
   }
 
+  /* Only planned: a dashed outline of the done green, no fill - filled once it's done. Dashed, so
+     it's not taken for the solid ring of the day picked */
+  .worked.planned {
+    background: none;
+    border: 1.5px dashed var(--done-ink);
+  }
+
+  /* A day from today on, free to plan on */
+  .free {
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .free:not(.picked):hover {
+      background: var(--tint-focus);
+    }
+  }
+
   /* The day listed on its own: a ring in the tick's green */
-  .picked {
+  .day.picked {
     box-shadow: inset 0 0 0 2px var(--done-ink);
   }
 
