@@ -81,6 +81,9 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
 
   async function pickUp() {
     if (!row) return;
+    // Leaving a field being typed in saves it, as clicking away would
+    if (field && field === document.activeElement) field.blur();
+    field = null;
     active = lifting = busy = true;
     if (!mouse) navigator.vibrate?.(10);
     pressedAt = startY - row.getBoundingClientRect().top;
@@ -178,21 +181,23 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     cancelAnimationFrame(frame);
   }
 
-  /** A press on a handle. A finger picks the row up by holding still; a mouse, by moving. */
+  /**
+   * A press on a handle. A finger picks the row up by holding still; a mouse, by moving, or
+   * in a text field by holding still too.
+   */
   function press(x: number, y: number, on: EventTarget | null, byMouse: boolean): boolean {
     if (busy) return false;
     const pressed = rowFor(on);
     if (!pressed) return false;
-    // A finger in a field being typed in is for the text (the caret, the magnifier). A mouse
-    // can still drag from it, by moving up or down
+    // In a text field, a mouse picks the row up by holding still too: moving sideways selects
+    // text (see moveTo)
     field = (on as Element).closest('input, textarea');
-    if (field && field === document.activeElement && !byMouse) return false;
     row = pressed;
     selecting = false;
     mouse = byMouse;
     startX = lastX = x;
     startY = lastY = y;
-    if (!mouse) {
+    if (!mouse || field) {
       row.classList.add('pressing');
       timer = setTimeout(pickUp, HOLD_MS);
     }
@@ -209,10 +214,12 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
       if (field && mouse) {
         // In a text field, sideways is selecting text: only a clear move up or down drags.
         // Leaving the field saves it, as clicking away would
-        if (dx > SLOP) selecting = true;
+        if (dx > SLOP && !selecting) {
+          selecting = true;
+          clearTimeout(timer);
+          row.classList.remove('pressing');
+        }
         if (selecting || dy <= 2 * SLOP) return false;
-        field.blur();
-        field = null;
       } else if (Math.hypot(dx, dy) <= SLOP) return false;
       clearTimeout(timer);
       row.classList.remove('pressing');

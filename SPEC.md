@@ -332,8 +332,9 @@ typed there does not matter.
 - A finger picks up after a 200 ms hold. Moving first scrolls the page - the set rows fill the
   screen and a finger scrolling lands on them. A quick tap still edits, ticks or toggles
 - A mouse picks up once it moves 8 px
-- A finger in a field being typed in is for the text. A mouse in a field drags only on a clear
-  move up or down - sideways selects text
+- A hold picks up from a field too, even one being typed in - the field is left and saved
+  first. A mouse in a field also drags on a clear move up or down. Moving sideways first
+  selects text
 - Only sets swipe away. Exercises and workouts are deleted from a menu - too much to lose to a
   stray swipe
 - A move of more than 8 px that is at least 1.5 times more sideways than up or down becomes a

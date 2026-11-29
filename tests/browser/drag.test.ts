@@ -16,7 +16,7 @@ const center = async (el: Locator) => {
  * Picks up `handle` and lets go with its middle just inside the top of where `target` is once
  * the drag has started - exercise cards fold on pickup, so it's measured then.
  */
-async function drag(page: Page, pointer: Pointer, handle: Locator, target: () => Locator) {
+async function drag(page: Page, pointer: Pointer, handle: Locator, target: () => Locator, hold = false) {
   const from = await center(handle);
   const steps = async (move: (x: number, y: number) => Promise<void>, y0: number, y1: number) => {
     for (let i = 1; i <= 10; i++) await move(from.x, y0 + ((y1 - y0) * i) / 10);
@@ -24,7 +24,9 @@ async function drag(page: Page, pointer: Pointer, handle: Locator, target: () =>
   if (pointer === 'mouse') {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
-    await page.mouse.move(from.x, from.y + 24, { steps: 4 }); // past the slop, and a text field's
+    if (hold) await page.waitForTimeout(300);
+    // Past the slop, and a text field's. Held first, a move sideways doesn't select text
+    await page.mouse.move(from.x + (hold ? 30 : 0), from.y + 24, { steps: 4 });
     await page.waitForTimeout(300); // the cards folding
     const to = (await target().boundingBox())!.y + 6;
     await steps((x, y) => page.mouse.move(x, y), from.y + 24, to);
@@ -82,6 +84,17 @@ for (const pointer of ['mouse', 'touch'] as const) {
       await page.getByRole('button', { name: 'Undo' }).focus(); // no field has the caret
       await drag(page, pointer, card.getByLabel('Set 1 weight in kg'), () => card.getByLabel('Set 3 weight in kg'));
       await expect.poll(() => weights(card)).toEqual(['70', '60', '80']);
+    });
+
+    test('moves an exercise held by its name while it is being typed', async ({ page }) => {
+      await startWorkout(page);
+      for (const name of ['Squat', 'Bench press']) await addExercise(page, name);
+      await page.getByRole('button', { name: 'Add exercise' }).click();
+      const typing = exercise(page, 'new exercise').getByLabel('Exercise name');
+      await expect(typing).toBeFocused();
+      await page.keyboard.type('Row');
+      await drag(page, pointer, typing, () => exercise(page, 'Squat'), true);
+      await expect.poll(() => names(page)).toEqual(['Row', 'Squat', 'Bench press']);
     });
 
     test('moves an exercise by its name, and undo puts it back', async ({ page }) => {
