@@ -86,8 +86,8 @@
         </p>
       </header>
 
-      <!-- An exercise is dragged by its name. The cards fold first, so each is one row, then
-           the picked card lifts off -->
+      <!-- An exercise is dragged by its name. It lifts off at once, as the cards fold so each
+           is one row -->
       <ul
         class="items"
         aria-label="Exercises"
@@ -97,8 +97,9 @@
           lift: async () => {
             exerciseDrag.folding = true;
             await tick();
-            await new Promise((r) => setTimeout(r, FOLD_MS + 40)); // and the folded parts gone
           },
+          liftMs: FOLD_MS + 40, // and the folded parts gone
+          copyWithout: '.body',
           drop: () => (exerciseDrag.folding = false),
         }}
       >

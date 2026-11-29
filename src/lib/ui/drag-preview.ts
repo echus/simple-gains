@@ -8,20 +8,25 @@ export class DragPreview {
   private wrap: HTMLElement;
 
   /** Lifts a copy of the row off its list, with the pointer `grabX`, `grabY` into the row. */
+  /** How far down the copy the pointer holds it: where the row was pressed, within the copy. */
+  grabY: number;
+
   constructor(
     row: HTMLElement,
     private grabX: number,
-    private grabY: number,
+    grabY: number,
     x: number,
     y: number,
+    without?: string,
   ) {
     const box = row.getBoundingClientRect();
     const style = getComputedStyle(row);
     const copy = row.cloneNode(true) as HTMLElement;
     copy.style.listStyle = 'none';
     copy.style.transform = '';
-    // A part still animating (a card folding) would start its animation again in the copy
-    for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('[style*="animation"]')]) el.style.animation = '';
+    // Parts on their way out (the sets of a card folding) are left out: the copy shows the
+    // row as it will be
+    if (without) copy.querySelectorAll(without).forEach((el) => el.remove());
     // A clone has the fields' first values, not what they show now
     const fields = row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
     copy.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((f, i) => {
@@ -41,11 +46,12 @@ export class DragPreview {
     }
     this.wrap.append(card);
 
+    document.body.append(this.wrap);
+    this.grabY = Math.min(Math.max(grabY, 8), card.offsetHeight - 8);
     // The copy grows from where it's held
     this.wrap.style.setProperty('--grab-x', `${grabX}px`);
-    this.wrap.style.setProperty('--grab-y', `${grabY}px`);
-    document.body.append(this.wrap);
-    this.follow(x, y);
+    this.wrap.style.setProperty('--grab-y', `${this.grabY}px`);
+    this.follow(x, y - grabY + this.grabY);
     void this.wrap.offsetWidth; // start from flat, so it grows into the lift
     this.wrap.classList.add('lifted');
   }

@@ -401,17 +401,15 @@ The drag files start as copies of [`src/lib/ui/drag-*.ts`](https://github.com/ec
 A card with many sets can be taller than the screen. So an exercise drag goes like this:
 
 ```
-pick up by the exercise name - the card shades
+pick up by the exercise name
   |
   v
-every card folds to its header in 200 ms. The page scrolls to keep the picked card where it
-was, as far as it can
+a copy of the card's header lifts off at once and follows the finger. Every card folds to
+its header in 200 ms underneath. The page scrolls to keep the picked card where it was, as
+far as it can - past that, the copy glides to the finger
   |
   v
 row heights are measured on the folded cards
-  |
-  v
-the copy lifts off the folded card and glides to the finger
   |
   v
 drag as in any list - the other cards slide out of its way

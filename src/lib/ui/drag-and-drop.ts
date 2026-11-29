@@ -19,10 +19,17 @@ export interface SortableOptions {
   /** Writes the move: the row's id, and the id of the row it lands before (null: the end). */
   move: (id: string, beforeId: string | null) => Promise<unknown>;
   /**
-   * Runs once a row is picked up, before anything is measured: to fold the cards, say. Till
-   * it resolves the page scrolls to keep the row where it was on screen.
+   * Runs once a row is picked up, before its copy is made: to fold the cards, say. Resolves
+   * once the page shows the new state, which may still be animating.
    */
   lift?: () => Promise<void>;
+  /**
+   * How long the rows keep changing size after `lift`. The copy follows the pointer meanwhile,
+   * the page scrolls to keep the row where it was, and the rows part once it's over.
+   */
+  liftMs?: number;
+  /** Parts of the row the copy leaves out: what `lift` hides, while it's still on its way out. */
+  copyWithout?: string;
   /** Runs once the row has landed. */
   drop?: () => void;
 }
@@ -76,9 +83,9 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     if (!row) return;
     active = lifting = busy = true;
     if (!mouse) navigator.vibrate?.(10);
-    row.classList.add('pressing');
     pressedAt = startY - row.getBoundingClientRect().top;
     document.documentElement.classList.add('dragging-row');
+    let anchoring = false;
     if (opts.lift) {
       // Keep the row where it was on screen as the rows above it change size. The page keeps
       // its height meanwhile, or it may be too short to scroll that far
@@ -86,35 +93,36 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
       page.style.minHeight = `${page.scrollHeight}px`;
       const before = row.getBoundingClientRect().top;
       const held = row;
-      let anchoring = true;
+      anchoring = true;
       const anchor = () => {
         if (!anchoring) return;
         window.scrollBy(0, held.getBoundingClientRect().top - before);
         requestAnimationFrame(anchor);
       };
-      requestAnimationFrame(anchor);
+      anchor();
       await opts.lift();
-      anchoring = false;
-      if (!active) return;
-      window.scrollBy(0, row.getBoundingClientRect().top - before);
+      if (!active) return void (anchoring = false);
     }
-    lifting = false;
     lift();
+    // The copy follows the pointer at once. The rows part once they've stopped changing size
+    if (opts.liftMs) await new Promise((r) => setTimeout(r, opts.liftMs));
+    anchoring = false;
+    if (!active) return;
+    pitch = pitchOf(ul, row!);
+    slot = rowsIn(ul).indexOf(row!);
+    lifting = false;
     frame = requestAnimationFrame(autoScroll);
     update(lastX, lastY);
   }
 
   /** A copy of the row lifts off the list and follows the pointer. */
   function lift() {
-    row!.classList.remove('pressing'); // shaded till now, while the cards fold
     const box = row!.getBoundingClientRect();
-    // Held where it was pressed, within the row as it is now
-    grabY = Math.min(Math.max(pressedAt, 8), box.height - 8);
-    pitch = pitchOf(ul, row!);
-    slot = rowsIn(ul).indexOf(row!);
-    // The copy lifts off the row where it is. Once cards have folded that may be away from the
-    // pointer (the page can't always scroll that far), and the copy glides to it
-    preview = new DragPreview(row!, startX - box.left, grabY, startX, box.top + grabY);
+    // The copy lifts off the row where it is, held where it was pressed. Once cards have
+    // folded that may be away from the pointer (the page can't always scroll that far), and
+    // the copy glides to it
+    preview = new DragPreview(row!, startX - box.left, pressedAt, startX, box.top + pressedAt, opts.copyWithout);
+    grabY = preview.grabY;
     preview.glideTo(lastX, lastY);
     // The row itself stays behind, empty, as the gap
     row!.classList.add('drag-source');
@@ -219,9 +227,8 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     }
     lastX = x;
     lastY = y;
-    if (lifting) return true;
     preview?.follow(x, y);
-    update(x, y);
+    if (!lifting) update(x, y);
     return true;
   }
 
@@ -234,7 +241,7 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
       return false;
     }
     stop();
-    if (preview) settle();
+    if (preview && !lifting) settle();
     else {
       // Let go while the cards were still folding: no move
       reset();
