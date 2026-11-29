@@ -31,7 +31,7 @@ src/
   App.svelte                routes between the screens
   app.css                   global styles and theme colours
   screens/
-    WorkoutList.svelte      a month's calendar and its workouts, new and repeat, export and import
+    WorkoutList.svelte      a month's calendar and its workouts, new and planned
     Workout.svelte          one workout - logging and editing a past one use this screen
     ExerciseHistory.svelte  every session of one exercise and its chart
     Import.svelte           CSV review and summary
@@ -41,7 +41,7 @@ src/
     SetRow.svelte           set number, weight, reps and done
     UndoButton.svelte       undo in the header
     SyncMenu.svelte         the header's sync and backup menu, its tabs in sync-menu/
-    AppMenu.svelte          the header's Options menu (gear) - theme, metric or imperial
+    AppMenu.svelte          the header's Options menu (gear) - theme, units, blocks, CSV, install
     Chart.svelte            SVG line chart
     MonthCalendar.svelte    the home screen's month of days
     TextField.svelte        text field that writes on every key press
@@ -51,19 +51,21 @@ src/
     unit-setting.svelte.ts  metric or imperial, kept on the device
     units.ts                weights kept in kg, shown in kg or lb
     startup.ts              persistent storage request
-    workouts/               workout, item and set operations, undo, order, dates, repeat, last time, history, blocks
+    workouts/               workouts, exercises in them and sets, undo, order, dates, last time,
+                            history, blocks, samples
     exercises/              built-in list, normalising, matching, aliases
     csv/                    columns, export, parse, import plan, commit
     sync/                   change records, merge, sync file, engine, backends
     config.ts               what a build comes with - the Google client id
-    ui/                     routes, live queries, database status, theme, icons
+    ui/                     routes, live queries, database status, theme, icons, words
       gestures/             drag and drop, and swipe to delete
 public/                     icons
 tests/                      same layout as src/
-  lib/ components/          unit tests (npm test)
+  lib/                      unit tests (npm test)
   browser/                  Playwright tests of the production build by mouse and touch
 vite.config.ts              build, PWA and test projects
 wrangler.jsonc              Cloudflare deploy
+worker/index.ts             Google sign-in helper (see PWA and hosting)
 ```
 
 ### Data flow
