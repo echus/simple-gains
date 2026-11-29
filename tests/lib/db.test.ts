@@ -59,6 +59,49 @@ describe('version 2', () => {
   });
 });
 
+describe('version 3', () => {
+  it('moves custom exercises named as a built-in one onto it, and leaves the rest custom', async () => {
+    db.close();
+    await Dexie.delete('simple-gains');
+    const old = new Dexie('simple-gains');
+    old.version(2).stores({
+      exercises: 'id',
+      aliases: 'name, exerciseId',
+      workouts: 'id, date',
+      items: 'id, workoutId, exerciseId',
+      sets: 'id, itemId',
+      settings: 'key',
+    });
+    await old.open();
+    // Names typed before the built-in list, as on a real phone
+    const names = ['bench press', 'Squat', 'Leg curl', 'bicep curl', 'hip abductor', 'Chin-up', 'Cable row', 'Romanian deadlift', 'assisted pullups', 'Sqat'];
+    const custom = (n: string) => `custom_${n.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+    await old.table('exercises').bulkAdd(
+      names.map((n) => ({ id: custom(n), displayName: n, movement: null, equipment: null, grip: null, angle: null, primaryMuscles: [], assisted: false, isCustom: true })),
+    );
+    await old.table('items').bulkAdd(names.map((n, i) => ({ id: `i${i}`, workoutId: 'w', exerciseId: custom(n), nameAsTyped: n, position: `a${i}`, notes: '' })));
+    await old.table('aliases').add({ name: 'bench', exerciseId: custom('bench press') });
+    old.close();
+
+    await db.open();
+    const items = (await db.items.toArray()).sort((a, b) => (a.position < b.position ? -1 : 1));
+    expect(items.map((i) => [i.nameAsTyped, i.exerciseId])).toEqual([
+      ['bench press', 'barbell_bench_press'],
+      ['Squat', 'barbell_back_squat'],
+      ['Leg curl', 'leg_curl'],
+      ['bicep curl', 'dumbbell_curl'],
+      ['hip abductor', 'hip_abduction'],
+      ['Chin-up', 'chin_up'],
+      ['Cable row', 'seated_cable_row'],
+      ['Romanian deadlift', 'romanian_deadlift'],
+      ['assisted pullups', 'custom_assisted_pullups'],
+      ['Sqat', 'custom_sqat'],
+    ]);
+    expect((await db.exercises.toArray()).map((e) => e.id).sort()).toEqual(['custom_assisted_pullups', 'custom_sqat']);
+    expect(await db.aliases.get('bench')).toMatchObject({ exerciseId: 'barbell_bench_press' });
+  });
+});
+
 describe('inTime', () => {
   afterEach(() => vi.useRealTimers());
 

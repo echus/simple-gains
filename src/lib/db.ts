@@ -1,4 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { BUILT_IN } from './exercises/built-in';
+import { normalise, squashed } from './exercises/normalise';
 import type { Alias, Exercise, Setting, Workout, WorkoutItem, WorkoutSet } from './types';
 import { KG_PER_LB } from './units';
 
@@ -38,6 +40,24 @@ db.version(2)
         delete set.unit;
       }),
   );
+
+// Version 3: the built-in exercises (exercises/built-in.ts). Every name was a custom exercise
+// before. One whose name is a built-in exercise's name or alias, word for word, becomes that
+// exercise, so its history joins the built-in one. Any other stays custom - nothing fuzzy is
+// taken unseen
+db.version(3)
+  .stores({})
+  .upgrade(async (tx) => {
+    const builtIn = new Map<string, string>();
+    for (const e of BUILT_IN) for (const name of [e.displayName, ...e.aliases]) builtIn.set(squashed(normalise(name)), e.id);
+    for (const custom of (await tx.table('exercises').toArray()) as Exercise[]) {
+      const id = builtIn.get(squashed(normalise(custom.displayName)));
+      if (!id) continue;
+      await tx.table('items').where('exerciseId').equals(custom.id).modify({ exerciseId: id });
+      await tx.table('aliases').where('exerciseId').equals(custom.id).modify({ exerciseId: id });
+      await tx.table('exercises').delete(custom.id);
+    }
+  });
 
 /** How long the database gets to answer before the app says it can't read the workouts. */
 export const ANSWER_TIME = 10_000;

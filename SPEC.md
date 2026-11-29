@@ -264,6 +264,9 @@ src/lib/workouts/order.ts            fractional index order
   at once. The unit after each weight is plain text
 - Shown in kg to 0.01 and in lb to 0.1 - a weight typed in lb reads back as typed (`units.ts`)
 - The database before version 2 had a unit on each set. The upgrade converts sets in lb to kg
+- Before version 3 every name was a custom exercise. The upgrade moves one whose name is a
+  built-in exercise's name or alias, word for word, onto it - and its items and aliases. Any
+  other stays custom
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number
   as negative - the iOS decimal keypad has no minus key
 - Every change writes on input - leaving the app mid-edit loses nothing
