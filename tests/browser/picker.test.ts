@@ -51,6 +51,21 @@ test('asks which, when a name could be two exercises already logged, and only on
   await expect(exercise(page, 'Shoulder presses').locator('.best')).toBeVisible();
 });
 
+test('asks, rather than assumes, when a name looks like the one exercise logged', async ({ page }) => {
+  await logged(page, 20, ['Dumbbell shoulder press']);
+  await page.clock.setSystemTime(new Date(2026, 10, 26, 18, 0));
+  await startWorkout(page);
+  await addExercise(page, 'shoulder press');
+  const card = exercise(page, 'shoulder press');
+  const ask = card.getByRole('group', { name: 'Which exercise is shoulder press?' });
+  await expect(ask).toContainText('Is “shoulder press” the same exercise as Dumbbell shoulder press?');
+  // Not linked until answered: no best set from the dumbbell one
+  await expect(card.locator('.best')).toHaveCount(0);
+  await ask.getByRole('button', { name: "No, it's its own" }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(card.locator('.best')).toHaveCount(0);
+});
+
 test("keeps a name it can't place as an exercise of its own, found again next time", async ({ page }) => {
   await logged(page, 20, ['My cable thing']);
   await page.clock.setSystemTime(new Date(2026, 10, 26, 18, 0));

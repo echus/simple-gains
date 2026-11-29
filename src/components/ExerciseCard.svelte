@@ -54,13 +54,12 @@
     if (isLeavingForUndo()) return; // undo wins over a name not yet saved
     if (!typed || typed === item.nameAsTyped) return;
     const r = await resolveName(typed, item.workoutId);
-    if (r.kind === 'exercise')
-      change(() => renameItem(item.id, typed, { exerciseId: r.exerciseId, alias: r.learnt ? typed : undefined }));
+    if (r.kind === 'exercise') change(() => renameItem(item.id, typed, { exerciseId: r.exerciseId }));
     else change(() => renameItem(item.id, typed));
   }
 
-  // Asked only when the name could be more than one exercise already logged: which is it? The
-  // answer is saved as the name's alias, so it's never asked again
+  // Asked only when the name looks like one or more exercises already logged: is it one of them?
+  // The answer is saved as the name's alias, so it's never asked again
   let question = $state.raw<Exercise[] | null>(null);
   $effect(() => {
     const { nameAsTyped, workoutId, exerciseId } = item;
@@ -70,7 +69,10 @@
     return () => (current = false);
   });
 
+  // "No, it's its own" changes no row of the workout, so nothing redraws the card: the question
+  // goes here. The saved alias keeps it gone
   function answer(exerciseId: string) {
+    question = null;
     change(() => renameItem(item.id, item.nameAsTyped, { exerciseId, alias: item.nameAsTyped }));
   }
 
@@ -164,20 +166,28 @@
     >
   </div>
 
-  <!-- Only when the name could be more than one exercise already logged: which is it? Nothing
-       waits on it - sets go on being logged, under an exercise of its own until it's answered -->
+  <!-- Only when the name looks like an exercise already logged: is it that one? Nothing waits
+       on it - sets go on being logged, under an exercise of its own until it's answered -->
   {#if question}
     <div class="ask" role="group" aria-label="Which exercise is {item.nameAsTyped}?">
-      <p>
-        “{item.nameAsTyped}” could be {question.length === 2 ? 'either of two' : `one of ${question.length}`} exercises
-        you've logged. Which is it?
-      </p>
-      <div class="answers">
-        {#each question as option (option.id)}
-          <button class="action answer" onclick={() => answer(option.id)}>{option.displayName}</button>
-        {/each}
-        <button class="action answer" onclick={() => answer(item.exerciseId)}>Neither, it's its own</button>
-      </div>
+      {#if question.length === 1}
+        <p>Is “{item.nameAsTyped}” the same exercise as {question[0].displayName}?</p>
+        <div class="answers">
+          <button class="action answer" onclick={() => answer(question![0].id)}>Yes</button>
+          <button class="action answer" onclick={() => answer(item.exerciseId)}>No, it's its own</button>
+        </div>
+      {:else}
+        <p>
+          “{item.nameAsTyped}” could be {question.length === 2 ? 'either of two' : `one of ${question.length}`} exercises
+          you've logged. Which is it?
+        </p>
+        <div class="answers">
+          {#each question as option (option.id)}
+            <button class="action answer" onclick={() => answer(option.id)}>{option.displayName}</button>
+          {/each}
+          <button class="action answer" onclick={() => answer(item.exerciseId)}>Neither, it's its own</button>
+        </div>
+      {/if}
     </div>
   {/if}
 

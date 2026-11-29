@@ -158,25 +158,21 @@ export async function loadCatalog(): Promise<Catalog> {
 
 /**
  * What a typed name is, decided without asking:
- *   exercise - a known one: a saved alias, a name word for word, a strong match, or the one
- *              exercise among the likely ones that the user has logged before (`learnt`: save
- *              the name as its alias, so it stays even once another is logged)
+ *   exercise - a known one: a saved alias, a name word for word, or a strong match
  *   own      - an exercise of its own, by that name
- *   ask      - more than one of the likely ones has been logged: the user says which
+ *   ask      - an exercise of its own for now, but it looks like one or more exercises the user
+ *              has logged: the user says if it's one of them. History never decides alone - a
+ *              name may mean another lift than the one logged so far ("shoulder press" for the
+ *              machine, when only the dumbbell one has been logged)
  */
-export type Resolution =
-  | { kind: 'exercise'; exerciseId: string; learnt: boolean }
-  | { kind: 'own' }
-  | { kind: 'ask'; options: Exercise[] };
+export type Resolution = { kind: 'exercise'; exerciseId: string } | { kind: 'own' } | { kind: 'ask'; options: Exercise[] };
 
 /** Resolves a name against a catalog, `logged` being the exercises in the user's other workouts. */
 export function resolveIn(name: string, catalog: Catalog, logged: Set<string>): Resolution {
   const { candidates, strong } = matchIn(name, catalog);
-  if (strong) return { kind: 'exercise', exerciseId: strong.exercise.id, learnt: false };
+  if (strong) return { kind: 'exercise', exerciseId: strong.exercise.id };
   const known = candidates.filter((c) => c.score >= LISTED && logged.has(c.exercise.id));
-  if (known.length === 1) return { kind: 'exercise', exerciseId: known[0].exercise.id, learnt: true };
-  if (known.length > 1) return { kind: 'ask', options: known.map((c) => c.exercise) };
-  return { kind: 'own' };
+  return known.length ? { kind: 'ask', options: known.map((c) => c.exercise) } : { kind: 'own' };
 }
 
 /** The exercises in every workout but `workoutId`. */
@@ -191,9 +187,9 @@ export async function resolveName(name: string, workoutId: string): Promise<Reso
 }
 
 /**
- * The question to put to the user about an exercise's name, if any: the exercises it may be,
- * when it was given an exercise of its own because more than one of them has been logged. None
- * once the name has an alias - an answer saves one.
+ * The question to put to the user about an exercise's name, if any: the logged exercises it may
+ * be, when it was given an exercise of its own (see Resolution). None once the name has an alias
+ * - an answer saves one.
  */
 export async function questionFor(name: string, workoutId: string, exerciseId: string): Promise<Exercise[] | null> {
   const catalog = await loadCatalog();

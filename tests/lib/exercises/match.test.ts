@@ -85,20 +85,18 @@ describe('resolveIn', () => {
   const resolve = (name: string, logged: string[] = []) => resolveIn(name, catalog, new Set(logged));
 
   it('takes a known name without asking', () => {
-    expect(resolve('Squat')).toEqual({ kind: 'exercise', exerciseId: 'barbell_back_squat', learnt: false });
+    expect(resolve('Squat')).toEqual({ kind: 'exercise', exerciseId: 'barbell_back_squat' });
     expect(resolve('db shoulder press')).toMatchObject({ kind: 'exercise', exerciseId: 'dumbbell_shoulder_press' });
   });
 
-  it('gives an unclear name an exercise of its own, unless the history settles it', () => {
+  it('gives an unclear name an exercise of its own', () => {
     expect(resolve('shoulder press')).toEqual({ kind: 'own' });
-    expect(resolve('shoulder press', ['dumbbell_shoulder_press', 'barbell_back_squat'])).toEqual({
-      kind: 'exercise',
-      exerciseId: 'dumbbell_shoulder_press',
-      learnt: true,
-    });
+    expect(resolve('shoulder press', ['barbell_back_squat'])).toEqual({ kind: 'own' });
   });
 
-  it('asks only when more than one likely exercise has been logged', () => {
+  it('asks, never decides, when a likely exercise has been logged - even only one', () => {
+    const one = resolve('shoulder press', ['dumbbell_shoulder_press']);
+    expect(one.kind === 'ask' && one.options.map((e) => e.id)).toEqual(['dumbbell_shoulder_press']);
     const r = resolve('shoulder press', ['dumbbell_shoulder_press', 'machine_shoulder_press']);
     expect(r.kind).toBe('ask');
     expect(r.kind === 'ask' && r.options.map((e) => e.id).sort()).toEqual(['dumbbell_shoulder_press', 'machine_shoulder_press']);

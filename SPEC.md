@@ -86,8 +86,8 @@ exercises/match.ts      resolves it: a known exercise, or one of its own (see Ma
 workouts/items.ts       points the exercise to it, and starts from last time
   |
   v
-ExerciseCard.svelte     asks which, only when the name could be more than one exercise
-                        already logged - the answer is saved as the name's alias
+ExerciseCard.svelte     asks, only when the name looks like an exercise already logged -
+                        the answer is saved as the name's alias
 ```
 
 A CSV import:
@@ -286,10 +286,12 @@ src/lib/workouts/order.ts            fractional index order
   unnamed
 - Matching is silent - there is nothing to pick. The card always shows the name as typed. The
   name saves on Enter or when the field is left (see Matching)
-- Asked only when the name could be more than one exercise already logged - a tinted box under
-  the name: '"shoulder press" could be either of two exercises you've logged. Which is it?' A pill
-  for each, and "Neither, it's its own". Sets go on being logged meanwhile. The answer is saved as
-  the name's alias - never asked again
+- Asked only when an unclear name looks like an exercise already logged - a tinted box under
+  the name. One: 'Is "shoulder press" the same exercise as Dumbbell shoulder press?' with Yes and
+  "No, it's its own". More: '"shoulder press" could be either of two exercises you've logged.
+  Which is it?' with a pill for each and "Neither, it's its own"
+- Sets go on being logged meanwhile, under an exercise of its own. The answer is saved as the
+  name's alias - never asked again
 - Undo while a name is typed drops the name - the Undo button does not take the focus, undo lets
   go of the field itself
 - Exercise note - a text field under the card's name, always there. It shows "Add note" in grey
@@ -522,13 +524,14 @@ strong match            that exercise
   |
   v
 history                 the likely ones (0.5 or more) the user has logged in other workouts:
-                        one - that exercise, and the name is saved as its alias
-                        more than one - an exercise of its own, and the card asks which
+                        any - an exercise of its own for now, and the card asks
                         none - an exercise of its own
 ```
 
 - An exercise of its own takes the typed name. The same name again finds it, so its history
   builds up - for one person a name nearly always means the same lift
+- History never links a name by itself - "shoulder press" may mean the machine when only the
+  dumbbell one has been logged. It only decides whether to ask
 - A wrong silent merge would mix two lifts' numbers unseen. Two names for one lift only split
   its history, which a merge can fix later
 
@@ -562,10 +565,9 @@ Starting thresholds, tuned against `name-examples.ts`:
 
 ### Aliases
 
-- A name placed by the user's history, or answered on the card, is saved as an alias - next time
-  it is an exact match, even once another likely exercise has been logged
-- "Neither, it's its own" saves the name as an alias of its own exercise, so it is not asked
-  again
+- An answer on the card is saved as the name's alias - next time it is an exact match
+- "No" or "Neither, it's its own" saves the name as an alias of its own exercise, so it is not
+  asked again
 - Undo of an answer leaves the alias - it is not part of the workout
 - One alias points to one exercise. A later pick of another exercise for the same name moves
   the alias. Past workouts keep their `exerciseId`
