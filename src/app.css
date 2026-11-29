@@ -318,10 +318,12 @@ textarea:focus-visible {
   transition: transform 180ms ease;
 }
 
-/* Holding a handle shades the row as it's about to lift. Delayed, so a quick tap doesn't flash */
+/* Holding a handle shades the row as it's about to lift. It fades in over the end of the hold,
+   so a tap or a click into a field doesn't flash. --hold is set as it's pressed */
 li.pressing {
+  --tint-in: box-shadow 100ms ease calc(var(--hold, 200ms) - 100ms);
   box-shadow: inset 0 0 0 100vmax var(--tint-focus); /* over a row's own colour too */
-  transition: box-shadow 150ms ease 80ms;
+  transition: var(--tint-in);
 }
 
 /* The copy that follows the pointer is shaded from the start, not after the delay above */

@@ -305,7 +305,7 @@
   /* Held: a tint over the row, the done green too, as it's about to lift (see app.css) */
   li:global(.pressing) .row {
     box-shadow: inset 0 0 0 999px var(--tint-focus);
-    transition: box-shadow 150ms ease 80ms;
+    transition: var(--tint-in);
   }
 
   /* The row covers the strip till it slides */

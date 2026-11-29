@@ -10,6 +10,7 @@ import { scrollNearEdge } from './drag-scroll';
 // the pointer, and drag-scroll.ts scrolls.
 
 const HOLD_MS = 200; // press this long to pick a row up by touch
+const FIELD_HOLD_MS = 350; // ...or in a text field by mouse, longer than a slow click to type in it
 const SLOP = 8; // moving further than this first means scrolling (touch) or dragging (mouse)
 const SETTLE_MS = 180; // a dropped row gliding into place (as .drag-preview.settling)
 
@@ -198,8 +199,11 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     startX = lastX = x;
     startY = lastY = y;
     if (!mouse || field) {
+      // The tint fades in to be full as the row lifts (see li.pressing in app.css)
+      const hold = mouse ? FIELD_HOLD_MS : HOLD_MS;
+      row.style.setProperty('--hold', `${hold}ms`);
       row.classList.add('pressing');
-      timer = setTimeout(pickUp, HOLD_MS);
+      timer = setTimeout(pickUp, hold);
     }
     return true;
   }
