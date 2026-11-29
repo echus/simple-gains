@@ -3,4 +3,4 @@
 // first, then the picked card lifts off
 export const exerciseDrag = $state({ folding: false });
 
-export const FOLD_MS = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+export const FOLD_MS = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 140;

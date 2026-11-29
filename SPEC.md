@@ -405,7 +405,7 @@ pick up by the exercise name
   |
   v
 a copy of the card's header lifts off at once and follows the finger. Every card folds to
-its header in 200 ms underneath. The page scrolls to keep the picked card where it was, as
+its header in 140 ms underneath. The page scrolls to keep the picked card where it was, as
 far as it can - past that, the copy glides to the finger
   |
   v
