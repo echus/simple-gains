@@ -51,7 +51,7 @@ src/
     workouts/               workout, item and set operations, undo, order, dates, repeat, last time, history
     exercises/              built-in list, normalising, matching, aliases
     csv/                    columns, export, parse, import plan, commit
-    ui/                     drag and drop, routes, live queries, database status
+    ui/                     drag and drop, swipe, routes, live queries, database status
 scripts/
   build-exercise-list.ts    writes the built-in list from free-exercise-db and exercise-picks.ts
   exercise-picks.ts         the picked exercises with their ids and hand-added attributes
@@ -325,6 +325,7 @@ typed there does not matter.
 | --- | --- | --- |
 | Hold, then move | Set label, exercise name | Drag by finger - as tasks in Dumb Tasks |
 | Press and move | Set label, exercise name | Drag by mouse |
+| Swipe left | Set row | Delete - undo brings it back |
 | Tap | Fields, ✓, set label | Edit, done, warm-up |
 | Mouse | × on a set row on hover, just left of the tick (windows 420px and wider), the exercise's ⋮ menu | Delete |
 
@@ -333,7 +334,13 @@ typed there does not matter.
 - A mouse picks up once it moves 8 px
 - A finger in a name being typed is for the text. A mouse there drags only on a clear move up
   or down - sideways selects text
-- No swipe to delete
+- Only sets swipe away. Exercises and workouts are deleted from a menu - too much to lose to a
+  stray swipe
+- A move of more than 8 px that is at least 1.5 times more sideways than up or down becomes a
+  swipe. Anything else scrolls the page
+- Let go past 40% of the row's width or flicked - deletes. Less - the row springs back
+- A swipe that starts within 20 px of either screen edge is ignored - the edges belong to the
+  browser's back and forward gestures
 
 ### Undo and redo
 
@@ -387,7 +394,7 @@ The drag files start as copies of [`src/lib/ui/drag-*.ts`](https://github.com/ec
 | Tasks, buckets and tabs in the code | Any list given to the action |
 | Moves between lists and onto tabs | No moves between lists |
 | One row height | Exercise drag collapses the cards first |
-| Swipe to delete | None |
+| Swipe to delete a task | Swipe to delete a set only |
 
 ### Dragging an exercise
 
@@ -667,8 +674,8 @@ The latest Chrome, Edge, Firefox and Safari on phones and computers.
 - Every feature works in a normal tab - install is never required
 - Every browser on iPhone and iPad is WebKit - Chrome, Edge and Firefox there behave as Safari
 - iOS clears site data after 7 days without a visit unless the app is on the home screen
-- Touch and mouse both work in every browser - a laptop with a touch screen gets drag by
-  finger
+- Touch and mouse both work in every browser - a laptop with a touch screen gets swipe and
+  drag by finger
 - A computer screen shows one centred column - the app is a list and wider rows would not help
 - Keyboard - Tab moves through weight and reps in row order. Enter in the picker adds the
   highlighted exercise
@@ -707,8 +714,8 @@ tests/browser/   Playwright on the production build
 
 - Browser tests run in Chromium, Firefox and WebKit - Chromium covers Chrome and Edge
 - Each engine runs at a phone size with touch and at a computer size with a mouse
-- Touch drag is also checked by hand on a real iPhone and Android phone - emulated touch
-  misses scrolling and the long press menus
+- Touch drag and swipe are also checked by hand on a real iPhone and Android phone - emulated
+  touch misses scrolling, the long press menus and the screen edge gestures
 
 | Test | Checks |
 | --- | --- |
@@ -717,6 +724,7 @@ tests/browser/   Playwright on the production build
 | CSV samples | A file with only the required columns and a converted 1FIT file import |
 | Last time | Each case in the Last time table |
 | Browser drag | Exercises and sets by mouse and by touch on a 360 px wide phone screen |
+| Browser swipe | Delete and undo. Swipes from a screen edge are ignored |
 | Browser offline | The app loads and saves with the network off |
 
 ## Plans

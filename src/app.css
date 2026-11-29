@@ -29,6 +29,9 @@
      stronger here than on white */
   --fill-quiet: color-mix(in srgb, var(--muted) 26%, transparent);
 
+  /* Under a set swiped away: deep red, as in Dumb Tasks. The same in both themes */
+  --danger: color-mix(in srgb, #ff2d55 85%, black);
+
   /* The keyboard's focus, and a mouse over a menu option: a light tint over any background */
   --tint-focus: color-mix(in srgb, var(--text) 8%, transparent);
 

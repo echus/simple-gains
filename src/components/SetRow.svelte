@@ -1,5 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { cubicOut } from 'svelte/easing';
+  import { swipeToDelete } from '$lib/ui/swipe-delete';
   import Icon from './Icon.svelte';
   import { endTyping } from '$lib/workouts/undo.svelte';
   import { deleteSet, formatNumber, parseReps, parseWeight, updateSet, updateSetAndBelow } from '$lib/workouts/sets';
@@ -86,6 +88,16 @@
   const repsText = $derived(repsDraft ?? formatNumber(set.reps));
   const fit = (text: string) => `${Math.max(text.length, 1) + 0.6}ch`;
 
+  // Swiped away: the row slides off, then the gap it leaves closes (see swipe-delete.ts).
+  // Deleted any other way, it just goes
+  const remove = () => change(() => deleteSet(set.id));
+
+  function closeGap(node: HTMLElement) {
+    if (!node.classList.contains('swiped') || matchMedia('(prefers-reduced-motion: reduce)').matches) return { duration: 0 };
+    const height = node.offsetHeight;
+    return { duration: 200, easing: cubicOut, css: (t: number) => `height: ${t * height}px; opacity: ${t}; overflow: hidden` };
+  }
+
   // Enter moves on to the reps, and from the reps closes the keypad. In a done set being
   // changed it's finished at once
   function next(e: KeyboardEvent) {
@@ -97,89 +109,111 @@
   }
 </script>
 
-<li class:done={set.done} class:warmup={set.isWarmup} data-id={set.id} bind:this={row} onfocusout={leaveRow}>
-  <span></span>
-  <button
-    class="label"
-    aria-label="{name} of {exercise}. {set.isWarmup ? 'Make it a working set' : 'Make it a warm-up'}"
-    title={set.isWarmup ? 'Warm-up: tap for a working set' : 'Tap for a warm-up'}
-    onclick={() => change(() => updateSet(set.id, { isWarmup: !set.isWarmup }))}>{shownLabel}</button
-  >
+<li
+  class:done={set.done}
+  class:warmup={set.isWarmup}
+  data-id={set.id}
+  bind:this={row}
+  onfocusout={leaveRow}
+  use:swipeToDelete={remove}
+  out:closeGap
+>
+  <!-- Under the row, shown as it's swiped away on a touch screen -->
+  <span class="swipe-strip" aria-hidden="true"><Icon svg={ui.trash} size={16} />Delete</span>
 
-  <!-- Fields and done text share one layout: the number centred in a box and the unit just
-       outside it, so nothing moves when a set is ticked -->
-  {#if showFields}
-    <label class="field for-weight">
-      <input
-        class="weight"
-        aria-label="{name} weight in {set.unit}"
-        placeholder="–"
-        inputmode="decimal"
-        autocomplete="off"
-        enterkeyhint="next"
-        value={weightText}
-        style:width={fit(weightText)}
-        oninput={typeWeight}
-        onfocus={() => {
-          endTyping();
-          weightDraft = formatNumber(set.weight);
-        }}
-        onblur={() => (weightDraft = null)}
-        onkeydown={next}
-      />
-      <span class="suffix" aria-hidden="true">{set.unit}</span>
-    </label>
-
-    <label class="field for-reps">
-      <input
-        class="reps"
-        aria-label="{name} reps"
-        placeholder="–"
-        inputmode="numeric"
-        autocomplete="off"
-        enterkeyhint="done"
-        value={repsText}
-        style:width={fit(repsText)}
-        oninput={typeReps}
-        onfocus={() => {
-          endTyping();
-          repsDraft = formatNumber(set.reps);
-        }}
-        onblur={() => (repsDraft = null)}
-        onkeydown={next}
-      />
-      <span class="suffix" aria-hidden="true">reps</span>
-    </label>
-  {:else}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <span class="field for-weight shown" class:fresh={popping} aria-label="{name} weight" title="Double-click to change" onpointerup={() => tapped('weight')}
-      ><span class="number" style:width={fit(formatNumber(set.weight) || '–')}>{formatNumber(set.weight) || '–'}</span> <span class="suffix">{set.unit}</span></span
+  <div class="row">
+    <span></span>
+    <button
+      class="label"
+      aria-label="{name} of {exercise}. {set.isWarmup ? 'Make it a working set' : 'Make it a warm-up'}"
+      title={set.isWarmup ? 'Warm-up: tap for a working set' : 'Tap for a warm-up'}
+      onclick={() => change(() => updateSet(set.id, { isWarmup: !set.isWarmup }))}>{shownLabel}</button
     >
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <span class="field for-reps shown" class:fresh={popping} aria-label="{name} reps" title="Double-click to change" onpointerup={() => tapped('reps')}
-      ><span class="number" style:width={fit(formatNumber(set.reps) || '–')}>{formatNumber(set.reps) || '–'}</span> <span class="suffix">reps</span></span
+
+    <!-- Fields and done text share one layout: the number centred in a box and the unit just
+         outside it, so nothing moves when a set is ticked -->
+    {#if showFields}
+      <label class="field for-weight">
+        <input
+          class="weight"
+          aria-label="{name} weight in {set.unit}"
+          placeholder="–"
+          inputmode="decimal"
+          autocomplete="off"
+          enterkeyhint="next"
+          value={weightText}
+          style:width={fit(weightText)}
+          oninput={typeWeight}
+          onfocus={() => {
+            endTyping();
+            weightDraft = formatNumber(set.weight);
+          }}
+          onblur={() => (weightDraft = null)}
+          onkeydown={next}
+        />
+        <span class="suffix" aria-hidden="true">{set.unit}</span>
+      </label>
+
+      <label class="field for-reps">
+        <input
+          class="reps"
+          aria-label="{name} reps"
+          placeholder="–"
+          inputmode="numeric"
+          autocomplete="off"
+          enterkeyhint="done"
+          value={repsText}
+          style:width={fit(repsText)}
+          oninput={typeReps}
+          onfocus={() => {
+            endTyping();
+            repsDraft = formatNumber(set.reps);
+          }}
+          onblur={() => (repsDraft = null)}
+          onkeydown={next}
+        />
+        <span class="suffix" aria-hidden="true">reps</span>
+      </label>
+    {:else}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <span class="field for-weight shown" class:fresh={popping} aria-label="{name} weight" title="Double-click to change" onpointerup={() => tapped('weight')}
+        ><span class="number" style:width={fit(formatNumber(set.weight) || '–')}>{formatNumber(set.weight) || '–'}</span> <span class="suffix">{set.unit}</span></span
+      >
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <span class="field for-reps shown" class:fresh={popping} aria-label="{name} reps" title="Double-click to change" onpointerup={() => tapped('reps')}
+        ><span class="number" style:width={fit(formatNumber(set.reps) || '–')}>{formatNumber(set.reps) || '–'}</span> <span class="suffix">reps</span></span
+      >
+    {/if}
+
+    <!-- A mouse deletes with this, just left of the tick. A finger swipes the row away -->
+    <button class="delete" aria-label="Delete {name.toLowerCase()} of {exercise}" onclick={remove}
+      ><Icon svg={ui.x} size={12} /></button
     >
-  {/if}
 
-  <!-- A mouse deletes with this, just left of the tick; touch gets swipe in build step 2 -->
-  <button class="delete" aria-label="Delete {name.toLowerCase()} of {exercise}" onclick={() => change(() => deleteSet(set.id))}
-    ><Icon svg={ui.x} size={12} /></button
-  >
-
-  <button
-    class="tick"
-    aria-label="{name} done"
-    aria-pressed={set.done}
-    disabled={!canTick}
-    title={canTick ? undefined : 'Enter the weight and reps first'}
-    class:popping
-    onanimationend={() => (popping = false)}
-    onclick={toggleDone}><Icon svg={ui.check} size={14} /></button
-  >
+    <button
+      class="tick"
+      aria-label="{name} done"
+      aria-pressed={set.done}
+      disabled={!canTick}
+      title={canTick ? undefined : 'Enter the weight and reps first'}
+      class:popping
+      onanimationend={() => (popping = false)}
+      onclick={toggleDone}><Icon svg={ui.check} size={14} /></button
+    >
+  </div>
 </li>
 
 <style>
+  /* A finger swiping sideways is left to swipe-delete.ts. The li is the drag's row and holds
+     the swipe's strip; .row is what shows and slides */
   li {
+    position: relative;
+    border-radius: 999px;
+    -webkit-touch-callout: none;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .row {
     display: grid;
     grid-template-columns: var(--cols);
     gap: var(--col-gap);
@@ -188,10 +222,51 @@
     border-radius: 999px; /* a pill, so a done row's tick sits in its round end */
   }
 
-  /* Done: a faint green row */
   /* Done: a pill of the done green */
-  li.done {
+  li.done .row {
     background: var(--fill-done);
+  }
+
+  /* Deep red, with the word at the right, where the row uncovers it first. A pill, as the row */
+  .swipe-strip {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--danger);
+    color: #ffffff;
+    font-weight: 500;
+    opacity: 0.75;
+    transition: opacity 150ms;
+  }
+
+  li:global(.swiping) .swipe-strip {
+    display: flex;
+  }
+
+  /* The row slides off into the pill's round end, not past the sheet's edge */
+  li:global(.swiping) {
+    overflow: clip;
+  }
+
+  /* Far enough that letting go deletes it */
+  li:global(.armed) .swipe-strip {
+    opacity: 1;
+  }
+
+  /* Held: a tint over the row, the done green too, as it's about to lift (see app.css) */
+  li:global(.pressing) .row {
+    box-shadow: inset 0 0 0 999px var(--tint-focus);
+    transition: box-shadow 150ms ease 80ms;
+  }
+
+  /* The row covers the strip till it slides */
+  li:global(.swiping):not(.done) .row {
+    background: var(--surface);
   }
 
   .label {
@@ -380,7 +455,7 @@
       opacity: 0;
     }
 
-    li:hover .delete,
+    .row:hover .delete,
     .delete:focus-visible {
       opacity: 1;
     }

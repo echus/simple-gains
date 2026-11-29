@@ -32,6 +32,9 @@ function swallow(e: Event) {
 /** One drag at a time, until its row has settled into place. */
 let busy = false;
 
+/** A row is picked up or settling: a swipe on it stops (see swipe-delete.ts). */
+export const isDragging = () => busy;
+
 /**
  * A list whose rows can be dragged by their handle with a mouse, or held then dragged with a
  * finger. The rows part to show where it will land, and near the top or bottom of the screen

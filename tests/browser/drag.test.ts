@@ -95,3 +95,46 @@ test('a quick tap on a set label still makes it a warm-up', async ({ page }) => 
   await exercise(page, 'Squat').getByRole('button', { name: /^Set 1 of Squat/ }).click();
   await expect(exercise(page, 'Squat').getByRole('button', { name: /^Warm-up of Squat/ })).toBeVisible();
 });
+
+test.describe('swiping a set', () => {
+  test.skip(({ browserName, hasTouch }) => !(hasTouch && browserName === 'chromium'), 'Touch through Chromium only');
+
+  /** A finger from x0 to x1 across the middle of `row`, in a quick run of moves. */
+  async function swipe(page: Page, row: Locator, x0: number, x1: number) {
+    const y = (await center(row)).y;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = async (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number) => {
+      await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    };
+    await touch('touchStart', x0);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', x0 + ((x1 - x0) * i) / 8);
+    await page.waitForTimeout(50); // slow at the end, so it isn't a flick
+    await touch('touchEnd', x1);
+    await cdp.detach();
+  }
+
+  const setRows = (card: Locator) => card.getByRole('list', { name: /^Sets of/ }).locator(':scope > li');
+
+  test('deletes it once past 40% of the row, and undo brings it back', async ({ page }) => {
+    await startWorkout(page);
+    const card = await squatSets(page);
+    const row = setRows(card).nth(1);
+    const box = (await row.boundingBox())!;
+    await swipe(page, row, box.x + box.width - 30, box.x + box.width * 0.4);
+    await expect.poll(() => weights(card)).toEqual(['60', '80']);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => weights(card)).toEqual(['60', '70', '80']);
+  });
+
+  test('springs back from a short swipe, and ignores one from the screen edge', async ({ page }) => {
+    await startWorkout(page);
+    const card = await squatSets(page);
+    const row = setRows(card).nth(1);
+    const box = (await row.boundingBox())!;
+    await swipe(page, row, box.x + box.width - 30, box.x + box.width - 90);
+    const width = page.viewportSize()!.width;
+    await swipe(page, row, width - 5, 20);
+    await page.waitForTimeout(300);
+    await expect.poll(() => weights(card)).toEqual(['60', '70', '80']);
+  });
+});
