@@ -13,7 +13,8 @@
 
   // One exercise in a workout: its name, its note, its sets and a row to add a set. The ⋮ menu
   // beside the caret has delete; the caret folds it down to its name and a count of sets done
-  let { item, sets }: { item: WorkoutItem; sets: WorkoutSet[] } = $props();
+  // number: its place in the workout, from 1
+  let { item, sets, number }: { item: WorkoutItem; sets: WorkoutSet[]; number: number } = $props();
 
   // For the buttons' labels: one just added has no name yet
   const called = $derived(item.nameAsTyped || 'new exercise');
@@ -62,6 +63,8 @@
 <li class="card" aria-label={called} data-item={item.id} data-id={item.id}>
   <div class="head">
     <div class="title">
+      <!-- Its place in the workout: shown, not edited. A handle too, as the name -->
+      <span class="number" aria-hidden="true">{number}</span>
       <input
         class="name"
         aria-label="Exercise name"
@@ -216,6 +219,8 @@
   }
 
   .title {
+    display: flex;
+    align-items: baseline;
     flex: 1;
     min-width: 0;
     margin: 0;
@@ -223,8 +228,21 @@
     font-weight: 500;
   }
 
+  /* Grey, so the name still leads */
+  .number {
+    flex: none;
+    min-width: 1.1em;
+    margin-right: 6px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+    user-select: none;
+  }
+
   /* Reads as the card's title: a field only once tapped, with just the caret to show it */
   .name {
+    flex: 1;
+    min-width: 0;
     width: 100%;
     padding: 4px 0;
     border: none;

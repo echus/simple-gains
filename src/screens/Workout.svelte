@@ -92,7 +92,7 @@
         class="items"
         aria-label="Exercises"
         use:sortable={{
-          handle: '.head .name',
+          handle: '.head .name, .head .number',
           move: (moved, before) => edit(id, () => moveItem(moved, before)),
           lift: async () => {
             exerciseDrag.folding = true;
@@ -103,8 +103,8 @@
           drop: () => (exerciseDrag.folding = false),
         }}
       >
-        {#each items as { item, sets } (item.id)}
-          <ExerciseCard {item} {sets} />
+        {#each items as { item, sets }, i (item.id)}
+          <ExerciseCard {item} {sets} number={i + 1} />
         {/each}
       </ul>
 
