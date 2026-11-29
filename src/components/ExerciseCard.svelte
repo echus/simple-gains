@@ -235,7 +235,7 @@
 
   .sets {
     display: grid;
-    gap: 2px;
+    gap: 4px; /* room between the pills of done sets */
     margin: 0;
     padding: 0;
     list-style: none;

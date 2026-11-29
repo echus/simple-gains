@@ -184,11 +184,12 @@
     grid-template-columns: var(--cols);
     gap: var(--col-gap);
     align-items: center;
-    min-height: 44px;
-    border-radius: var(--radius);
+    min-height: 40px;
+    border-radius: 999px; /* a pill, so a done row's tick sits in its round end */
   }
 
   /* Done: a faint green row */
+  /* Done: a pill of the done green */
   li.done {
     background: var(--fill-done);
   }
