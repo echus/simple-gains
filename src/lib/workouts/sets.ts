@@ -1,7 +1,7 @@
 import { generateKeyBetween } from 'fractional-indexing';
 import { ulid } from 'ulid';
 import { db } from '../db';
-import { defaultUnit } from '../settings';
+import { defaultUnit } from '../settings.svelte';
 import type { Unit, WorkoutSet } from '../types';
 import { byPosition, positionAtEnd } from './order';
 
@@ -62,11 +62,6 @@ export async function updateSetAndBelow(id: string, changes: Partial<Pick<Workou
 
 export async function deleteSet(id: string): Promise<void> {
   await db.sets.delete(id);
-}
-
-/** Sets every set of an exercise to one unit. The numbers stay as typed. */
-export async function setItemUnit(itemId: string, unit: Unit): Promise<void> {
-  await db.sets.where('itemId').equals(itemId).modify({ unit });
 }
 
 /** What each set's number shows: W for a warm-up, and 1, 2, 3 for working sets without them. */

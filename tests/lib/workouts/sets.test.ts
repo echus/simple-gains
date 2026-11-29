@@ -8,7 +8,6 @@ import {
   formatNumber,
   parseReps,
   parseWeight,
-  setItemUnit,
   setLabels,
   updateSet,
   updateSetAndBelow,
@@ -91,21 +90,6 @@ describe('addSet', () => {
     await db.settings.put({ key: 'unit', value: 'lb' });
     await addSet(itemId);
     expect((await setsOf(itemId))[0]).toMatchObject({ weight: null, reps: null, unit: 'lb' });
-  });
-});
-
-describe('setItemUnit', () => {
-  it('switches every set of the exercise and keeps the numbers', async () => {
-    const itemId = await addItem(await newWorkout(), 'Leg press');
-    const [first] = await db.sets.where('itemId').equals(itemId).toArray();
-    await updateSet(first.id, { weight: 100 });
-    await addSet(itemId);
-    await setItemUnit(itemId, 'lb');
-    const sets = await db.sets.where('itemId').equals(itemId).toArray();
-    expect(sets.map((s) => [s.unit, s.weight])).toEqual([
-      ['lb', 100],
-      ['lb', 100],
-    ]);
   });
 });
 

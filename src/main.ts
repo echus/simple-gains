@@ -4,6 +4,7 @@ import '@fontsource/inter/latin-600.css';
 import './app.css';
 import App from './App.svelte';
 import { db, isDatabaseNewer } from '$lib/db';
+import { loadUnits } from '$lib/settings.svelte';
 import { requestPersistentStorage } from '$lib/startup';
 import { workoutToResume } from '$lib/workouts/workouts';
 import { go, router, workoutPath } from '$lib/ui/routes.svelte';
@@ -43,6 +44,7 @@ async function start() {
   });
 
   requestPersistentStorage();
+  await loadUnits().catch(() => {}); // kg until read
 
   // Opening the phone mid-session goes straight back to the workout. Only at startup on the
   // list: the list must stay reachable while a workout is going

@@ -1,11 +1,12 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { history, redo } from '$lib/workouts/undo.svelte';
+  import { setUnits, units } from '$lib/settings.svelte';
   import { effectiveTheme, setTheme } from '$lib/ui/theme.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // The rest of the app behind a button at the end of the header, as in Dumb Tasks - the theme
-  // and redo. The header keeps only what is needed often (undo).
+  // The rest of the app behind a button at the end of the header, as in Dumb Tasks - the theme,
+  // metric or imperial, and redo. The header keeps only what is needed often (undo).
 
   // stopped: the database can't be used, so there's nothing to redo
   let { stopped = false }: { stopped?: boolean } = $props();
@@ -17,6 +18,11 @@
   const THEMES = [
     { value: 'light', label: 'Light', icon: ui.sun },
     { value: 'dark', label: 'Dark', icon: ui.moon },
+  ] as const;
+
+  const UNIT_OPTIONS = [
+    { value: 'kg', label: 'Metric' },
+    { value: 'lb', label: 'Imperial' },
   ] as const;
 
   function onwindowclick(e: MouseEvent) {
@@ -48,6 +54,16 @@
         </div>
       </div>
       {#if !stopped}
+        <!-- New exercises use it, and so do sets with no weight yet (see settings) -->
+        <div class="theme-row">
+          <div class="switch" role="group" aria-label="Units">
+            {#each UNIT_OPTIONS as option (option.value)}
+              <button aria-pressed={units.value === option.value} onclick={() => setUnits(option.value)}
+                >{option.label}</button
+              >
+            {/each}
+          </div>
+        </div>
         <div class="rows">
           <button
             class="item"

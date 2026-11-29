@@ -39,13 +39,13 @@ src/
     SetRow.svelte           set number, weight, reps and done
     ExercisePicker.svelte   type-ahead to add or change an exercise
     UndoButton.svelte       undo in the header
-    AppMenu.svelte          the header's ⋮ menu - theme and redo
+    AppMenu.svelte          the header's ⋮ menu - theme, metric or imperial, and redo
     Chart.svelte            SVG line chart
     TextField.svelte        text field that writes on every key press
   lib/                      everything that is not a component, imported as $lib
     types.ts                data model
     db.ts                   IndexedDB tables
-    settings.ts             default unit
+    settings.svelte.ts      metric or imperial
     startup.ts              persistent storage request
     workouts/               workout, item and set operations, undo, order, dates, repeat, last time, history
     exercises/              built-in list, normalising, matching, aliases
@@ -142,7 +142,7 @@ Set          { id, itemId, position, weight, unit, reps, isWarmup, done }
 | `workouts` | `id, date` | |
 | `items` | `id, workoutId, exerciseId` | One exercise in one workout |
 | `sets` | `id, itemId` | |
-| `settings` | `key` | Default unit and later the AI toggle |
+| `settings` | `key` | Metric or imperial (`unit`), later the AI toggle |
 
 ### Fields
 
@@ -249,8 +249,9 @@ src/lib/workouts/order.ts            fractional index order
 - Set labels and numbers are in ink. Only the units ("kg", "reps") and a blank field's "–" are grey
 - The fields have no fill or border, even while typing - the caret shows which one it is. A blank
   one shows a faint "–". The numbers are not bold
-- The exercise's ⋮ menu has a Metric/Imperial switch. It changes every set of the exercise
-  between kg and lb - the numbers stay as typed. The unit after each weight is plain text
+- The app's ⋮ menu has a Metric/Imperial switch. New exercises use its unit, and so do sets
+  with no weight yet. A set with a weight keeps its unit - relabelling its number would make it
+  wrong. The unit after each weight is plain text
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number
   as negative - the iOS decimal keypad has no minus key
 - Every change writes on input - leaving the app mid-edit loses nothing
@@ -755,6 +756,8 @@ Optional sync with the same design as the [sync in Dumb Tasks](https://github.co
 
 ### Later
 
+- Sample workouts on a first visit, as the demo tasks in Dumb Tasks - a few months of them, so
+  the list and history show what the app does before any of the user's own
 - Merge one exercise into another, for a custom exercise made by mistake for a built-in lift
 - Rename a custom exercise
 - Import from screenshots of another tracker such as 1FIT - an AI model reads the image into

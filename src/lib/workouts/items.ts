@@ -1,7 +1,7 @@
 import { ulid } from 'ulid';
 import { db } from '../db';
 import { exerciseForName } from '../exercises/custom';
-import { defaultUnit } from '../settings';
+import { defaultUnit } from '../settings.svelte';
 import type { WorkoutItem, WorkoutSet } from '../types';
 import { positionAtEnd } from './order';
 import { firstPosition } from './sets';

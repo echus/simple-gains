@@ -164,18 +164,30 @@ test('adds a set as a copy of the last, and numbers warm-ups apart', async ({ pa
   await expect(page.getByLabel('Set 1 reps')).toHaveValue('5');
 });
 
-test('switches every set of an exercise to imperial from its menu', async ({ page }) => {
+test('switches to imperial from the app menu: new and blank sets, not ones with a weight', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Leg press');
   await page.getByLabel('Set 1 weight in kg').fill('100');
   await page.getByRole('button', { name: 'Add set to Leg press' }).click();
-  await page.getByRole('button', { name: 'More for Leg press' }).click();
-  const units = page.getByRole('group', { name: 'Units for Leg press' });
+  await addExercise(page, 'Leg curl');
+
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const units = page.getByRole('group', { name: 'Units' });
   await expect(units.getByRole('button', { name: 'Metric' })).toHaveAttribute('aria-pressed', 'true');
   await units.getByRole('button', { name: 'Imperial' }).click();
   await expect(units.getByRole('button', { name: 'Imperial' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByLabel('Set 1 weight in lb')).toHaveValue('100');
-  await expect(page.getByLabel('Set 2 weight in lb')).toHaveValue('100');
+
+  // Leg press keeps kg - its sets have a weight. Leg curl's blank set and a new exercise are lb
+  await expect(exercise(page, 'Leg press').getByLabel('Set 2 weight in kg')).toHaveValue('100');
+  await expect(exercise(page, 'Leg curl').getByLabel('Set 1 weight in lb')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await addExercise(page, 'Calf raise');
+  await expect(exercise(page, 'Calf raise').getByLabel('Set 1 weight in lb')).toBeVisible();
+
+  // And it stays
+  await page.reload();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Units' }).getByRole('button', { name: 'Imperial' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('shows a name from the day, the date and start time, and a running timer', async ({ page }) => {
