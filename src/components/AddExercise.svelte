@@ -38,36 +38,24 @@
 </script>
 
 <div class="row">
-  <button class="add" onclick={add}><Icon svg={ui.plus} size={14} />Add exercise</button>
+  <button class="action add" onclick={add}><Icon svg={ui.plus} size={12} />Add exercise</button>
   <input class="holder" bind:this={holder} tabindex="-1" aria-hidden="true" autocomplete="off" />
 </div>
 
 <style>
-  /* A row at the foot of the workout's sheet, like Add set under a card's sets */
+  /* A row at the foot of the workout's sheet, its pill at the left like Add set */
   .row {
     position: relative;
     display: flex;
-    justify-content: center;
-    padding: 6px 12px;
+    padding: 10px 12px;
     border-top: 1px solid var(--hairline);
   }
 
+  /* A pill (.action, app.css), as the buttons in Dumb Tasks' menus */
   .add {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    border: none;
-    border-radius: var(--radius);
-    background: none;
-    color: var(--muted);
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .add:hover {
-    background: var(--fill-quiet);
-    color: var(--text);
+    gap: 5px;
   }
 
   /* Out of sight, but focusable (not display: none) */

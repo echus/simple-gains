@@ -93,10 +93,10 @@
         {/each}
       </ul>
 
-      <!-- Add set in the middle: a copy of the last set. Delete at the right: undo brings it back -->
+      <!-- Add set at the left: a copy of the last set. Delete at the right: undo brings it back -->
       <div class="foot">
-        <button class="add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id))}
-          ><Icon svg={ui.plus} size={14} />Add set</button
+        <button class="action add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id))}
+          ><Icon svg={ui.plus} size={12} />Add set</button
         >
         <button class="delete" aria-label="Delete {called}" title="Delete exercise" onclick={() => change(() => deleteItem(item.id))}>
           <Icon svg={ui.trash} size={16} />
@@ -205,37 +205,23 @@
     list-style: none;
   }
 
-  /* Add set in the middle of the row, delete at its right */
+  /* Add set at the left, in line with the name, and delete at the right */
   .foot {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: center;
-    margin-top: 4px;
+    justify-content: space-between;
+    margin: 6px 0 2px 4px;
   }
 
+  /* A pill (.action, app.css), as the buttons in Dumb Tasks' menus */
   .add-set {
-    grid-column: 2;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    border: none;
-    border-radius: var(--radius);
-    background: none;
-    color: var(--muted);
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .add-set:hover {
-    background: var(--fill-quiet);
-    color: var(--text);
+    gap: 5px;
   }
 
   /* Small and grey, at the right under the ticks */
   .delete {
-    grid-column: 3;
-    justify-self: end;
     display: grid;
     place-items: center;
     width: 32px;

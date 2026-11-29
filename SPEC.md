@@ -189,7 +189,8 @@ Hash routes keep the system back button inside the installed app.
   redo, laid out as in the Dumb Tasks redesign
 - "Loading workouts..." shows only if the database takes over 300 ms - it is usually there at once
 - The look follows the Dumb Tasks redesign: a thin border round the sheet and hairlines between
-  its rows, medium (500) title weights, one light tint for keyboard focus and pill buttons
+  its rows, medium (500) title weights, one light tint for keyboard focus and raised pill buttons
+  (.action) for Add set and Add exercise, as for Connect Google Drive there
 
 ## Logging a workout
 
@@ -209,7 +210,7 @@ src/lib/workouts/order.ts            fractional index order
   "Thursday workout"
 - The whole workout is one white sheet - the exercises on it are split by faint lines, as the rows
   of a list in Dumb Tasks
-- The top of the sheet is a faint grey band with the workout's details in two rows. The name on
+- The top of the sheet has the workout's details in two rows. The name on
   the left, a field to change it, and on the right the date and start time, e.g.
   "Thu, Nov 26 · 6:05 PM" in the browser's own time format. Smaller than the "simple gains" text
   mark
@@ -259,9 +260,9 @@ src/lib/workouts/order.ts            fractional index order
 - Typing a working set's weight or reps fills the sets below it that are not done - each takes
   the new value while it is blank or still has the old one. A set given a value of its own keeps
   it. Warm-ups neither lead nor follow. One undo step takes it all back
-- "Add set" in the middle of a row under the sets adds a set. It copies the last set's weight,
+- "Add set", a pill at the left of a row under the sets, adds a set. It copies the last set's weight,
   unit, reps and warm-up and starts not done
-- "Add exercise" in a row at the foot of the sheet adds an empty exercise and puts the caret in
+- "Add exercise", a pill at the left of a row at the foot of the sheet, adds an empty exercise and puts the caret in
   its name. It has no exercise (`exerciseId` '') until it is named. Letters typed before the name
   field shows go into it - on iPhone the tap focuses a hidden field first, so the keyboard opens
 - A new exercise gets one set copied from the first working set of last time - a blank set

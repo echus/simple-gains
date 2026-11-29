@@ -48,7 +48,7 @@
     {@const state = workoutState(workout, now)}
     <!-- The whole workout on one white sheet, its exercises split by faint lines -->
     <div class="sheet">
-      <!-- The workout's own details, on a faint grey band at the top of the sheet. The name and
+      <!-- The workout's own details at the top of the sheet. The name and
            its note on the left; the date and start time and, level with the note, the timer on
            the right. The timer ticks while the workout is going, and stands on its length once
            it pauses or ends (see workouts.ts) -->
@@ -110,7 +110,6 @@
     align-items: baseline;
     gap: 6px 12px;
     padding: 12px 12px 10px;
-    background: var(--fill-head);
   }
 
   .head :global(.workout-name) {
