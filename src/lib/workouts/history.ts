@@ -1,5 +1,6 @@
 import { db } from '../db';
 import { builtInById } from '../exercises/built-in';
+import { guessRegion, regionOf, type Region } from '../exercises/region';
 import type { Exercise, Workout, WorkoutSet } from '../types';
 import { byStrength, estimatedMax } from './last-time';
 import { byPosition } from './order';
@@ -14,6 +15,7 @@ export interface Logged {
   sessions: number; // workouts it's in
   last: string; // the date of the latest
   best: WorkoutSet | null; // the best set of all (see byStrength)
+  region: Region | null; // null when it can't be told (see region.ts)
 }
 
 export interface Session {
@@ -57,13 +59,12 @@ export async function loggedExercises(): Promise<Logged[]> {
     }
     return [...out.entries()]
       .sort(([, a], [, b]) => byNewest(a.latest, b.latest))
-      .map(([exerciseId, e]) => ({
-        exerciseId,
-        name: (builtInById.get(exerciseId) ?? custom.get(exerciseId))?.displayName ?? e.typed,
-        sessions: e.in.size,
-        last: e.latest.date,
-        best: e.best,
-      }));
+      .map(([exerciseId, e]) => {
+        const exercise = builtInById.get(exerciseId) ?? custom.get(exerciseId);
+        const name = exercise?.displayName ?? e.typed;
+        const region = (exercise && regionOf(exercise)) ?? guessRegion(name);
+        return { exerciseId, name, sessions: e.in.size, last: e.latest.date, best: e.best, region };
+      });
   });
 }
 
