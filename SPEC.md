@@ -751,8 +751,9 @@ tests/browser/   Playwright on the production build
 
 - Browser tests run in Chromium, Firefox and WebKit - Chromium covers Chrome and Edge
 - Each engine runs at a phone size with touch and at a computer size with a mouse
-- Touch drag and swipe are also checked by hand on a real iPhone and Android phone - emulated
-  touch misses scrolling, the long press menus and the screen edge gestures
+- Touch drag and swipe are also checked by hand on a real Android phone - emulated touch misses
+  scrolling, the long press menus and the screen edge gestures. iPhone is covered by the WebKit
+  phone project only - there is no iPhone to test on
 
 | Test | Checks |
 | --- | --- |
@@ -776,6 +777,7 @@ tests/browser/   Playwright on the production build
 6. Workout list, exercise history and the chart
 7. PWA install and a couple of weeks of use in real sessions
 8. Planned workouts and blocks
+9. Sync with Google Drive and WebDAV, and backup export and import of the sync file
 
 ### Planned workouts and blocks
 

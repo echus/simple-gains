@@ -485,7 +485,8 @@ test('switches the theme from the app menu, and keeps it', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('leaves pinch zoom alone elsewhere', async ({ page }) => {
+test('leaves pinch zoom alone elsewhere', async ({ page, userAgent }) => {
+  test.skip(/iPhone|iPad/.test(userAgent ?? ''), 'An iPhone is where it applies');
   await page.goto('/');
   await expect(page.locator('meta[name=viewport]')).not.toHaveAttribute('content', /maximum-scale/);
 });
