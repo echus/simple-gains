@@ -132,6 +132,37 @@ export function byNewest(a: Workout, b: Workout): number {
   return ka < kb ? 1 : ka > kb ? -1 : 0;
 }
 
+/** Earliest first within a day: by start time, then when it was made. */
+function byStart(a: Workout, b: Workout): number {
+  return -byNewest(a, b);
+}
+
+/** Each workout's place in its day, from 1, earliest first. Its link is its date and this number. */
+export function dayNumbers(workouts: Workout[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const seen = new Map<string, number>();
+  for (const w of [...workouts].sort(byStart)) {
+    const n = (seen.get(w.date) ?? 0) + 1;
+    seen.set(w.date, n);
+    out.set(w.id, n);
+  }
+  return out;
+}
+
+/** A workout's date and its place in that day (see dayNumbers): what its link names. */
+export async function placeInDay(id: string): Promise<{ date: string; n: number } | undefined> {
+  const workout = await db.workouts.get(id);
+  if (!workout) return undefined;
+  const day = await db.workouts.where('date').equals(workout.date).toArray();
+  return { date: workout.date, n: dayNumbers(day).get(id)! };
+}
+
+/** The id of a day's nth workout, earliest first - what a link names. */
+export async function workoutOnDay(date: string, n: number): Promise<string | undefined> {
+  const day = (await db.workouts.where('date').equals(date).toArray()).sort(byStart);
+  return day[n - 1]?.id;
+}
+
 /** Every workout newest first, with the names of its exercises in order. */
 export async function listWorkouts(): Promise<WorkoutSummary[]> {
   return db.transaction('r', db.workouts, db.items, async () => {

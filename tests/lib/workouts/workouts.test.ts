@@ -9,7 +9,9 @@ import {
   listWorkouts,
   loadWorkout,
   newWorkout,
+  placeInDay,
   updateWorkout,
+  workoutOnDay,
   workoutLength,
   workoutState,
   workoutToResume,
@@ -186,6 +188,29 @@ describe('deleting', () => {
     expect(await loadWorkout(gone)).toBeUndefined();
     expect(await db.items.count()).toBe(1);
     expect(await db.sets.count()).toBe(1);
+  });
+});
+
+describe('links by day', () => {
+  it("numbers a day's workouts earliest first, and finds each by its number", async () => {
+    const late = await newWorkout(new Date(2026, 10, 26, 18, 0));
+    const early = await newWorkout(new Date(2026, 10, 26, 7, 30));
+    const other = await newWorkout(new Date(2026, 10, 27, 9, 0));
+    expect(await placeInDay(early)).toEqual({ date: '2026-11-26', n: 1 });
+    expect(await placeInDay(late)).toEqual({ date: '2026-11-26', n: 2 });
+    expect(await placeInDay(other)).toEqual({ date: '2026-11-27', n: 1 });
+    expect(await workoutOnDay('2026-11-26', 1)).toBe(early);
+    expect(await workoutOnDay('2026-11-26', 2)).toBe(late);
+    expect(await workoutOnDay('2026-11-26', 3)).toBeUndefined();
+    expect(await workoutOnDay('2026-11-28', 1)).toBeUndefined();
+  });
+
+  it('puts two started the same minute in the order they were made', async () => {
+    const at = new Date(2026, 10, 26, 7, 30);
+    const first = await newWorkout(at);
+    const second = await newWorkout(new Date(at.getTime() + 20_000));
+    expect(await workoutOnDay('2026-11-26', 1)).toBe(first);
+    expect(await workoutOnDay('2026-11-26', 2)).toBe(second);
   });
 });
 

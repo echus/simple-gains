@@ -179,10 +179,13 @@ Hash routes keep the system back button inside the installed app.
 | Address | Screen |
 | --- | --- |
 | `#/` | Workout list |
-| `#/w/<id>` | A workout |
+| `#/<date>` | A day's first workout, e.g. `#/2026-11-29` |
+| `#/<date>/<n>` | A day's second workout and on, by start time - `#/2026-11-29/2` |
 | `#/e/<exerciseId>` | History of one exercise |
 | `#/import` | Import review |
 
+- A link finds its workout once, as the screen opens. Deleting an earlier workout that day
+  shifts the numbers after it - an old link to the last one then shows nothing
 - The app opens into a workout that has not ended - opening the phone mid-session goes straight
   back to it
 - Otherwise it opens on the workout list

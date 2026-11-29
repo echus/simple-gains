@@ -3,7 +3,15 @@
   import MonthCalendar from '../components/MonthCalendar.svelte';
   import { monthLabel, monthOf } from '$lib/workouts/calendar';
   import { dayParts, formatDuration, localDate } from '$lib/workouts/dates';
-  import { listWorkouts, newWorkout, workoutLength, workoutState, type WorkoutSummary } from '$lib/workouts/workouts';
+  import {
+    dayNumbers,
+    listWorkouts,
+    newWorkout,
+    placeInDay,
+    workoutLength,
+    workoutState,
+    type WorkoutSummary,
+  } from '$lib/workouts/workouts';
   import { watch } from '$lib/ui/live';
   import { shown } from '$lib/ui/calendar.svelte';
   import { go, workoutPath } from '$lib/ui/routes.svelte';
@@ -37,6 +45,9 @@
     return out;
   });
 
+  // For each workout's link: its date, and its number in the day from the second one on
+  const numbers = $derived(dayNumbers((workouts ?? []).map((w) => w.workout)));
+
   // Back as far as the first workout (newest first, so the last one)
   const first = $derived(workouts?.length ? monthOf(workouts.at(-1)!.workout.date) : monthOf(today));
 
@@ -61,7 +72,8 @@
   });
 
   async function start() {
-    go(workoutPath(await newWorkout()));
+    const place = (await placeInDay(await newWorkout()))!;
+    go(workoutPath(place.date, place.n));
   }
 </script>
 
@@ -82,7 +94,7 @@
           {@const day = dayParts(workout.date)}
           {@const going = workoutState(workout, now) !== 'ended'}
           <li>
-            <a href={workoutPath(workout.id)}>
+            <a href={workoutPath(workout.date, numbers.get(workout.id) ?? 1)}>
               <span class="body">
                 <span class="line">
                   <span class="name">{workout.name || 'Workout'}</span>

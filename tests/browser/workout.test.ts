@@ -412,6 +412,30 @@ test('lists a day with two workouts on its own, and the same day again goes back
   await expect(page.getByRole('heading', { name: '2 workouts in November' })).toBeVisible();
 });
 
+test('links each workout by its day, and a second one that day by its number', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 26, 7, 30) });
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'New workout' }).click();
+  await expect(page).toHaveURL(/#\/2026-11-26$/);
+  await addExercise(page, 'Squat');
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'New workout' }).click();
+  await expect(page).toHaveURL(/#\/2026-11-26\/2$/);
+  await addExercise(page, 'Bench press');
+
+  await page.goto('/#/2026-11-26');
+  await expect(exercise(page, 'Squat')).toBeVisible();
+  await page.goto('/#/2026-11-26/2');
+  await expect(exercise(page, 'Bench press')).toBeVisible();
+  await page.goto('/#/2026-11-26/3');
+  await expect(page.getByText('This workout is not on this device.')).toBeVisible();
+
+  await page.goto('/#/');
+  const links = page.getByRole('list', { name: 'Workouts' }).getByRole('link');
+  await expect(links.nth(0)).toHaveAttribute('href', '#/2026-11-26/2');
+  await expect(links.nth(1)).toHaveAttribute('href', '#/2026-11-26');
+});
+
 test('opens back into a workout that is going', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');

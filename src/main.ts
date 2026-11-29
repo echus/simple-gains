@@ -6,7 +6,7 @@ import App from './App.svelte';
 import { db, isDatabaseNewer } from '$lib/db';
 import { loadUnits } from '$lib/settings.svelte';
 import { requestPersistentStorage } from '$lib/startup';
-import { workoutToResume } from '$lib/workouts/workouts';
+import { placeInDay, workoutToResume } from '$lib/workouts/workouts';
 import { go, router, workoutPath } from '$lib/ui/routes.svelte';
 import { showOutdated, showReady, showRetrying, showUnreadable } from '$lib/ui/status.svelte';
 
@@ -50,7 +50,8 @@ async function start() {
   // list: the list must stay reachable while a workout is going
   if (router.route.screen === 'list') {
     const resume = await workoutToResume().catch(() => undefined);
-    if (resume) go(workoutPath(resume.id));
+    const place = resume && (await placeInDay(resume.id));
+    if (place) go(workoutPath(place.date, place.n));
   }
   showReady();
 }

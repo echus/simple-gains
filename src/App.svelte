@@ -7,6 +7,7 @@
   import WorkoutList from './screens/WorkoutList.svelte';
   import { listPath, router } from '$lib/ui/routes.svelte';
   import { status } from '$lib/ui/status.svelte';
+  import { workoutOnDay } from '$lib/workouts/workouts';
 
   const stopped = $derived(Boolean(status.error) || status.outdated);
 
@@ -47,8 +48,12 @@
     </p>
   {/if}
 {:else if router.route.screen === 'workout'}
-  {#key router.route.id}
-    <Workout id={router.route.id} />
+  <!-- The link names a day and a number in it: found once as the screen opens, so the screen
+       stays on that workout even if the day's numbers change. No workout there: '' shows that -->
+  {#key `${router.route.date}/${router.route.n}`}
+    {#await workoutOnDay(router.route.date, router.route.n) then id}
+      <Workout id={id ?? ''} />
+    {/await}
   {/key}
 {:else}
   <WorkoutList />

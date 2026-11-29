@@ -1,14 +1,16 @@
 // Hash routes, so the system back button stays inside the installed app.
 
-export type Route = { screen: 'list' } | { screen: 'workout'; id: string };
+// A workout's link is its day, and its number in that day from the second one on, earliest
+// first: #/2026-11-29, #/2026-11-29/2 (see dayNumber)
+export type Route = { screen: 'list' } | { screen: 'workout'; date: string; n: number };
 
 export function parseRoute(hash: string): Route {
-  const workout = hash.match(/^#\/w\/([0-9A-Za-z]+)$/);
-  if (workout) return { screen: 'workout', id: workout[1] };
+  const workout = hash.match(/^#\/(\d{4}-\d{2}-\d{2})(?:\/(\d+))?$/);
+  if (workout) return { screen: 'workout', date: workout[1], n: Number(workout[2] ?? 1) };
   return { screen: 'list' };
 }
 
-export const workoutPath = (id: string) => `#/w/${id}`;
+export const workoutPath = (date: string, n: number) => (n > 1 ? `#/${date}/${n}` : `#/${date}`);
 export const listPath = '#/';
 
 const state = $state({ route: parseRoute(location.hash) });
