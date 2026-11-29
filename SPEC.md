@@ -317,20 +317,24 @@ undo, from a tick to a note.
 src/lib/workouts/last-time.ts   the lookup and the hint's wording
 ```
 
-Small text at the right of each card's foot, beside "Add set", shows the latest earlier
-workout where the exercise has a done working set. It is out of the way of the sets - they
-start from it, so it is for looking back once they have changed. It goes by `exerciseId` - the
-name typed there does not matter.
+At the right of each card's foot, beside "Add set", a small grey "Last time" switch and the best
+set on one line - "Last time   Best 6 × 70 kg". Last time is the latest earlier workout where
+the exercise has a done working set. It goes by `exerciseId` - the name typed there does not
+matter.
+
+- Last time's sets are shut to start - the sets start from them, so they are for looking back
+  once they have changed. A tap on "Last time" shows them under the foot, a row each. Another
+  tap hides them
+- One switch for every exercise, kept while the app is open (`ui/last-time.svelte.ts`)
 
 - Counts done working sets - warm-ups and sets never ticked are left out. A workout with none
   is passed over
 - An exercise in that workout twice gives the sets of both
 - In the unit set in the menu - sets done in the other are converted
-- "Last time" in grey, then a row for each set. Reps first, then the weight with its unit - the
-  first number is always reps. The rows line up on the ×
+- A row for each set. Reps first, then the weight with its unit - the first number is always
+  reps. The rows line up on the ×
 - A run of the same weight and reps is one row - "3 sets of 8". The day of that workout shows on
   hover
-- "Best" under them, a little apart - the best set in every workout before this one (see Best)
 
 | Sets last time (kg, reps) | Rows |
 | --- | --- |

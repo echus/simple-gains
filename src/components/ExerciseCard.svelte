@@ -10,6 +10,7 @@
   import { watch } from '$lib/ui/live';
   import { formatDate } from '$lib/workouts/dates';
   import { lastTime, lastTimeRows, setRow, type LastTime } from '$lib/workouts/last-time';
+  import { lastTimeShown } from '$lib/ui/last-time.svelte';
   import { units } from '$lib/settings.svelte';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
@@ -33,15 +34,10 @@
     return watch(() => lastTime(exerciseId, workoutId), (read) => (last = read));
   });
 
-  // At the foot: last time's sets, then the best set before this workout, a row each
-  const history = $derived.by(() => {
-    if (!last) return [];
-    const unit = units.value;
-    const on = (date: string) => `On ${formatDate(date)}`;
-    const rows = lastTimeRows(last.sets, unit).map((r, i) => ({ ...r, label: i ? '' : 'Last time', title: on(last!.date), apart: false }));
-    rows.push({ ...setRow(last.best.set, unit), label: 'Best', title: on(last.best.date), apart: true });
-    return rows;
-  });
+  // At the foot: the best set before this workout on one line, always. Last time's sets behind
+  // a tap, a row each - the sets start from them, so they're for looking back
+  const lastRows = $derived(last ? lastTimeRows(last.sets, units.value) : []);
+  const best = $derived(last ? setRow(last.best.set, units.value) : null);
 
   // The name saves when the field is left or on Enter, not on each key press: each name
   // points to an exercise, and the letters on the way would make exercises of their own
@@ -176,18 +172,31 @@
         <button class="action add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id))}
           ><Icon svg={ui.plus} size={12} />Add set</button
         >
-        {#if history.length}
-          <!-- A row for each set, reps first, the rows lined up on the × -->
-          <div class="last">
-            {#each history as row, i (i)}
-              <span class="label" class:apart={row.apart} style:grid-row={i + 1}>{row.label}</span>
-              <span class="reps" class:apart={row.apart} style:grid-row={i + 1} title={row.title}>{row.reps}</span>
-              <span class="times" class:apart={row.apart} style:grid-row={i + 1}>×</span>
-              <span class="weight" class:apart={row.apart} style:grid-row={i + 1} title={row.title}>{row.weight}</span>
-            {/each}
+        {#if last && best}
+          <div class="history">
+            <button
+              class="toggle"
+              aria-expanded={lastTimeShown.open}
+              aria-controls="last-{item.id}"
+              onclick={() => (lastTimeShown.open = !lastTimeShown.open)}>Last time</button
+            >
+            <span class="best" title="On {formatDate(last.best.date)}"
+              >Best <span class="num">{best.reps}</span> × <span class="num">{best.weight}</span></span
+            >
           </div>
         {/if}
       </div>
+
+      <!-- Last time's sets, a row each, reps first, lined up on the × -->
+      {#if last && lastTimeShown.open}
+        <div class="last" id="last-{item.id}" title="On {formatDate(last.date)}" transition:slide={{ duration: MOTION }}>
+          {#each lastRows as row, i (i)}
+            <span class="reps" style:grid-row={i + 1}>{row.reps}</span>
+            <span class="times" style:grid-row={i + 1}>×</span>
+            <span class="weight" style:grid-row={i + 1}>{row.weight}</span>
+          {/each}
+        </div>
+      {/if}
     </div>
   {/if}
 </li>
@@ -313,15 +322,49 @@
     color: var(--text);
   }
 
-  /* Small and grey at the foot's right: "Last time", then a row for each weight - reps right
-     aligned, the ×, then the weight - so the rows line up on the × */
-  .last {
-    display: grid;
-    grid-template-columns: auto auto auto auto;
+  /* At the foot's right, small and grey: the Last time switch, then the best set */
+  .history {
+    display: flex;
     align-items: baseline;
-    column-gap: 4px;
+    gap: 14px;
     margin: 0 4px 0 auto;
     padding-left: 12px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Quiet words, as "Whole month" over the workout list */
+  .toggle {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .toggle:hover,
+  .toggle[aria-expanded='true'] {
+    color: var(--text);
+  }
+
+  .num {
+    color: var(--text);
+  }
+
+  /* Last time's sets under the foot, at the right: reps right aligned, the ×, then the weight,
+     so the rows line up on the × */
+  .last {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: end;
+    align-items: baseline;
+    column-gap: 4px;
+    margin: 8px 4px 0 0;
     color: var(--muted);
     font-size: 0.8rem;
     line-height: 1.45;
@@ -329,29 +372,18 @@
     white-space: nowrap;
   }
 
-  .label {
-    grid-column: 1;
-    justify-self: end;
-    margin-right: 6px;
-  }
-
-  /* The best rows a little apart from last time's */
-  .apart {
-    margin-top: 6px;
-  }
-
   .reps {
-    grid-column: 2;
+    grid-column: 1;
     justify-self: end;
     color: var(--text);
   }
 
   .times {
-    grid-column: 3;
+    grid-column: 2;
   }
 
   .weight {
-    grid-column: 4;
+    grid-column: 3;
     color: var(--text);
   }
 
