@@ -1,8 +1,9 @@
 import { db } from '../db';
+import { isCardio } from '../exercises/region';
 import type { Unit, WorkoutSet } from '../types';
-import { toShown } from '../units';
+import { distanceShown, distanceUnit, toShown } from '../units';
 import { byPosition } from './order';
-import { formatNumber } from './sets';
+import { formatNumber, formatTime } from './sets';
 import { byNewest } from './workouts';
 
 /** A set and the day of its workout. */
@@ -14,10 +15,13 @@ export interface DatedSet {
 /** What an exercise was done with in earlier workouts. */
 export interface LastTime {
   date: string; // the latest one's
-  sets: WorkoutSet[]; // its done working sets, in order
+  sets: WorkoutSet[]; // its done working sets, in order. For cardio, the easy parts too
   withWarmups: WorkoutSet[]; // every done set there, warm-ups too: what a new exercise starts from
-  best: DatedSet; // the best set of all (see byStrength)
+  best: DatedSet | null; // the best set of all (see byStrength). None for cardio
 }
+
+/** A set with something in it: a weight and reps, or for cardio a time or a distance. */
+export const isFilled = (s: WorkoutSet, cardio: boolean) => (cardio ? s.seconds != null || s.distance != null : s.weight !== null && s.reps !== null);
 
 /**
  * Estimated one-rep max by Epley: weight × (1 + reps / 30). One rep is its weight. For no weight
@@ -43,6 +47,7 @@ export const byStrength = (a: WorkoutSet, b: WorkoutSet) =>
  */
 export async function lastTime(exerciseId: string, workoutId: string): Promise<LastTime | null> {
   if (!exerciseId) return null;
+  const cardio = isCardio(exerciseId);
   return db.transaction('r', db.workouts, db.items, db.sets, async () => {
     const current = await db.workouts.get(workoutId);
     const items = (await db.items.where('exerciseId').equals(exerciseId).toArray()).filter((i) => i.workoutId !== workoutId);
@@ -58,13 +63,14 @@ export async function lastTime(exerciseId: string, workoutId: string): Promise<L
       const done: WorkoutSet[] = [];
       for (const item of its) {
         const all = (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition);
-        done.push(...all.filter((s) => s.done && s.weight !== null && s.reps !== null));
+        done.push(...all.filter((s) => s.done && isFilled(s, cardio)));
       }
-      const sets = done.filter((s) => !s.isWarmup);
+      const sets = cardio ? done : done.filter((s) => !s.isWarmup);
       if (sets.length) latest = { date: workout.date, sets, withWarmups: done };
       working.push(...sets.map((set) => ({ set, date: workout.date })));
     }
     if (!latest) return null;
+    if (cardio) return { ...latest, best: null };
     // The first of equals: the earliest
     const best = working.reduce((b, s) => (byStrength(s.set, b.set) > 0 ? s : b));
     return { ...latest, best };
@@ -96,4 +102,10 @@ export function lastTimeRows(sets: WorkoutSet[], unit: Unit): LastTimeRow[] {
     else runs.push({ weight, reps: s.reps, count: 1 });
   }
   return runs.map(({ weight, reps, count }) => ({ reps: count > 1 ? `${count} sets of ${reps}` : String(reps), weight }));
+}
+
+/** A cardio part for reading: its time and distance, either left out when blank - "1:00 · 0.25 km". */
+export function cardioText(set: Pick<WorkoutSet, 'seconds' | 'distance'>, unit: Unit): string {
+  const distance = set.distance == null ? '' : `${formatNumber(distanceShown(set.distance, unit))} ${distanceUnit(unit)}`;
+  return [formatTime(set.seconds), distance].filter(Boolean).join(' · ');
 }

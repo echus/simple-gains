@@ -21,7 +21,7 @@
   let exercises = $state.raw<Logged[] | undefined>(undefined);
   $effect(() => watch(loggedExercises, (read) => (exercises = read)));
 
-  const TITLES: Record<Region | 'other', string> = { upper: 'Upper', lower: 'Lower', core: 'Core', other: 'Other' };
+  const TITLES: Record<Region | 'other', string> = { upper: 'Upper', lower: 'Lower', core: 'Core', cardio: 'Cardio', other: 'Other' };
   // Only the groups with something in them
   const groups = $derived(
     [...REGIONS, 'other' as const]

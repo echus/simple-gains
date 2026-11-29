@@ -12,10 +12,11 @@ export const MOVEMENTS = [
   'carry',
   'isolation',
   'core',
+  'cardio',
 ] as const;
 export type Movement = (typeof MOVEMENTS)[number];
 
-/** A lift. Built-in ones ship in the code; only custom ones are stored. */
+/** A lift, or cardio. Built-in ones ship in the code; only custom ones are stored. */
 export interface Exercise {
   id: string; // built-in: snake case such as barbell_bench_press. Custom: custom_<snake name>
   displayName: string;
@@ -77,7 +78,10 @@ export interface WorkoutSet {
   position: string; // fractional index within the item
   weight: number | null; // kg, whatever unit it's shown in. Per hand for dumbbells. Negative for assistance. Null until typed
   reps: number | null; // null until typed
-  isWarmup: boolean;
+  // Cardio has these in place of weight and reps. Absent on a lift's set, null until typed
+  seconds?: number | null; // how long
+  distance?: number | null; // metres, whatever unit it's shown in
+  isWarmup: boolean; // a warm-up - or for cardio, an easy part between harder ones
   done: boolean;
 }
 

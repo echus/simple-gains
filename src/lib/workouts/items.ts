@@ -6,7 +6,7 @@ import { exerciseForName } from '../exercises/custom';
 import type { WorkoutItem, WorkoutSet } from '../types';
 import { positionAtEnd, positionBefore } from './order';
 import { lastTime } from './last-time';
-import { firstPosition } from './sets';
+import { firstPosition, valuesOf } from './sets';
 
 /**
  * Adds an exercise at the end of the workout, with one blank set. Returns its id. With no name
@@ -91,17 +91,17 @@ export interface Pick {
 
 /**
  * An exercise still on its one blank set starts from last time: a set for each done set there,
- * warm-ups too, with its weight and reps. Not done.
+ * warm-ups too, with its weight and reps - or time and distance. Not done.
  */
 async function startFromLastTime(itemId: string, exerciseId: string, workoutId: string): Promise<void> {
   const sets = await db.sets.where('itemId').equals(itemId).toArray();
   const [blank] = sets;
-  if (sets.length !== 1 || blank.weight !== null || blank.reps !== null || blank.done) return;
+  if (sets.length !== 1 || blank.done || [blank.weight, blank.reps, blank.seconds, blank.distance].some((v) => v != null)) return;
   const last = await lastTime(exerciseId, workoutId);
   if (!last) return;
   let position = blank.position;
   for (const [i, from] of last.withWarmups.entries()) {
-    const values = { weight: from.weight, reps: from.reps, isWarmup: from.isWarmup };
+    const values = valuesOf(from);
     if (i === 0) await db.sets.update(blank.id, values);
     else {
       position = generateKeyBetween(position, null);

@@ -80,7 +80,7 @@ const ROW_CHECKS: Record<SyncedTable, (r: any) => boolean> = {
   aliases: (r) => isText(r.name) && isText(r.exerciseId),
   workouts: (r) => isText(r.id) && isDate(r.date) && isText(r.name) && isTime(r.createdAt),
   items: (r) => isText(r.id) && isText(r.workoutId) && isText(r.exerciseId) && isText(r.nameAsTyped) && isText(r.position),
-  sets: (r) => isText(r.id) && isText(r.itemId) && isText(r.position) && isNumberOrNull(r.weight) && isNumberOrNull(r.reps) && typeof r.done === 'boolean',
+  sets: (r) => isText(r.id) && isText(r.itemId) && isText(r.position) && isNumberOrNull(r.weight) && isNumberOrNull(r.reps) && isNumberOrNull(r.seconds ?? null) && isNumberOrNull(r.distance ?? null) && typeof r.done === 'boolean',
   blocks: (r) => isText(r.id) && isText(r.name) && isDate(r.start) && Number.isInteger(r.weeks) && Array.isArray(r.days),
 };
 

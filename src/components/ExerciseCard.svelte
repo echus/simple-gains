@@ -39,7 +39,7 @@
   // At the foot: the best set before this workout on one line, always. Last time's sets behind
   // a tap, a row each - the sets start from them, so they're for looking back
   const lastRows = $derived(last ? lastTimeRows(last.sets, units.value) : []);
-  const best = $derived(last ? setRow(last.best.set, units.value) : null);
+  const best = $derived(last?.best ? setRow(last.best.set, units.value) : null);
 
   // The name saves when the field is left or on Enter, not on each key press: each name
   // points to an exercise, and the letters on the way would make exercises of their own
@@ -233,7 +233,7 @@
           <!-- Two soft chips at the right: the best set, and the switch for last time's sets -->
           <div class="chips">
             <!-- Opens the exercise's history -->
-            <a class="chip best" href={exercisePath(item.exerciseId)} title="On {formatDate(last.best.date)} - see history"
+            <a class="chip best" href={exercisePath(item.exerciseId)} title="On {formatDate(last.best!.date)} - see history"
               ><span class="chip-label">Best</span>{best.reps} × {best.weight}</a
             >
             <button

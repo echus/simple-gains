@@ -22,6 +22,13 @@ describe('mergeEntry', () => {
     expect(mergeEntry(entry({ a: 1, b: 1 }, { a: T(1), b: T(5) }), entry({ a: 2, b: 2 }, { a: T(3), b: T(2) })).row).toEqual({ id: 'x', a: 2, b: 1 });
   });
 
+  it('takes a field only one copy has, as a set from before cardio meets one with a time', () => {
+    const old = entry({ weight: null }, { weight: T(1) });
+    const timed = entry({ weight: null, seconds: 60 }, { weight: T(1), seconds: T(2) });
+    expect(mergeEntry(old, timed).row).toEqual({ id: 'x', weight: null, seconds: 60 });
+    same(mergeEntry(old, timed), mergeEntry(timed, old));
+  });
+
   it('keeps a delete over edits made before or after it elsewhere, as Dumb Tasks', () => {
     const deleted = entry({ a: 1 }, { a: T(1) }, T(2));
     expect(mergeEntry(entry({ a: 5 }, { a: T(3) }), deleted).deleted).toBe(true);

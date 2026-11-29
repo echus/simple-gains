@@ -6,8 +6,11 @@ import { byPosition, positionBefore } from '$lib/workouts/order';
 import {
   addSet,
   formatNumber,
+  formatTime,
   moveSet,
+  parseDistance,
   parseReps,
+  parseTime,
   parseWeight,
   setLabels,
   updateSet,
@@ -63,6 +66,51 @@ describe('formatNumber', () => {
   });
 });
 
+describe('parseTime', () => {
+  it.each([
+    ['130', 90], // digits fill from the right, as on a timer
+    ['45', 45],
+    ['2000', 1200],
+    ['10000', 3600],
+    ['90', 90], // 0:90 is a minute and a half
+    ['1:30', 90],
+    [':45', 45],
+    ['1:05:00', 3900],
+    [' 20:00 ', 1200],
+  ])('%s is %i seconds', (text, seconds) => {
+    expect(parseTime(text)).toBe(seconds);
+  });
+
+  it('is null for a blank field and undefined for anything else', () => {
+    expect(parseTime('')).toBeNull();
+    for (const text of ['1:', '1.5', 'abc', '1:2:3:4']) expect(parseTime(text)).toBeUndefined();
+  });
+});
+
+describe('formatTime', () => {
+  it.each([
+    [90, '1:30'],
+    [5, '0:05'],
+    [1200, '20:00'],
+    [3900, '1:05:00'],
+  ])('%i seconds is %s', (seconds, text) => {
+    expect(formatTime(seconds)).toBe(text);
+  });
+
+  it('shows a blank for no time', () => {
+    expect(formatTime(null)).toBe('');
+    expect(formatTime(undefined)).toBe('');
+  });
+});
+
+describe('parseDistance', () => {
+  it('reads decimals, never below 0', () => {
+    expect(parseDistance('2,5')).toBe(2.5);
+    expect(parseDistance('')).toBeNull();
+    expect(parseDistance('-1')).toBeUndefined();
+  });
+});
+
 describe('addSet', () => {
   async function anItem() {
     return addItem(await newWorkout(), 'Bench press');
@@ -84,6 +132,34 @@ describe('addSet', () => {
     const ids = [await addSet(itemId), await addSet(itemId), await addSet(itemId)];
     const sets = await setsOf(itemId);
     expect(sets.slice(1).map((s) => s.id)).toEqual(ids);
+  });
+
+  it('copies time and distance, and a lift set gets neither', async () => {
+    const itemId = await anItem();
+    const [first] = await setsOf(itemId);
+    await addSet(itemId);
+    expect(Object.keys((await setsOf(itemId))[1])).not.toContain('seconds');
+    await updateSet(first.id, { seconds: 60, distance: 250 });
+    await db.sets.delete((await setsOf(itemId))[1].id);
+    await addSet(itemId);
+    expect((await setsOf(itemId))[1]).toMatchObject({ seconds: 60, distance: 250, weight: null });
+  });
+
+  it('for cardio ending on an easy part, adds the hard and easy parts again', async () => {
+    const itemId = await anItem();
+    const [first] = await setsOf(itemId);
+    await updateSet(first.id, { seconds: 60, done: true });
+    const easy = await addSet(itemId, true); // a hard part last: one copy
+    await updateSet(easy, { seconds: 90, isWarmup: true });
+    await addSet(itemId, true);
+    expect((await setsOf(itemId)).map((s) => [s.seconds, s.isWarmup, s.done])).toEqual([
+      [60, false, true],
+      [90, true, false],
+      [60, false, false],
+      [90, true, false],
+    ]);
+    await addSet(itemId); // a lift's add: the last one only
+    expect((await setsOf(itemId)).length).toBe(5);
   });
 
   it('is blank for an exercise with no sets', async () => {
@@ -132,6 +208,15 @@ describe('updateSetAndBelow', () => {
     // 100 rubbed out to 1 on the way through 10, then 120 typed
     for (const weight of [10, 1, 12, 120]) await updateSetAndBelow(sets[0].id, { weight });
     expect((await values(sets)).map(([w]) => w)).toEqual([120, 10, 120, 120]);
+  });
+
+  it('for cardio, a hard part leads the hard ones below and an easy part the easy ones', async () => {
+    const sets = await fourSets();
+    await updateSet(sets[1].id, { isWarmup: true });
+    await updateSet(sets[3].id, { isWarmup: true });
+    await updateSetAndBelow(sets[0].id, { seconds: 60 });
+    await updateSetAndBelow(sets[1].id, { seconds: 120 });
+    expect(await Promise.all(sets.map(async (s) => (await db.sets.get(s.id))!.seconds))).toEqual([60, 120, 60, 120]);
   });
 
   it('leaves sets above, done sets and warm-ups alone, and a warm-up leads nothing', async () => {

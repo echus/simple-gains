@@ -77,7 +77,7 @@ describe('best', () => {
     await workoutWith(23, 'Squat', [[60, 8, true]]);
     const { workout, item } = await workoutWith(26, 'Squat', [[200, 1, true]]); // this one: left out
     const last = await lastTime(await exerciseOf(item), workout);
-    expect([last?.best.set.weight, last?.best.set.reps, last?.best.date]).toEqual([80, 12, '2026-11-16']);
+    expect([last?.best?.set.weight, last?.best?.set.reps, last?.best?.date]).toEqual([80, 12, '2026-11-16']);
   });
 
   it('is the heaviest, then the most reps, with no weight or assistance', () => {
