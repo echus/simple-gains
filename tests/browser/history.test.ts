@@ -51,7 +51,7 @@ test('opens from the exercise menu', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Back squat' })).toBeVisible();
 });
 
-test('lists every exercise logged by part of the body, the latest first, each opening its history', async ({ page }) => {
+test('lists every exercise logged on a tab for its part of the body, each opening its history', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 20, 18, 0) });
   await page.goto('/');
   await importSessions(page);
@@ -61,16 +61,22 @@ test('lists every exercise logged by part of the body, the latest first, each op
   await page.getByRole('link', { name: 'Exercises' }).click();
 
   await expect(page).toHaveURL(/#\/e$/);
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Upper body', 'Lower body']);
-  const lower = page.getByRole('list', { name: 'Lower body' }).getByRole('link');
-  await expect(lower).toHaveCount(1);
-  await expect(lower).toContainText('Back squat');
-  await expect(lower).toContainText('1 session · last on Fri, Nov 20');
-  const upper = page.getByRole('list', { name: 'Upper body' }).getByRole('link');
+  await expect(page.getByRole('tab')).toHaveText(['Upper', 'Lower']);
+  const upper = page.getByRole('list', { name: 'Upper' }).getByRole('link');
   await expect(upper).toHaveCount(1);
   await expect(upper).toContainText('Bench press');
   await expect(upper).toContainText(/Best\s*8 × 62.5 kg/);
   await expect(upper).toContainText('3 sessions · last on Mon, Nov 16');
-  await upper.click();
-  await expect(page).toHaveURL(/#\/e\/barbell_bench_press$/);
+
+  await page.getByRole('tab', { name: 'Lower' }).click();
+  const lower = page.getByRole('list', { name: 'Lower' }).getByRole('link');
+  await expect(lower).toHaveCount(1);
+  await expect(lower).toContainText('Back squat');
+  await expect(lower).toContainText('1 session · last on Fri, Nov 20');
+
+  // Back from a history, the same tab
+  await lower.click();
+  await expect(page).toHaveURL(/#\/e\/barbell_back_squat$/);
+  await page.goBack();
+  await expect(page.getByRole('tab', { name: 'Lower' })).toHaveAttribute('aria-selected', 'true');
 });

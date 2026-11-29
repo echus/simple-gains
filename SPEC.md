@@ -731,9 +731,11 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
 - A workout that has not ended shows a green dot that breathes and "In progress" in place of its
   length
 - A past workout opens in the same screen as logging - editing it works the same
-- Exercises (`#/e`) lists every exercise in a workout done or under way. It groups them under
-  Upper body, Lower body, Core and Other, with a small grey heading each, as the line over the
-  workout list. A group with nothing in it does not show. The latest done is first in each
+- Exercises (`#/e`) lists every exercise in a workout done or under way. A switch under the
+  title has a tab for each group - Upper, Lower, Core and Other - and shows one group at a time.
+  A group with nothing in it has no tab, and with one group there is no switch. The latest done
+  is first in each
+- The tab picked is kept while the app is open, so back from a history comes back to it
 - Each card has the name as on its history page, its best set at the right, then how many
   sessions and the day of the last. A tap opens its history
 - Exercise history (`#/e/<exerciseId>`) opens from the Exercises list, the Best chip on an
@@ -749,12 +751,12 @@ Nothing is stored for the groups - they are worked out each time the list is rea
 
 | Exercise | Group |
 | --- | --- |
-| Built-in squat, lunge or hinge | Lower body |
-| Built-in push or pull | Upper body |
+| Built-in squat, lunge or hinge | Lower |
+| Built-in push or pull | Upper |
 | Built-in core | Core |
-| Built-in lift of one muscle, or a carry | By its main muscle: quads, hamstrings, glutes, calves, adductors and abductors are lower body, abs are core, the rest upper body |
-| Custom | As the built-in exercises with the best score for its name (see Matching), if they all agree - "shoulder press" is Overhead, Machine and Dumbbell shoulder press, all upper body |
-| Custom with no close name | Its words one by one, if they agree - "assisted pullups" is upper body from "pullups" |
+| Built-in lift of one muscle, or a carry | By its main muscle: quads, hamstrings, glutes, calves, adductors and abductors are lower, abs are core, the rest upper |
+| Custom | As the built-in exercises with the best score for its name (see Matching), if they all agree - "shoulder press" is Overhead, Machine and Dumbbell shoulder press, all upper |
+| Custom with no close name | Its words one by one, if they agree - "assisted pullups" is upper from "pullups" |
 | Anything else | Other - "press" could be Leg press or Bench press |
 
 - A best score under 0.6 is not close
