@@ -9,7 +9,7 @@
   import { sortable } from '$lib/ui/drag-and-drop';
   import { watch } from '$lib/ui/live';
   import { formatDate } from '$lib/workouts/dates';
-  import { lastTime, lastTimeParts, type LastTime } from '$lib/workouts/last-time';
+  import { lastTime, lastTimeRows, type LastTime } from '$lib/workouts/last-time';
   import { units } from '$lib/settings.svelte';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
@@ -167,13 +167,15 @@
           ><Icon svg={ui.plus} size={12} />Add set</button
         >
         {#if last}
-          <!-- Each part whole on its line: a long one wraps between parts, not inside one -->
-          <p class="last" title="On {formatDate(last.date)}">
-            Last time:
-            {#each lastTimeParts(last.sets, units.value) as part, i (i)}{#if i}<span class="dot">{' · '}</span>{/if}<span
-                class="part">{part}</span
-              >{/each}
-          </p>
+          <!-- A row for each weight, reps first, the rows lined up on the × -->
+          <div class="last" title="On {formatDate(last.date)}">
+            <span class="label">Last time</span>
+            {#each lastTimeRows(last.sets, units.value) as row, i (i)}
+              <span class="reps" style:grid-row={i + 1}>{row.reps}</span>
+              <span class="times" style:grid-row={i + 1}>×</span>
+              <span class="weight" style:grid-row={i + 1}>{row.weight}</span>
+            {/each}
+          </div>
         {/if}
       </div>
     </div>
@@ -301,20 +303,41 @@
     color: var(--text);
   }
 
-  /* Small and grey, at the foot's right. A long one wraps, kept to the right */
-  .last .part {
-    white-space: nowrap;
-  }
-
+  /* Small and grey at the foot's right: "Last time", then a row for each weight - reps right
+     aligned, the ×, then the weight - so the rows line up on the × */
   .last {
-    min-width: 0;
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    align-items: baseline;
+    column-gap: 4px;
     margin: 0 4px 0 auto;
     padding-left: 12px;
     color: var(--muted);
     font-size: 0.8rem;
+    line-height: 1.45;
     font-variant-numeric: tabular-nums;
-    text-align: right;
-    text-wrap: balance;
+    white-space: nowrap;
+  }
+
+  .label {
+    grid-row: 1;
+    grid-column: 1;
+    margin-right: 6px;
+  }
+
+  .reps {
+    grid-column: 2;
+    justify-self: end;
+    color: var(--text);
+  }
+
+  .times {
+    grid-column: 3;
+  }
+
+  .weight {
+    grid-column: 4;
+    color: var(--text);
   }
 
   .sets {

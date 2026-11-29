@@ -2,7 +2,7 @@ import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
 import { addItem, renameItem } from '$lib/workouts/items';
-import { formatLastTime, lastTime } from '$lib/workouts/last-time';
+import { formatLastTime, lastTime, lastTimeRows } from '$lib/workouts/last-time';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
 import { newWorkout } from '$lib/workouts/workouts';
@@ -19,21 +19,26 @@ const sets = (list: [number, number][]): WorkoutSet[] =>
     done: true,
   }));
 
-describe('formatLastTime', () => {
+describe('lastTimeRows', () => {
+  const rows = (list: [number, number][], unit: 'kg' | 'lb' = 'kg') => lastTimeRows(sets(list), unit).map((r) => `${r.reps} × ${r.weight}`);
+
   it.each([
-    [[[60, 8], [60, 8], [60, 8]], '3×8 @ 60 kg'],
-    [[[60, 8], [60, 8], [60, 6]], '60 kg × 8, 8, 6'],
-    [[[60, 8], [62.5, 6], [62.5, 5]], '60×8 · 62.5×6, 5 kg'],
-    [[[60, 8], [62.5, 6], [62.5, 5], [57.5, 10]], '60×8 · 62.5×6, 5 · 57.5×10 kg'],
-    [[[60, 8], [65, 5], [60, 8]], '60×8 · 65×5 · 60×8 kg'],
-    [[[-20, 8], [-20, 8]], '2×8 @ −20 kg'],
-    [[[60, 8]], '60 kg × 8'],
-  ] as [[number, number][], string][])('%j as "%s"', (list, hint) => {
-    expect(formatLastTime(sets(list), 'kg')).toBe(hint);
+    [[[60, 8], [60, 8], [60, 8]], ['3 sets of 8 × 60 kg']],
+    [[[60, 8], [60, 8], [60, 6]], ['8, 8, 6 × 60 kg']],
+    [[[60, 8], [62.5, 6], [62.5, 5], [57.5, 10]], ['8 × 60 kg', '6, 5 × 62.5 kg', '10 × 57.5 kg']],
+    [[[60, 8], [65, 5], [60, 8]], ['8 × 60 kg', '5 × 65 kg', '8 × 60 kg']],
+    [[[-20, 8], [-20, 8]], ['2 sets of 8 × −20 kg']],
+    [[[60, 8]], ['8 × 60 kg']],
+  ] as [[number, number][], string[]][])('%j as %j', (list, expected) => {
+    expect(rows(list)).toEqual(expected);
   });
 
   it('reads in lb when imperial is picked', () => {
-    expect(formatLastTime(sets([[61.235, 5], [61.235, 5]]), 'lb')).toBe('2×5 @ 135 lb');
+    expect(rows([[61.235, 5], [61.235, 5]], 'lb')).toEqual(['2 sets of 5 × 135 lb']);
+  });
+
+  it('reads out on one line', () => {
+    expect(formatLastTime(sets([[60, 8], [62.5, 6], [62.5, 5]]), 'kg')).toBe('8 × 60 kg, then 6, 5 × 62.5 kg');
   });
 });
 

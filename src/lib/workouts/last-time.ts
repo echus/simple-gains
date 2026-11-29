@@ -40,31 +40,34 @@ export async function lastTime(exerciseId: string, workoutId: string): Promise<L
   });
 }
 
-/**
- * The sets in short, after "Last time: ", in `unit`, as parts to show apart. The same weight
- * and reps throughout: "3×8 @ 60 kg". The same weight: "60 kg × 8, 8, 6". Weights that change:
- * each run of one weight is a part - "60×8", "62.5×6, 5", "57.5×10 kg".
- */
-export function lastTimeParts(sets: WorkoutSet[], unit: Unit): string[] {
-  // A true minus sign for assistance
-  const shown = sets.map((s) => ({ weight: formatNumber(toShown(s.weight, unit)).replace('-', '−'), reps: s.reps }));
-  const reps = shown.map((s) => s.reps);
-  if (new Set(shown.map((s) => s.weight)).size === 1) {
-    if (sets.length > 1 && new Set(reps).size === 1) return [`${sets.length}×${reps[0]} @ ${shown[0].weight} ${unit}`];
-    return [`${shown[0].weight} ${unit} × ${reps.join(', ')}`];
-  }
-  const runs: { weight: string; reps: (number | null)[] }[] = [];
-  for (const s of shown) {
-    const run = runs.at(-1);
-    if (run?.weight === s.weight) run.reps.push(s.reps);
-    else runs.push({ weight: s.weight, reps: [s.reps] });
-  }
-  const parts = runs.map((r) => `${r.weight}×${r.reps.join(', ')}`);
-  parts[parts.length - 1] += ` ${unit}`;
-  return parts;
+/** One row of last time: the reps of a run of sets at one weight, and that weight. */
+export interface LastTimeRow {
+  reps: string; // "8", "6, 5", "3 sets of 8"
+  weight: string; // "62.5 kg", "−20 kg" with its unit
 }
 
-/** The sets in short on one line, the parts apart with dots: "60×8 · 62.5×6, 5 kg". */
+/**
+ * Last time as rows, reps first, in `unit`. Each run of sets at one weight is a row:
+ * "8 × 60 kg", "6, 5 × 62.5 kg". A run with the same reps throughout is "3 sets of 8".
+ */
+export function lastTimeRows(sets: WorkoutSet[], unit: Unit): LastTimeRow[] {
+  const runs: { weight: string; reps: (number | null)[] }[] = [];
+  for (const s of sets) {
+    // A true minus sign for assistance
+    const weight = `${formatNumber(toShown(s.weight, unit)).replace('-', '−')} ${unit}`;
+    const run = runs.at(-1);
+    if (run?.weight === weight) run.reps.push(s.reps);
+    else runs.push({ weight, reps: [s.reps] });
+  }
+  return runs.map(({ weight, reps }) => ({
+    reps: reps.length > 1 && new Set(reps).size === 1 ? `${reps.length} sets of ${reps[0]}` : reps.join(', '),
+    weight,
+  }));
+}
+
+/** Last time on one line, for reading out: "8 × 60 kg, then 6, 5 × 62.5 kg". */
 export function formatLastTime(sets: WorkoutSet[], unit: Unit): string {
-  return lastTimeParts(sets, unit).join(' · ');
+  return lastTimeRows(sets, unit)
+    .map((r) => `${r.reps} × ${r.weight}`)
+    .join(', then ');
 }
