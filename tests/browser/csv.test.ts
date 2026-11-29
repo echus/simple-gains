@@ -28,8 +28,8 @@ test('exports every workout to a CSV file, as a download where files can\'t be s
   expect(download.suggestedFilename()).toBe('simple-gains-2026-11-20.csv');
   const text = await readFile((await download.path())!, 'utf8');
   expect(text.split('\n')).toEqual([
-    'date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,workout_notes',
-    '2026-11-20T18:05,Friday workout,Squat,barbell_back_squat,1,100,kg,5,false,,true,',
+    'date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,workout_notes,time,distance,distance_unit',
+    '2026-11-20T18:05,Friday workout,Squat,barbell_back_squat,1,100,kg,5,false,,true,,,,',
   ]);
 });
 
