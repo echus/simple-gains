@@ -73,7 +73,7 @@
 
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
-<li class="card" class:complete aria-label={called} data-item={item.id} data-id={item.id}>
+<li class="card" class:complete class:folded aria-label={called} data-item={item.id} data-id={item.id}>
   <div class="head">
     <div class="title">
       <!-- Its place in the workout: shown, not edited. A handle too, as the name -->
@@ -176,12 +176,13 @@
 </li>
 
 <style>
-  /* One exercise on the workout's sheet, under a hairline, as between the rows of a list in
-     Dumb Tasks */
+  /* A panel of its own, white with a thin border, as the workouts in the list */
   .card {
     position: relative;
-    padding: 4px 8px 16px; /* room at the foot, so one exercise stands apart from the next */
-    border-top: 1px solid var(--hairline);
+    padding: 4px 8px 12px;
+    border: 1px solid var(--glow-ring);
+    border-radius: var(--radius);
+    background: var(--surface);
 
     /* The set row's columns: handle (build step 2), set number, weight, reps, on a computer
        the delete ×, and done */
@@ -196,6 +197,11 @@
 
   .card.complete {
     background: var(--fill-complete);
+  }
+
+  /* Folded: just the name row */
+  .card.folded {
+    padding-bottom: 4px;
   }
 
   /* A mouse gets the × on each set, where there's room for it */

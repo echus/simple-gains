@@ -43,12 +43,11 @@
 </div>
 
 <style>
-  /* A row at the foot of the workout's sheet, its pill at the left like Add set */
+  /* Under the exercises on the page, its pill at the left like Add set */
   .row {
     position: relative;
     display: flex;
-    padding: 16px 12px;
-    border-top: 1px solid var(--hairline);
+    padding: 12px 0;
   }
 
   /* A pill (.action, app.css), as the buttons in Dumb Tasks' menus */

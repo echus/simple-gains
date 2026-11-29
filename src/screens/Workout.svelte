@@ -50,9 +50,10 @@
   {:else if loaded}
     {@const { workout, items } = loaded}
     {@const state = workoutState(workout, now)}
-    <!-- The whole workout on one white sheet, its exercises split by faint lines -->
-    <div class="sheet">
-      <!-- The workout's own details at the top of the sheet. The name and
+    <!-- The workout's details straight on the page, as the calendar, then each exercise on a
+         panel of its own, as the workouts in the list -->
+    <div class="workout">
+      <!-- The workout's own details at the top. The name and
            its note on the left; the date and start time and, level with the note, the timer on
            the right. The timer ticks while the workout is going, and stands on its length once
            it pauses or ends (see workouts.ts) -->
@@ -123,13 +124,14 @@
     color: var(--muted);
   }
 
-  /* Two rows: name and date, then note and timer. The name and note take the room left */
+  /* Two rows: name and date, then note and timer. The name and note take the room left. In
+     line with the panels' text below */
   .head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 6px 12px;
-    padding: 12px 12px 18px;
+    padding: 16px 12px 18px;
   }
 
   .head :global(.workout-name) {
@@ -172,18 +174,11 @@
     color: var(--icon-quiet);
   }
 
-  /* A white sheet on the page, as the lists in Dumb Tasks */
-  .sheet {
-    position: relative;
-    overflow: clip;
-    margin-top: 8px;
-    border-radius: var(--radius);
-    /* The thin edge is a border: outside the band and rows, so they can't cover it */
-    border: 1px solid var(--glow-ring);
-    background: var(--surface);
-  }
-
+  /* The panels with a little room between, so each exercise is easy to tell apart */
   .items {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;

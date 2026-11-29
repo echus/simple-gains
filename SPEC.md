@@ -196,8 +196,8 @@ Hash routes keep the system back button inside the installed app.
 - One green for everything done - a fresh, slightly teal mint (#4ade80). The tick is filled with
   it, done set rows and calendar days are washes of it, and "In progress" and the picked day's
   ring are written in it - a deeper shade of it on white, so it reads
-- The look follows the Dumb Tasks redesign: a thin border round the sheet and hairlines between
-  its rows, medium (500) title weights, one light tint for keyboard focus and raised pill buttons
+- The look follows the Dumb Tasks redesign: white panels with a thin border on a grey page,
+  medium (500) title weights, one light tint for keyboard focus and raised pill buttons
   (.action) for Add set and Add exercise, as for Connect Google Drive there
 
 ## Logging a workout
@@ -216,9 +216,10 @@ src/lib/workouts/order.ts            fractional index order
 
 - New - a blank workout with today's date, the current time and a name from its day, e.g.
   "Thursday workout"
-- The whole workout is one white sheet - the exercises on it are split by faint lines, as the rows
-  of a list in Dumb Tasks
-- The top of the sheet has the workout's details in two rows. The name on
+- The workout's details sit straight on the page, as the calendar. Each exercise is a white
+  panel of its own with a little room between, as the workouts in the list. A folded exercise
+  is just its name row
+- The details are in two rows. The name on
   the left, a field to change it, and on the right the date and start time, e.g.
   "Thu, Nov 26 · 6:05 PM" in the browser's own time format. Smaller than the "simple gains" text
   mark
@@ -275,7 +276,7 @@ src/lib/workouts/order.ts            fractional index order
   it. Warm-ups neither lead nor follow. One undo step takes it all back
 - "Add set", a pill at the left of a row under the sets, adds a set. It copies the last set's weight,
   unit, reps and warm-up and starts not done
-- "Add exercise", a pill at the left of a row at the foot of the sheet, adds an empty exercise and puts the caret in
+- "Add exercise", a pill at the left under the exercises, adds an empty exercise and puts the caret in
   its name. It has no exercise (`exerciseId` '') until it is named. Letters typed before the name
   field shows go into it - on iPhone the tap focuses a hidden field first, so the keyboard opens
 - A new exercise starts from last time - once named, its one blank set takes the weight, unit
