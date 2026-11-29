@@ -28,7 +28,7 @@ export async function exerciseHistory(exerciseId: string): Promise<History> {
     const exercise = builtInById.get(exerciseId) ?? (await db.exercises.get(exerciseId)) ?? null;
     const items = await db.items.where('exerciseId').equals(exerciseId).toArray();
     // Not planned ones: they're still to come
-    const workouts = (await db.workouts.bulkGet([...new Set(items.map((i) => i.workoutId))])).filter((w) => !!w && !w.planned).sort(byNewest);
+    const workouts = (await db.workouts.bulkGet([...new Set(items.map((i) => i.workoutId))])).filter((w): w is Workout => !!w && !w.planned).sort(byNewest);
     const sessions: Session[] = [];
     for (const workout of workouts) {
       const its = items.filter((i) => i.workoutId === workout.id).sort(byPosition);
