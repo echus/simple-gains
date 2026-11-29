@@ -2,6 +2,11 @@
   import Icon from './Icon.svelte';
   import { setUnits, units } from '$lib/settings.svelte';
   import { effectiveTheme, setTheme } from '$lib/ui/theme.svelte';
+  import { exportCsv } from '$lib/csv/export';
+  import { parseCsv } from '$lib/csv/parse';
+  import { planImport } from '$lib/csv/plan';
+  import { pending } from '$lib/csv/pending.svelte';
+  import { go, importPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
 
   // The app's options behind a button at the end of the header, as the menu in Dumb Tasks - the
@@ -23,6 +28,31 @@
     { value: 'kg', label: 'Metric' },
     { value: 'lb', label: 'Imperial' },
   ] as const;
+
+  // Every workout as a CSV file, and one read back in through the import screen (csv/)
+  let exporting = $state(false);
+  async function exportAll() {
+    exporting = true;
+    try {
+      await exportCsv(units.value);
+    } finally {
+      exporting = false;
+      open = false;
+    }
+  }
+
+  let fileInput = $state<HTMLInputElement>();
+  async function importFile(e: Event & { currentTarget: HTMLInputElement }) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = ''; // the same file can be picked again
+    if (!file) return;
+    const parsed = parseCsv(await file.text());
+    pending.value = parsed.ok
+      ? { fileName: file.name, plan: await planImport(parsed.workouts, parsed.errors), rows: parsed.rows }
+      : { fileName: file.name, parsed };
+    open = false;
+    go(importPath);
+  }
 
   function onwindowclick(e: MouseEvent) {
     if (open && menu && !e.composedPath().includes(menu)) open = false;
@@ -63,6 +93,16 @@
               >
             {/each}
           </div>
+        </div>
+        <!-- Every workout out to a CSV file, or a file's workouts in -->
+        <div class="data">
+          <button class="item" onclick={exportAll} disabled={exporting}
+            ><span class="icon"><Icon svg={ui.exportFile} size={14} /></span>Export CSV</button
+          >
+          <button class="item" onclick={() => fileInput?.click()}
+            ><span class="icon"><Icon svg={ui.importFile} size={14} /></span>Import CSV</button
+          >
+          <input bind:this={fileInput} class="file" type="file" accept=".csv,text/csv" aria-label="CSV file to import" onchange={importFile} />
         </div>
       {/if}
     </div>
@@ -119,5 +159,40 @@
 
   .theme-row {
     padding: 6px;
+  }
+
+  /* As the exercise menu's rows */
+  .data {
+    display: grid;
+    padding: 0 4px;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    border-radius: calc(var(--radius-float) - 4px);
+    background: none;
+    color: var(--text);
+    font-size: 0.9rem;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .item:hover {
+    background: var(--tint-focus);
+  }
+
+  .item .icon {
+    display: inline-grid;
+    color: var(--muted);
+  }
+
+  .file {
+    display: none;
   }
 </style>

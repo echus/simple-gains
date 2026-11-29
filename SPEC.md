@@ -631,7 +631,8 @@ src/lib/csv/export.ts    all workouts to one file
 src/lib/csv/parse.ts     Papa Parse and grouping into workouts
 src/lib/csv/plan.ts      matching and duplicates before anything is written
 src/lib/csv/commit.ts    writes the import in one transaction
-src/screens/Import.svelte   review and summary
+src/lib/csv/pending.svelte.ts   the file read and planned, for the import screen
+src/screens/Import.svelte   review and summary (#/import)
 ```
 
 ### Columns
@@ -676,7 +677,9 @@ loss in a round trip.
 
 ### Export
 
-- One tap in the list menu exports every workout - `simple-gains-<date>.csv`
+- "Export CSV" in the Options menu exports every workout - `simple-gains-<date>.csv`
+- Weights in the unit picked in the menu. Sets without a weight and reps, and exercises with no
+  name, are left out
 - UTF-8 with a header row and comma separators
 - Rows in order of date, item position and set position
 - `canonical_id` and `set` are always written. `notes` and `workout_notes` go on the first row
@@ -702,11 +705,15 @@ loss in a round trip.
 
 ### Review
 
-- Lists only the names that need a pick (see Matching) with the row count of each
-- One tap on a name lists the exercises it may be, best first, and "Its own exercise". Its best
-  candidate is picked already when there is one
-- Summary before the import - "42 sets across 6 workouts" and the counts of skipped duplicates
-  and rows with errors
+- "Import CSV" in the Options menu picks the file. The import screen shows the review, then the
+  summary - nothing is written before Import
+- Names are matched as when typed in a workout (see Matching) - silently. The review lists only
+  the names that may be a more exact exercise already logged, each with its set count, a pill
+  for each such exercise and "Its own exercise". Its own is picked to start
+- A picked name is saved as its alias, as an answer on a workout's card is
+- Summary before the import - "42 sets across 6 workouts", the workouts already here that the
+  sets join, the sets already here left out, and the rows with errors with their line numbers.
+  It is the import run and rolled back, so it says exactly what Import will do
 - Nothing is written before Import. A failure part way writes nothing
 
 ### Duplicates

@@ -3,6 +3,7 @@
   import Outdated from './components/Outdated.svelte';
   import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
+  import Import from './screens/Import.svelte';
   import Workout from './screens/Workout.svelte';
   import WorkoutList from './screens/WorkoutList.svelte';
   import { listPath, router } from '$lib/ui/routes.svelte';
@@ -47,6 +48,8 @@
       <span class="spinner" aria-hidden="true"></span>{status.retrying ? 'Trying again...' : 'Loading workouts...'}
     </p>
   {/if}
+{:else if router.route.screen === 'import'}
+  <Import />
 {:else if router.route.screen === 'workout'}
   <!-- The link names a day and a number in it: found once as the screen opens, so the screen
        stays on that workout even if the day's numbers change. No workout there: '' shows that -->
