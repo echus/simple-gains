@@ -9,7 +9,7 @@
   import { sortable } from '$lib/ui/drag-and-drop';
   import { watch } from '$lib/ui/live';
   import { formatDate } from '$lib/workouts/dates';
-  import { lastTime, lastTimeRows, type LastTime } from '$lib/workouts/last-time';
+  import { lastTime, lastTimeRows, setRow, type LastTime } from '$lib/workouts/last-time';
   import { units } from '$lib/settings.svelte';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
@@ -31,6 +31,16 @@
   $effect(() => {
     const { exerciseId, workoutId } = item;
     return watch(() => lastTime(exerciseId, workoutId), (read) => (last = read));
+  });
+
+  // At the foot: last time's sets, then the best set before this workout, a row each
+  const history = $derived.by(() => {
+    if (!last) return [];
+    const unit = units.value;
+    const on = (date: string) => `On ${formatDate(date)}`;
+    const rows = lastTimeRows(last.sets, unit).map((r, i) => ({ ...r, label: i ? '' : 'Last time', title: on(last!.date), apart: false }));
+    rows.push({ ...setRow(last.best.set, unit), label: 'Best', title: on(last.best.date), apart: true });
+    return rows;
   });
 
   // The name saves when the field is left or on Enter, not on each key press: each name
@@ -166,14 +176,14 @@
         <button class="action add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id))}
           ><Icon svg={ui.plus} size={12} />Add set</button
         >
-        {#if last}
-          <!-- A row for each weight, reps first, the rows lined up on the × -->
-          <div class="last" title="On {formatDate(last.date)}">
-            <span class="label">Last time</span>
-            {#each lastTimeRows(last.sets, units.value) as row, i (i)}
-              <span class="reps" style:grid-row={i + 1}>{row.reps}</span>
-              <span class="times" style:grid-row={i + 1}>×</span>
-              <span class="weight" style:grid-row={i + 1}>{row.weight}</span>
+        {#if history.length}
+          <!-- A row for each set, reps first, the rows lined up on the × -->
+          <div class="last">
+            {#each history as row, i (i)}
+              <span class="label" class:apart={row.apart} style:grid-row={i + 1}>{row.label}</span>
+              <span class="reps" class:apart={row.apart} style:grid-row={i + 1} title={row.title}>{row.reps}</span>
+              <span class="times" class:apart={row.apart} style:grid-row={i + 1}>×</span>
+              <span class="weight" class:apart={row.apart} style:grid-row={i + 1} title={row.title}>{row.weight}</span>
             {/each}
           </div>
         {/if}
@@ -320,9 +330,14 @@
   }
 
   .label {
-    grid-row: 1;
     grid-column: 1;
+    justify-self: end;
     margin-right: 6px;
+  }
+
+  /* The best rows a little apart from last time's */
+  .apart {
+    margin-top: 6px;
   }
 
   .reps {

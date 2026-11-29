@@ -2,7 +2,7 @@ import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
 import { addItem, renameItem } from '$lib/workouts/items';
-import { formatLastTime, lastTime, lastTimeRows } from '$lib/workouts/last-time';
+import { estimatedMax, formatLastTime, lastTime, lastTimeRows } from '$lib/workouts/last-time';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
 import { newWorkout } from '$lib/workouts/workouts';
@@ -24,8 +24,8 @@ describe('lastTimeRows', () => {
 
   it.each([
     [[[60, 8], [60, 8], [60, 8]], ['3 sets of 8 × 60 kg']],
-    [[[60, 8], [60, 8], [60, 6]], ['8, 8, 6 × 60 kg']],
-    [[[60, 8], [62.5, 6], [62.5, 5], [57.5, 10]], ['8 × 60 kg', '6, 5 × 62.5 kg', '10 × 57.5 kg']],
+    [[[60, 8], [60, 8], [60, 6]], ['2 sets of 8 × 60 kg', '6 × 60 kg']],
+    [[[60, 8], [62.5, 6], [62.5, 5], [57.5, 10]], ['8 × 60 kg', '6 × 62.5 kg', '5 × 62.5 kg', '10 × 57.5 kg']],
     [[[60, 8], [65, 5], [60, 8]], ['8 × 60 kg', '5 × 65 kg', '8 × 60 kg']],
     [[[-20, 8], [-20, 8]], ['2 sets of 8 × −20 kg']],
     [[[60, 8]], ['8 × 60 kg']],
@@ -38,7 +38,7 @@ describe('lastTimeRows', () => {
   });
 
   it('reads out on one line', () => {
-    expect(formatLastTime(sets([[60, 8], [62.5, 6], [62.5, 5]]), 'kg')).toBe('8 × 60 kg, then 6, 5 × 62.5 kg');
+    expect(formatLastTime(sets([[60, 8], [62.5, 6], [62.5, 6]]), 'kg')).toBe('8 × 60 kg, then 2 sets of 6 × 62.5 kg');
   });
 });
 
@@ -71,6 +71,25 @@ describe('lastTime', () => {
     const { workout, item } = await workoutWith(20, 'Squat', [[50, 5, true]]);
     await workoutWith(23, 'Squat', [[60, 8, true]]);
     expect(await lastTime(await exerciseOf(item), workout)).toBeNull();
+  });
+});
+
+describe('best', () => {
+  it('is the highest estimated one-rep max before this workout, any workout', async () => {
+    await workoutWith(16, 'Squat', [[100, 3, true], [80, 12, true]]); // 110 and 112
+    await workoutWith(20, 'Squat', [[105, 1, true], [90, 10, false]]); // 105; 120 never done
+    await workoutWith(23, 'Squat', [[60, 8, true]]);
+    const { workout, item } = await workoutWith(26, 'Squat', [[200, 1, true]]); // this one: left out
+    const last = await lastTime(await exerciseOf(item), workout);
+    expect([last?.best.set.weight, last?.best.set.reps, last?.best.date]).toEqual([80, 12, '2026-11-16']);
+  });
+
+  it('is the heaviest, then the most reps, with no weight or assistance', () => {
+    const [a, b, c] = sets([[0, 10], [0, 15], [-20, 20]]);
+    expect(estimatedMax(a)).toBe(0);
+    expect(estimatedMax(c)).toBe(-20);
+    expect(estimatedMax({ ...b, weight: 100, reps: 1 })).toBe(100);
+    expect(estimatedMax({ ...b, weight: 90, reps: 10 })).toBe(120);
   });
 });
 

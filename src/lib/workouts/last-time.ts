@@ -5,17 +5,41 @@ import { byPosition } from './order';
 import { formatNumber } from './sets';
 import { byNewest } from './workouts';
 
-/** What an exercise was done with in an earlier workout: its done working sets, in order. */
+/** A set and the day of its workout. */
+export interface DatedSet {
+  set: WorkoutSet;
+  date: string;
+}
+
+/** What an exercise was done with in earlier workouts. */
 export interface LastTime {
-  date: string; // the workout's
-  sets: WorkoutSet[];
-  withWarmups: WorkoutSet[]; // every done set, warm-ups too: what a new exercise starts from
+  date: string; // the latest one's
+  sets: WorkoutSet[]; // its done working sets, in order
+  withWarmups: WorkoutSet[]; // every done set there, warm-ups too: what a new exercise starts from
+  best: DatedSet; // the best set of all (see byStrength)
 }
 
 /**
+ * Estimated one-rep max by Epley: weight × (1 + reps / 30). One rep is its weight. For no weight
+ * or assistance (0 or below) it means nothing, so it's the weight.
+ */
+export function estimatedMax(set: WorkoutSet): number {
+  const weight = set.weight!;
+  return weight > 0 && set.reps! > 1 ? weight * (1 + set.reps! / 30) : weight;
+}
+
+/**
+ * Which set is stronger: the higher estimated one-rep max - it weighs the weight and the reps
+ * together. Then the heavier, then the most reps (for no weight or assistance, all one max).
+ */
+const byStrength = (a: WorkoutSet, b: WorkoutSet) =>
+  estimatedMax(a) - estimatedMax(b) || a.weight! - b.weight! || a.reps! - b.reps!;
+
+/**
  * The latest workout before `workoutId` where the exercise has a done working set, by its
- * `exerciseId` whatever the name typed there. Warm-ups and sets never ticked are left out. An
- * exercise in it twice gives the sets of both, in order.
+ * `exerciseId` whatever the name typed there, and its best sets in every workout before this
+ * one. Warm-ups and sets never ticked are left out. An exercise in a workout twice gives the
+ * sets of both, in order.
  */
 export async function lastTime(exerciseId: string, workoutId: string): Promise<LastTime | null> {
   if (!exerciseId) return null;
@@ -26,7 +50,10 @@ export async function lastTime(exerciseId: string, workoutId: string): Promise<L
       .filter((w) => w !== undefined)
       .filter((w) => !current || byNewest(w, current) > 0) // earlier than this one
       .sort(byNewest);
-    for (const workout of workouts) {
+    let latest: Omit<LastTime, 'best'> | null = null;
+    const working: DatedSet[] = [];
+    // Oldest first, so the first of equal bests is the earliest
+    for (const workout of [...workouts].reverse()) {
       const its = items.filter((i) => i.workoutId === workout.id).sort(byPosition);
       const done: WorkoutSet[] = [];
       for (const item of its) {
@@ -34,35 +61,41 @@ export async function lastTime(exerciseId: string, workoutId: string): Promise<L
         done.push(...all.filter((s) => s.done && s.weight !== null && s.reps !== null));
       }
       const sets = done.filter((s) => !s.isWarmup);
-      if (sets.length) return { date: workout.date, sets, withWarmups: done };
+      if (sets.length) latest = { date: workout.date, sets, withWarmups: done };
+      working.push(...sets.map((set) => ({ set, date: workout.date })));
     }
-    return null;
+    if (!latest) return null;
+    // The first of equals: the earliest
+    const best = working.reduce((b, s) => (byStrength(s.set, b.set) > 0 ? s : b));
+    return { ...latest, best };
   });
 }
 
-/** One row of last time: the reps of a run of sets at one weight, and that weight. */
+/** One row of last time: a set, or a run of the same set. */
 export interface LastTimeRow {
-  reps: string; // "8", "6, 5", "3 sets of 8"
+  reps: string; // "8", or "3 sets of 8" for a run
   weight: string; // "62.5 kg", "−20 kg" with its unit
 }
 
+/** A weight for reading, with its unit: a true minus sign for assistance. */
+const weightIn = (set: WorkoutSet, unit: Unit) => `${formatNumber(toShown(set.weight, unit)).replace('-', '−')} ${unit}`;
+
+/** One set as a row, reps first: "8 × 60 kg". */
+export const setRow = (set: WorkoutSet, unit: Unit): LastTimeRow => ({ reps: String(set.reps), weight: weightIn(set, unit) });
+
 /**
- * Last time as rows, reps first, in `unit`. Each run of sets at one weight is a row:
- * "8 × 60 kg", "6, 5 × 62.5 kg". A run with the same reps throughout is "3 sets of 8".
+ * Last time as rows, reps first, in `unit`: a row for each set, "6 × 62.5 kg". A run of the
+ * same weight and reps is one row: "3 sets of 8 × 60 kg".
  */
 export function lastTimeRows(sets: WorkoutSet[], unit: Unit): LastTimeRow[] {
-  const runs: { weight: string; reps: (number | null)[] }[] = [];
+  const runs: { weight: string; reps: number | null; count: number }[] = [];
   for (const s of sets) {
-    // A true minus sign for assistance
-    const weight = `${formatNumber(toShown(s.weight, unit)).replace('-', '−')} ${unit}`;
+    const weight = weightIn(s, unit);
     const run = runs.at(-1);
-    if (run?.weight === weight) run.reps.push(s.reps);
-    else runs.push({ weight, reps: [s.reps] });
+    if (run?.weight === weight && run.reps === s.reps) run.count++;
+    else runs.push({ weight, reps: s.reps, count: 1 });
   }
-  return runs.map(({ weight, reps }) => ({
-    reps: reps.length > 1 && new Set(reps).size === 1 ? `${reps.length} sets of ${reps[0]}` : reps.join(', '),
-    weight,
-  }));
+  return runs.map(({ weight, reps, count }) => ({ reps: count > 1 ? `${count} sets of ${reps}` : String(reps), weight }));
 }
 
 /** Last time on one line, for reading out: "8 × 60 kg, then 6, 5 × 62.5 kg". */

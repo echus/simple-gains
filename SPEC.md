@@ -326,19 +326,32 @@ name typed there does not matter.
   is passed over
 - An exercise in that workout twice gives the sets of both
 - In the unit set in the menu - sets done in the other are converted
-- "Last time" in grey, then a row for each run of sets at one weight. Reps first, then the
-  weight with its unit - the first number is always reps. The rows line up on the ×
-- A run with the same reps throughout is "3 sets of 8". The day of that workout shows on hover
+- "Last time" in grey, then a row for each set. Reps first, then the weight with its unit - the
+  first number is always reps. The rows line up on the ×
+- A run of the same weight and reps is one row - "3 sets of 8". The day of that workout shows on
+  hover
+- "Best" under them, a little apart - the best set in every workout before this one (see Best)
 
 | Sets last time (kg, reps) | Rows |
 | --- | --- |
 | 60 8, 60 8, 60 8 | 3 sets of 8 × 60 kg |
-| 60 8, 60 8, 60 6 | 8, 8, 6 × 60 kg |
-| 60 8, 62.5 6, 62.5 5, 57.5 10 | 8 × 60 kg / 6, 5 × 62.5 kg / 10 × 57.5 kg |
-| 60 8, 65 5, 60 8 | 8 × 60 kg / 5 × 65 kg / 8 × 60 kg |
+| 60 8, 60 8, 60 6 | 2 sets of 8 × 60 kg / 6 × 60 kg |
+| 60 8, 62.5 6, 62.5 5, 57.5 10 | 8 × 60 kg / 6 × 62.5 kg / 5 × 62.5 kg / 10 × 57.5 kg |
 | 60 8 | 8 × 60 kg |
 | −20 8, −20 8 | 2 sets of 8 × −20 kg |
 | None | No hint |
+
+#### Best
+
+The set with the highest estimated one-rep max - it weighs weight and reps together. The
+heaviest weight alone would rank 1 × 100 kg over 8 × 97.5 kg, and volume (weight × reps) would
+rank 20 × 40 kg over 5 × 100 kg.
+
+- Estimated one-rep max by Epley - weight × (1 + reps / 30). One rep is its weight
+- No weight or assistance (0 or below) - the heaviest, then the most reps
+- Equal sets - the earliest
+- Shows the set itself, e.g. "6 × 70 kg", not the estimate. Its day shows on hover
+- Done working sets only, in workouts before this one - it is a mark to beat
 
 ### Gestures
 
