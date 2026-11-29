@@ -54,12 +54,13 @@ async function dropPlanned(blockId: string, from: string): Promise<void> {
 /**
  * Plans a copy of an earlier workout on a day, for a block: its name, its exercises with their
  * notes, and its sets with their weight, reps and warm-ups, none done. Not its own note - that
- * was about its day.
+ * was about its day. Its ids come from the block and the day, so two devices that save the
+ * same block plan the same rows, which sync makes one
  */
 async function planCopy(from: Workout, date: string, blockId: string, now: Date): Promise<void> {
   const at = now.toISOString();
   const workout: Workout = {
-    id: ulid(),
+    id: `${blockId}-${date}`,
     date,
     time: null,
     name: from.name,
@@ -71,14 +72,16 @@ async function planCopy(from: Workout, date: string, blockId: string, now: Date)
     blockId,
   };
   await db.workouts.add(workout);
+  let n = 0;
   for (const item of (await db.items.where('workoutId').equals(from.id).toArray()).sort(byPosition)) {
     if (!item.nameAsTyped) continue;
-    const id = ulid();
+    const id = `${workout.id}-${++n}`;
     await db.items.add({ ...item, id, workoutId: workout.id });
     let position: string | null = null;
+    let m = 0;
     for (const set of (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition)) {
       position = generateKeyBetween(position, null);
-      await db.sets.add({ ...set, id: ulid(), itemId: id, position, done: false });
+      await db.sets.add({ ...set, id: `${id}-${++m}`, itemId: id, position, done: false });
     }
   }
 }

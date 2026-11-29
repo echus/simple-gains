@@ -2,10 +2,12 @@
   import { onDestroy } from 'svelte';
   import AddExercise from '../components/AddExercise.svelte';
   import ExerciseCard from '../components/ExerciseCard.svelte';
+  import Icon from '../components/Icon.svelte';
   import TextField from '../components/TextField.svelte';
   import { formatDate, formatElapsed, formatTime } from '$lib/workouts/dates';
   import { clearHistory, edit } from '$lib/workouts/undo.svelte';
   import {
+    deleteWorkout,
     dropIfEmpty,
     loadWorkout,
     updateWorkout,
@@ -18,6 +20,8 @@
   import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import { moveItem } from '$lib/workouts/items';
   import { tick } from 'svelte';
+  import { go, listPath } from '$lib/ui/routes.svelte';
+  import * as ui from '$lib/ui/icons';
 
   // One workout: logging it and editing it later are the same screen
   let { id }: { id: string } = $props();
@@ -42,7 +46,34 @@
     dropIfEmpty(id);
   });
 
+  // The ⋮ menu: Delete workout. Undo can't bring a whole workout back, as the screen goes with
+  // it, so the first press asks
+  let menuOpen = $state(false);
+  let confirming = $state(false);
+  let menu = $state<HTMLElement>();
+
+  function onwindowclick(e: MouseEvent) {
+    if (menuOpen && menu && !e.composedPath().includes(menu)) closeMenu();
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (menuOpen && e.key === 'Escape') closeMenu();
+  }
+
+  function closeMenu() {
+    menuOpen = false;
+    confirming = false;
+  }
+
+  async function remove() {
+    if (!confirming) return void (confirming = true);
+    closeMenu();
+    await deleteWorkout(id);
+    go(listPath);
+  }
 </script>
+
+<svelte:window onclick={onwindowclick} {onkeydown} />
 
 <main>
   {#if loaded === null}
@@ -69,6 +100,19 @@
         <p class="started">
           {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}
         </p>
+        <div class="more" bind:this={menu}>
+          <button class="icon-button" aria-label="More for workout" title="More" aria-expanded={menuOpen} onclick={() => (menuOpen ? closeMenu() : (menuOpen = true))}
+            ><Icon svg={ui.more} size={16} /></button
+          >
+          {#if menuOpen}
+            <!-- As the exercise's ⋮ menu -->
+            <div class="menu-panel panel" role="menu" aria-label="More for workout">
+              <button class="item" class:danger={confirming} role="menuitem" onclick={remove}
+                ><span class="icon"><Icon svg={ui.trash} size={14} /></span>{confirming ? 'Delete this workout?' : 'Delete workout'}</button
+              >
+            </div>
+          {/if}
+        </div>
         <div class="notes">
           <TextField
             multiline
@@ -134,7 +178,7 @@
      line with the panels' text below */
   .head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: baseline;
     gap: 6px 12px;
     padding: 16px 12px 18px;
@@ -171,13 +215,73 @@
 
   .timer {
     grid-row: 2;
-    grid-column: 2;
+    grid-column: 2 / -1;
     color: var(--muted);
   }
 
   /* Standing still: fainter, so it doesn't look stuck while ticking */
   .timer.paused {
     color: var(--icon-quiet);
+  }
+
+  /* The ⋮ after the date, as on each exercise. Pulled in, so the date keeps its place */
+  .more {
+    position: relative;
+    align-self: center;
+    margin: -10px -10px -10px -6px;
+  }
+
+  .icon-button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .icon-button:hover,
+  .icon-button[aria-expanded='true'] {
+    color: var(--text);
+  }
+
+  .panel {
+    padding: 4px;
+    width: max-content;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    border-radius: calc(var(--radius-float) - 4px);
+    background: none;
+    color: var(--text);
+    font-size: 0.9rem;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .item:hover {
+    background: var(--tint-focus);
+  }
+
+  .item .icon {
+    display: inline-grid;
+    color: var(--muted);
+  }
+
+  .item.danger,
+  .item.danger .icon {
+    color: var(--danger);
   }
 
   /* The panels with a little room between, so each exercise is easy to tell apart */

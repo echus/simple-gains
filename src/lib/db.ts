@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { BUILT_IN } from './exercises/built-in';
 import { normalise, squashed } from './exercises/normalise';
+import { changeTracking, type Change } from './sync/changes';
 import type { Alias, Block, Exercise, Setting, Workout, WorkoutItem, WorkoutSet } from './types';
 import { KG_PER_LB } from './units';
 
@@ -14,6 +15,7 @@ export const db = new Dexie('simple-gains') as Dexie & {
   sets: EntityTable<WorkoutSet, 'id'>;
   settings: EntityTable<Setting, 'key'>;
   blocks: EntityTable<Block, 'id'>;
+  changes: EntityTable<Change, 'key'>;
 };
 
 // Installed apps have this data, so never edit a version once it's released. To change the
@@ -62,6 +64,11 @@ db.version(3)
 
 // Version 4: training blocks (workouts/blocks.ts)
 db.version(4).stores({ blocks: 'id' });
+
+// Version 5: when each synced row last changed, for sync (sync/changes.ts). Rows from before
+// have no record until they change: their fields count as oldest
+db.version(5).stores({ changes: 'key' });
+db.use(changeTracking);
 
 /** How long the database gets to answer before the app says it can't read the workouts. */
 export const ANSWER_TIME = 10_000;

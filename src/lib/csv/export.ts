@@ -57,9 +57,7 @@ export async function buildCsv(unit: Unit): Promise<string> {
  * Hands the file over: the share sheet where the browser can share a file - a download in an
  * installed iOS app is unreliable - and a plain download elsewhere.
  */
-export async function exportCsv(unit: Unit): Promise<void> {
-  const name = `simple-gains-${localDate(new Date())}.csv`;
-  const file = new File([await buildCsv(unit)], name, { type: 'text/csv' });
+export async function handOver(file: File): Promise<void> {
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
@@ -69,9 +67,15 @@ export async function exportCsv(unit: Unit): Promise<void> {
     }
   }
   const url = URL.createObjectURL(file);
-  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  const a = Object.assign(document.createElement('a'), { href: url, download: file.name });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Every workout as a CSV file. */
+export async function exportCsv(unit: Unit): Promise<void> {
+  const name = `simple-gains-${localDate(new Date())}.csv`;
+  await handOver(new File([await buildCsv(unit)], name, { type: 'text/csv' }));
 }

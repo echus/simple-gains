@@ -19,7 +19,7 @@ A simple local-first log for weight training.
 - Order is a fractional index string on each row - a move writes one row
 - Drag and drop is custom code adapted from the task list app [Dumb Tasks](https://github.com/echus/dumb-tasks)
 - Runs in the latest Chrome, Edge, Firefox and Safari on phones and computers
-- Sync is optional - JSON files in the user's Google Drive or WebDAV server (see Plans)
+- Sync is optional - JSON files in the user's Google Drive or WebDAV server (see Sync)
 
 ### File structure
 
@@ -39,6 +39,7 @@ src/
     ExerciseCard.svelte     one exercise in a workout with its set rows and last time
     SetRow.svelte           set number, weight, reps and done
     UndoButton.svelte       undo in the header
+    SyncMenu.svelte         the header's sync and backup menu, its tabs in sync-menu/
     AppMenu.svelte          the header's Options menu (gear) - theme, metric or imperial
     Chart.svelte            SVG line chart
     MonthCalendar.svelte    the home screen's month of days
@@ -52,6 +53,8 @@ src/
     workouts/               workout, item and set operations, undo, order, dates, repeat, last time, history, blocks
     exercises/              built-in list, normalising, matching, aliases
     csv/                    columns, export, parse, import plan, commit
+    sync/                   change records, merge, sync file, engine, backends
+    config.ts               what a build comes with - the Google client id
     ui/                     drag and drop, swipe, routes, live queries, database status
 public/                     icons
 tests/                      same layout as src/
@@ -141,6 +144,7 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt }
 | `items` | `id, workoutId, exerciseId` | One exercise in one workout |
 | `sets` | `id, itemId` | |
 | `blocks` | `id` | Training blocks |
+| `changes` | `key` | When each synced row last changed (see Sync) |
 | `settings` | `key` | Metric or imperial (`unit`) for showing weights, later the AI toggle |
 
 ### Fields
@@ -322,6 +326,13 @@ undo, from a tick to a note.
 - A change while paused counts the break as part of the workout, and the timer jumps on to now
 - Once ended, changes no longer move the last change - fixing a typo the next day leaves the
   length alone. The app no longer opens into it and the list drops "in progress"
+
+### Deleting a workout
+
+- The ⋮ after the workout's date opens its menu with Delete workout
+- The first press asks "Delete this workout?" on the same row - undo can't bring a whole workout
+  back, as the screen goes with it
+- The workout goes with its exercises and sets, and the app goes back to the list
 
 ### Planned workouts
 
@@ -797,6 +808,93 @@ loss in a round trip.
 - Its other sets are added to the existing workout
 - So the same file imported twice adds nothing the second time
 
+## Sync
+
+```
+src/lib/sync/changes.ts        Dexie middleware - a change record for each row written
+src/lib/sync/merge.ts          last write wins for each field of a row
+src/lib/sync/data-file.ts      the sync and backup file - export, check, import
+src/lib/sync/engine.ts         pull, merge, push
+src/lib/sync/device-files.ts   what both backends share
+src/lib/sync/sync.svelte.ts    when to sync and the state for the sync menu
+src/lib/sync/settings.ts       the connection, kept in the device's settings
+src/lib/sync/webdav.ts         WebDAV backend
+src/lib/sync/drive.ts          Google Drive backend
+src/lib/sync/google-auth.ts    Google sign-in
+src/components/SyncMenu.svelte the header button and panel, with sync-menu/ for each tab
+```
+
+Optional sync with the same design as the [sync in Dumb Tasks](https://github.com/echus/dumb-tasks/blob/main/SPEC.md#sync).
+The sync button in the header opens a panel with a tab for Google Drive, WebDAV and Backup.
+
+### Change records
+
+The synced tables keep their shape and their hard deletes. A Dexie middleware writes a record
+for each row in the `changes` table instead, in the same transaction as the write.
+
+```
+Change   { key: "<table>/<id>", table, id, at: { field: time }, deletedAt }
+```
+
+- Every write to `exercises`, `aliases`, `workouts`, `items`, `sets` or `blocks` goes through
+  it - no other code knows about sync
+- A field gets a new time only when its value changes
+- A delete sets `deletedAt`. The row's times stay
+- A row added again after a delete (undo, a planned workout planned again) has every field
+  stamped, so it wins over the delete
+- Device clock behind - the time is set just after the one it replaces so the edit still wins
+- The middleware adds `changes` to every write transaction on a synced table - the code names
+  only the tables it uses
+- Sync's own writes keep the times they came with. The transaction is marked, not a global flag,
+  so an edit made during a sync still gets its own time
+- `settings` is never synced
+
+### Merge
+
+| Case | Result |
+| --- | --- |
+| Two edits of one row | The newer time wins for each field. Equal times - the larger value |
+| Delete after an edit | Deleted |
+| Edit after a delete | Back, with that device's fields |
+| Set added to a workout deleted elsewhere | Dropped after the merge, as a normal delete |
+| Same block saved on two devices | One copy - planned workouts get ids from the block and day |
+| Same custom exercise on two devices | One - `custom_<slug>` ids match |
+
+- The merge of two rows is the same in either order, and merging again changes nothing
+- Records of rows deleted over 90 days ago are removed
+- A backup restore uses the same merge, so it never deletes or undoes a later change
+
+### Files
+
+- One file for each device: `gains-device-<id>.json` - the prefix keeps it apart from other
+  apps' files
+- A device writes only its own file and merges in the files other devices changed
+- Any one file can be lost without losing data
+- Device files with no change for 90 days are deleted
+- A file from a newer version of the app is skipped until a reload. A file that can't be read
+  is skipped, and the sync menu says so
+- First sync with a device that has workouts - the two sets of workouts are merged. There is
+  one log per person, so no question is asked
+
+### When sync runs
+
+- App opens, gets focus or comes into view
+- Device is back online
+- 3 s after an edit
+- Every minute while the app is open
+
+### Backends
+
+| | Google Drive | WebDAV |
+| --- | --- | --- |
+| Files are in | Hidden app folder (`drive.appdata`) | `simple-gains` folder on the server |
+| Changed files found by | Changes API | ETag from one `PROPFIND` |
+| Sign-in | Google popup and the sign-in Worker | Basic auth from the browser |
+| Server setup | None | CORS for the app's origin |
+
+- No proxy for WebDAV - it would see passwords and workouts
+- Drive shows only in a build with `VITE_GOOGLE_CLIENT_ID` set
+
 ## Browsers
 
 ```
@@ -905,43 +1003,6 @@ tests/browser/   Playwright on the production build
   e.g. "French press: lying or overhead?"
 - The user confirms once and the alias is saved - that name never goes to the AI again
 - The app works the same offline and with the setting off
-
-### Sync
-
-```
-src/lib/sync/engine.ts        pull, merge, push
-src/lib/sync/merge.ts         merge for each field
-src/lib/sync/data-file.ts     the sync and backup file
-src/lib/sync/drive.ts         Google Drive backend
-src/lib/sync/google-auth.ts   Google sign-in
-src/lib/sync/webdav.ts        WebDAV backend
-worker/index.ts               sign-in Worker
-```
-
-Optional sync with the same design as the [sync in Dumb Tasks](https://github.com/echus/dumb-tasks/blob/main/SPEC.md#sync).
-
-- One JSON file for each device in the user's Google Drive or WebDAV server - a device writes
-  only its own file and merges in the files of the others
-- The file holds every table except `settings` - CSV cannot carry aliases or deletes
-- Last write wins for each field. Rows get a time for each field and a `deletedAt` tombstone -
-  deletes stop being hard deletes
-- Tombstones are removed after 90 days
-- Two devices that move rows to the same spot get equal positions. The next move spaces them
-  out
-- The same custom exercise made on two devices gets the same `custom_<slug>` id and becomes
-  one exercise
-- An alias changed on two devices - the later change wins
-
-| | Google Drive | WebDAV |
-| --- | --- | --- |
-| Files are in | Hidden app folder (`drive.appdata`) | `simple-gains` folder on the server |
-| Sign-in | Google popup and the sign-in Worker | Basic auth from the browser |
-| Server setup | None | CORS for the app's origin |
-
-- The sign-in Worker keeps the Google refresh token in an HttpOnly cookie. Workouts never pass
-  through it
-- No proxy for WebDAV - it would see passwords and workouts
-- The AI Worker and the sign-in Worker are one Worker
 
 ### Later
 

@@ -7,6 +7,7 @@ import App from './App.svelte';
 import { db, isDatabaseNewer } from '$lib/db';
 import { loadUnits } from '$lib/settings.svelte';
 import { requestPersistentStorage } from '$lib/startup';
+import { startSync } from '$lib/sync/sync.svelte';
 import { watchInstall } from '$lib/ui/install.svelte';
 import { placeInDay, workoutToResume } from '$lib/workouts/workouts';
 import { go, router, workoutPath } from '$lib/ui/routes.svelte';
@@ -59,6 +60,8 @@ async function start() {
     if (place) go(workoutPath(place.date, place.n));
   }
   showReady();
+  // After the screens show: a sync takes the network, and the app never waits on it
+  startSync().catch(() => {});
 }
 
 start();

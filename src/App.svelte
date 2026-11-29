@@ -1,6 +1,7 @@
 <script lang="ts">
   import AppMenu from './components/AppMenu.svelte';
   import Outdated from './components/Outdated.svelte';
+  import SyncMenu from './components/SyncMenu.svelte';
   import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
   import Blocks from './screens/Blocks.svelte';
@@ -35,6 +36,7 @@
   <div class="header-actions">
     <!-- Undo covers the open workout only, so it shows there alone -->
     {#if !stopped && router.route.screen === 'workout'}<UndoButton />{/if}
+    {#if !stopped}<SyncMenu />{/if}
     <AppMenu {stopped} />
   </div>
 </header>
