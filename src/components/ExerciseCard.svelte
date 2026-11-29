@@ -173,31 +173,34 @@
           ><Icon svg={ui.plus} size={12} />Add set</button
         >
         {#if last && best}
-          <!-- The best set, and under it the switch for last time's sets -->
-          <div class="history">
-            <span class="best" title="On {formatDate(last.best.date)}"
-              ><span class="best-label">Best</span><span class="num">{best.reps}</span> × <span class="num"
-                >{best.weight}</span
-              ></span
+          <!-- Two soft chips at the right: the best set, and the switch for last time's sets -->
+          <div class="chips">
+            <span class="chip best" title="On {formatDate(last.best.date)}"
+              ><span class="chip-label">Best</span>{best.reps} × {best.weight}</span
             >
             <button
-              class="toggle"
+              class="chip toggle"
               aria-expanded={lastTimeShown.open}
               aria-controls="last-{item.id}"
-              onclick={() => (lastTimeShown.open = !lastTimeShown.open)}>Last time</button
+              onclick={() => (lastTimeShown.open = !lastTimeShown.open)}
+              >Last time<Icon svg={ui.caretDown} size={10} /></button
             >
           </div>
         {/if}
       </div>
 
-      <!-- Last time's sets, a row each, reps first, lined up on the × -->
+      <!-- Last time's sets in a tinted box under the foot, with its day: a row each, reps
+           first, lined up on the × -->
       {#if last && lastTimeShown.open}
-        <div class="last" id="last-{item.id}" title="On {formatDate(last.date)}" transition:slide={{ duration: MOTION }}>
-          {#each lastRows as row, i (i)}
-            <span class="reps" style:grid-row={i + 1}>{row.reps}</span>
-            <span class="times" style:grid-row={i + 1}>×</span>
-            <span class="weight" style:grid-row={i + 1}>{row.weight}</span>
-          {/each}
+        <div class="past" id="last-{item.id}" transition:slide={{ duration: MOTION }}>
+          <p class="caption">Last time · {formatDate(last.date)}</p>
+          <div class="last">
+            {#each lastRows as row, i (i)}
+              <span class="reps" style:grid-row={i + 1}>{row.reps}</span>
+              <span class="times" style:grid-row={i + 1}>×</span>
+              <span class="weight" style:grid-row={i + 1}>{row.weight}</span>
+            {/each}
+          </div>
         </div>
       {/if}
     </div>
@@ -329,75 +332,90 @@
     color: var(--text);
   }
 
-  /* At the foot's right, small and grey: the best set, and the Last time switch under it */
-  .history {
+  /* Two soft pills at the foot's right, a tint over the card (the done green too) rather than
+     the raised Add set */
+  .chips {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
     gap: 4px;
-    margin: 0 4px 0 auto;
-    padding-left: 12px;
-    color: var(--muted);
+    margin: 0 2px 0 auto;
+    padding-left: 6px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 9px;
+    border: none;
+    border-radius: 999px;
+    background: var(--fill-quiet);
+    color: var(--text);
     font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  /* Quiet words, as "Whole month" over the workout list */
-  .toggle {
-    padding: 0;
-    border: none;
-    background: none;
+  .chip-label {
+    margin-right: 2px;
     color: var(--muted);
-    font-size: inherit;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  }
+
+  .toggle {
     cursor: pointer;
   }
 
   .toggle:hover,
   .toggle[aria-expanded='true'] {
-    color: var(--text);
+    background: color-mix(in srgb, var(--muted) 22%, transparent);
   }
 
-  .num {
-    color: var(--text);
+  /* The caret turns up while open */
+  .toggle :global(.glyph) {
+    color: var(--muted);
+    transition: transform 150ms;
   }
 
-  /* Room between the word and the set */
-  .best-label {
-    margin-right: 8px;
+  .toggle[aria-expanded='true'] :global(.glyph) {
+    transform: rotate(180deg);
   }
 
-  /* Last time's sets under the foot, at the right: reps right aligned, the ×, then the weight,
-     so the rows line up on the × */
+  /* Last time's sets: a tinted box under the foot, its day at the top */
+  .past {
+    margin: 8px 4px 0;
+    padding: 8px 12px 10px;
+    border-radius: 10px;
+    background: var(--fill-quiet);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .caption {
+    margin: 0 0 4px;
+    color: var(--muted);
+  }
+
+  /* Reps right aligned, the ×, then the weight, so the rows line up on the × */
   .last {
     display: grid;
-    grid-template-columns: auto auto auto;
-    justify-content: end;
+    grid-template-columns: auto auto 1fr;
     align-items: baseline;
-    column-gap: 4px;
-    margin: 8px 4px 0 0;
-    color: var(--muted);
-    font-size: 0.8rem;
-    line-height: 1.45;
-    font-variant-numeric: tabular-nums;
+    column-gap: 5px;
+    row-gap: 2px;
     white-space: nowrap;
   }
 
   .reps {
     grid-column: 1;
     justify-self: end;
-    color: var(--text);
   }
 
   .times {
     grid-column: 2;
+    color: var(--muted);
   }
 
   .weight {
     grid-column: 3;
-    color: var(--text);
   }
 
   .sets {
@@ -409,9 +427,12 @@
   }
 
   /* Add set at the left, in line with the name */
+  /* The chips go under Add set on a screen too narrow for both */
   .foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    row-gap: 8px;
     margin: 12px 0 0 4px;
   }
 

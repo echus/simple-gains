@@ -317,20 +317,16 @@ undo, from a tick to a note.
 src/lib/workouts/last-time.ts   the lookup and the hint's wording
 ```
 
-At the right of each card's foot, beside "Add set", small and grey - the best set ("Best  6 × 70
-kg"), and under it a "Last time" switch. Last time is the latest earlier workout where
-the exercise has a done working set. It goes by `exerciseId` - the name typed there does not
-matter.
+Two soft chips at the right of each card's foot, beside "Add set" - "Best 6 × 70 kg" and a
+"Last time ⌄" switch. They are a tint over the card, the done green too, not raised as Add set.
+Last time is the latest earlier workout where the exercise has a done working set. It goes by
+`exerciseId` - the name typed there does not matter.
 
 - Last time's sets are shut to start - the sets start from them, so they are for looking back
-  once they have changed. A tap on "Last time" shows them under the foot, a row each. Another
-  tap hides them
+  once they have changed. A tap on the chip opens a tinted box under the foot, headed with the
+  day - "Last time · Mon, Nov 23". Another tap shuts it
 - One switch for every exercise, kept while the app is open (`ui/last-time.svelte.ts`)
-
-- Counts done working sets - warm-ups and sets never ticked are left out. A workout with none
-  is passed over
-- An exercise in that workout twice gives the sets of both
-- In the unit set in the menu - sets done in the other are converted
+- On a screen too narrow for both, the chips go under Add set
 - A row for each set. Reps first, then the weight with its unit - the first number is always
   reps. The rows line up on the ×
 - A run of the same weight and reps is one row - "3 sets of 8". The day of that workout shows on
