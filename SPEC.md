@@ -398,7 +398,8 @@ pick up by the exercise name
   |
   v
 every card collapses to its header, with no animation. The page scrolls so the picked card
-stays under the finger
+stays under the finger, as far as it can - past that, the copy stays on the card and follows
+the finger from there
   |
   v
 row heights are measured on the collapsed cards

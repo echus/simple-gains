@@ -1,0 +1,65 @@
+// The copy of a dragged row that follows the pointer (see drag-and-drop.ts), on a card of its
+// own. Styled in app.css (.drag-preview).
+
+/** Custom properties a row takes from the list it's in, which the copy needs to look the same. */
+const INHERITED = ['--cols', '--col-gap'];
+
+export class DragPreview {
+  private wrap: HTMLElement;
+
+  /** Lifts a copy of the row off its list, with the pointer `grabX`, `grabY` into the row. */
+  constructor(
+    row: HTMLElement,
+    private grabX: number,
+    private grabY: number,
+    x: number,
+    y: number,
+  ) {
+    const box = row.getBoundingClientRect();
+    const style = getComputedStyle(row);
+    const copy = row.cloneNode(true) as HTMLElement;
+    copy.style.listStyle = 'none';
+    copy.style.transform = '';
+    // A clone has the fields' first values, not what they show now
+    const fields = row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
+    copy.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((f, i) => {
+      f.value = fields[i]?.value ?? '';
+      f.removeAttribute('id');
+    });
+    const card = document.createElement('div');
+    card.className = 'drag-card';
+    card.style.borderRadius = style.borderRadius === '0px' ? '' : style.borderRadius;
+    card.append(copy);
+    this.wrap = document.createElement('div');
+    this.wrap.className = 'drag-preview';
+    this.wrap.style.width = `${box.width}px`;
+    for (const name of INHERITED) {
+      const value = style.getPropertyValue(name);
+      if (value) this.wrap.style.setProperty(name, value);
+    }
+    this.wrap.append(card);
+
+    // The copy grows from where it's held
+    this.wrap.style.setProperty('--grab-x', `${grabX}px`);
+    this.wrap.style.setProperty('--grab-y', `${grabY}px`);
+    document.body.append(this.wrap);
+    this.follow(x, y);
+    void this.wrap.offsetWidth; // start from flat, so it grows into the lift
+    this.wrap.classList.add('lifted');
+  }
+
+  follow(x: number, y: number) {
+    this.wrap.style.transform = `translate(${x - this.grabX}px, ${y - this.grabY}px)`;
+  }
+
+  /** Glides into the gap, whose top left is at (x, y). */
+  settleAt(x: number, y: number) {
+    this.wrap.classList.add('settling');
+    this.wrap.classList.remove('lifted');
+    this.wrap.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  remove() {
+    this.wrap.remove();
+  }
+}

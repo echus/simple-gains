@@ -3,7 +3,7 @@ import { ulid } from 'ulid';
 import { db } from '../db';
 import { defaultUnit } from '../settings.svelte';
 import type { Unit, WorkoutSet } from '../types';
-import { byPosition, positionAtEnd } from './order';
+import { byPosition, positionAtEnd, positionBefore } from './order';
 
 export function firstPosition(): string {
   return generateKeyBetween(null, null);
@@ -26,6 +26,16 @@ export async function addSet(itemId: string): Promise<string> {
     };
     await db.sets.add(set);
     return set.id;
+  });
+}
+
+/** Moves a set to just before another of its exercise's sets, or to the end with null. */
+export async function moveSet(id: string, beforeId: string | null): Promise<void> {
+  await db.transaction('rw', db.sets, async () => {
+    const set = await db.sets.get(id);
+    if (!set) return;
+    const siblings = await db.sets.where('itemId').equals(set.itemId).toArray();
+    await db.sets.update(id, { position: positionBefore(siblings, id, beforeId) });
   });
 }
 

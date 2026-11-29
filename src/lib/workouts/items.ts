@@ -3,7 +3,7 @@ import { db } from '../db';
 import { exerciseForName } from '../exercises/custom';
 import { defaultUnit } from '../settings.svelte';
 import type { WorkoutItem, WorkoutSet } from '../types';
-import { positionAtEnd } from './order';
+import { positionAtEnd, positionBefore } from './order';
 import { firstPosition } from './sets';
 
 /**
@@ -41,6 +41,16 @@ export async function addItem(workoutId: string, name = ''): Promise<string> {
 
 export async function updateItemNotes(id: string, notes: string): Promise<void> {
   await db.items.update(id, { notes });
+}
+
+/** Moves an exercise to just before another in its workout, or to the end with null. */
+export async function moveItem(id: string, beforeId: string | null): Promise<void> {
+  await db.transaction('rw', db.items, async () => {
+    const item = await db.items.get(id);
+    if (!item) return;
+    const siblings = await db.items.where('workoutId').equals(item.workoutId).toArray();
+    await db.items.update(id, { position: positionBefore(siblings, id, beforeId) });
+  });
 }
 
 /** Deletes an exercise from its workout, with its sets. */

@@ -1,0 +1,97 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { addExercise, exercise, startWorkout } from './helpers.ts';
+
+// Dragging sets by their label and exercises by their name, by mouse and by finger. A finger
+// holds first (see drag-and-drop.ts). Touch is sent through Chromium's DevTools protocol, so
+// the finger tests run in Chromium at phone size only
+
+type Pointer = 'mouse' | 'touch';
+
+const center = async (el: Locator) => {
+  const box = (await el.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+/**
+ * Picks up `handle` and lets go with its middle just inside the top of where `target` is once
+ * the drag has started - exercise cards fold on pickup, so it's measured then.
+ */
+async function drag(page: Page, pointer: Pointer, handle: Locator, target: () => Locator) {
+  const from = await center(handle);
+  const steps = async (move: (x: number, y: number) => Promise<void>, y0: number, y1: number) => {
+    for (let i = 1; i <= 10; i++) await move(from.x, y0 + ((y1 - y0) * i) / 10);
+  };
+  if (pointer === 'mouse') {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x, from.y + 24, { steps: 4 }); // past the slop, and a text field's
+    await page.waitForTimeout(100);
+    const to = (await target().boundingBox())!.y + 6;
+    await steps((x, y) => page.mouse.move(x, y), from.y + 24, to);
+    await page.mouse.up();
+  } else {
+    const cdp = await page.context().newCDPSession(page);
+    const touch = async (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) => {
+      await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    };
+    await touch('touchStart', from.x, from.y);
+    await page.waitForTimeout(350); // the hold, and the cards folding
+    const to = (await target().boundingBox())!.y + 6;
+    await steps((x, y) => touch('touchMove', x, y), from.y, to);
+    await touch('touchEnd', from.x, to);
+    await cdp.detach();
+  }
+}
+
+/** The weights of an exercise's sets, top to bottom. */
+const weights = (card: Locator) => card.locator('input.weight').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+
+/** The exercises' names, top to bottom. */
+const names = (page: Page) =>
+  page.getByRole('list', { name: 'Exercises' }).locator(':scope > li').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+
+/** Squat with three sets of 60, 70 and 80 kg. */
+async function squatSets(page: Page) {
+  await addExercise(page, 'Squat');
+  const card = exercise(page, 'Squat');
+  await card.getByRole('button', { name: 'Add set to Squat' }).click();
+  await card.getByRole('button', { name: 'Add set to Squat' }).click();
+  for (const [n, kg] of [['1', '60'], ['2', '70'], ['3', '80']]) await card.getByLabel(`Set ${n} weight in kg`).fill(kg);
+  await expect.poll(() => weights(card)).toEqual(['60', '70', '80']);
+  return card;
+}
+
+for (const pointer of ['mouse', 'touch'] as const) {
+  test.describe(`by ${pointer}`, () => {
+    test.skip(({ browserName, hasTouch }) => pointer === 'touch' && !(hasTouch && browserName === 'chromium'), 'Touch through Chromium only');
+
+    test('moves a set by its label, and the labels follow the new order', async ({ page }) => {
+      await startWorkout(page);
+      const card = await squatSets(page);
+      const label = (n: number) => card.getByRole('button', { name: new RegExp(`^Set ${n} of Squat`) });
+      await drag(page, pointer, label(3), () => label(1));
+      await expect.poll(() => weights(card)).toEqual(['80', '60', '70']);
+      await expect(card.getByLabel('Set 1 weight in kg')).toHaveValue('80');
+      // Not toggled to a warm-up by the press
+      await expect(card.getByRole('button', { name: /^Warm-up/ })).toHaveCount(0);
+    });
+
+    test('moves an exercise by its name, and undo puts it back', async ({ page }) => {
+      await startWorkout(page);
+      for (const name of ['Squat', 'Bench press', 'Row']) await addExercise(page, name);
+      await drag(page, pointer, exercise(page, 'Row').getByLabel('Exercise name'), () => exercise(page, 'Squat'));
+      await expect.poll(() => names(page)).toEqual(['Row', 'Squat', 'Bench press']);
+      // The cards open again, and the name wasn't changed
+      await expect(exercise(page, 'Row').getByRole('button', { name: 'Add set to Row' })).toBeVisible();
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect.poll(() => names(page)).toEqual(['Squat', 'Bench press', 'Row']);
+    });
+  });
+}
+
+test('a quick tap on a set label still makes it a warm-up', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  await exercise(page, 'Squat').getByRole('button', { name: /^Set 1 of Squat/ }).click();
+  await expect(exercise(page, 'Squat').getByRole('button', { name: /^Warm-up of Squat/ })).toBeVisible();
+});

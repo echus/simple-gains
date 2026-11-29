@@ -5,7 +5,9 @@
   import TextField from './TextField.svelte';
   import { deleteItem, renameItem, updateItemNotes } from '$lib/workouts/items';
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
-  import { addSet, setLabels } from '$lib/workouts/sets';
+  import { addSet, moveSet, setLabels } from '$lib/workouts/sets';
+  import { sortable } from '$lib/ui/drag-and-drop';
+  import { exerciseDrag } from '$lib/ui/drag.svelte';
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
@@ -31,6 +33,8 @@
 
   // Folded: kept while the workout is open, not saved
   let collapsed = $state(false);
+  // Every card folds while an exercise is dragged, and opens again after, unless folded before
+  const folded = $derived(collapsed || exerciseDrag.folding);
   const doneCount = $derived(sets.filter((s) => s.done).length);
   const MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150;
 
@@ -38,7 +42,7 @@
   let menuOpen = $state(false);
   let menu = $state<HTMLElement>();
   $effect(() => {
-    if (collapsed) menuOpen = false;
+    if (folded) menuOpen = false;
   });
 
   function onwindowclick(e: MouseEvent) {
@@ -55,7 +59,7 @@
 
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
-<li class="card" aria-label={called} data-item={item.id}>
+<li class="card" aria-label={called} data-item={item.id} data-id={item.id}>
   <div class="head">
     <div class="title">
       <input
@@ -78,7 +82,7 @@
         }}
       />
     </div>
-    {#if collapsed}
+    {#if folded}
       <span class="summary">{doneCount}/{sets.length} sets done</span>
     {:else}
       <div class="more" bind:this={menu}>
@@ -106,15 +110,16 @@
     {/if}
     <button
       class="fold"
-      class:closed={collapsed}
+      class:closed={folded}
       aria-label="{collapsed ? 'Show' : 'Hide'} sets of {called}"
       aria-expanded={!collapsed}
       onclick={() => (collapsed = !collapsed)}><Icon svg={ui.caretDown} size={14} /></button
     >
   </div>
 
-  {#if !collapsed}
-    <div class="body" transition:slide={{ duration: MOTION }}>
+  {#if !folded}
+    <!-- No animation while an exercise is picked up: the rows are measured straight after -->
+    <div class="body" transition:slide={{ duration: exerciseDrag.folding ? 0 : MOTION }}>
       <!-- Always there: grey "Add note" until something is written -->
       <div class="note">
         <TextField
@@ -126,7 +131,12 @@
         />
       </div>
 
-      <ul class="sets" aria-label="Sets of {called}">
+      <!-- A set is dragged by its label, within its own exercise -->
+      <ul
+        class="sets"
+        aria-label="Sets of {called}"
+        use:sortable={{ handle: '.label', move: (moved, before) => change(() => moveSet(moved, before)) }}
+      >
         {#each sets as set, i (set.id)}
           <SetRow {set} label={labels[i]} exercise={called} {change} />
         {/each}

@@ -97,7 +97,7 @@
   }
 </script>
 
-<li class:done={set.done} class:warmup={set.isWarmup} bind:this={row} onfocusout={leaveRow}>
+<li class:done={set.done} class:warmup={set.isWarmup} data-id={set.id} bind:this={row} onfocusout={leaveRow}>
   <span></span>
   <button
     class="label"

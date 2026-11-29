@@ -14,6 +14,10 @@
     type LoadedWorkout,
   } from '$lib/workouts/workouts';
   import { watch } from '$lib/ui/live';
+  import { sortable } from '$lib/ui/drag-and-drop';
+  import { exerciseDrag } from '$lib/ui/drag.svelte';
+  import { moveItem } from '$lib/workouts/items';
+  import { tick } from 'svelte';
 
   // One workout: logging it and editing it later are the same screen
   let { id }: { id: string } = $props();
@@ -82,7 +86,20 @@
         </p>
       </header>
 
-      <ul class="items" aria-label="Exercises">
+      <!-- An exercise is dragged by its name. The cards fold first, so each is one row -->
+      <ul
+        class="items"
+        aria-label="Exercises"
+        use:sortable={{
+          handle: '.head .name',
+          move: (moved, before) => edit(id, () => moveItem(moved, before)),
+          lift: async () => {
+            exerciseDrag.folding = true;
+            await tick();
+          },
+          drop: () => (exerciseDrag.folding = false),
+        }}
+      >
         {#each items as { item, sets } (item.id)}
           <ExerciseCard {item} {sets} />
         {/each}

@@ -14,3 +14,18 @@ export function positionAtEnd(rows: { position: string }[]): string {
   const last = rows.reduce<string | null>((max, r) => (max === null || r.position > max ? r.position : max), null);
   return generateKeyBetween(last, null);
 }
+
+/**
+ * A position for a row moved to just before the row `beforeId`, or to the end with null.
+ * `rows` are the row's list, the row itself among them.
+ */
+export function positionBefore(rows: { id: string; position: string }[], id: string, beforeId: string | null): string {
+  const others = rows.filter((r) => r.id !== id).sort(byPosition);
+  const i = beforeId === null ? -1 : others.findIndex((r) => r.id === beforeId);
+  const at = i < 0 ? others.length : i;
+  const above = others[at - 1]?.position ?? null;
+  let below: string | null = others[at]?.position ?? null;
+  // Two rows on the same spot (moved there on two devices): this one goes just after them
+  if (above !== null && below !== null && above >= below) below = null;
+  return generateKeyBetween(above, below);
+}

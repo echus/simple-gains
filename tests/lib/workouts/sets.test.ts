@@ -1,11 +1,12 @@
 import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
-import { addItem } from '$lib/workouts/items';
-import { byPosition } from '$lib/workouts/order';
+import { addItem, moveItem } from '$lib/workouts/items';
+import { byPosition, positionBefore } from '$lib/workouts/order';
 import {
   addSet,
   formatNumber,
+  moveSet,
   parseReps,
   parseWeight,
   setLabels,
@@ -132,5 +133,42 @@ describe('updateSetAndBelow', () => {
     expect(await values(sets)).toEqual([[null, null], [100, 5], [80, 8], [null, null]]);
     await updateSetAndBelow(sets[0].id, { weight: 40 });
     expect((await values(sets)).map(([w]) => w)).toEqual([40, 100, 80, null]);
+  });
+});
+
+describe('moving', () => {
+  const order = async (itemId: string) =>
+    (await db.sets.where('itemId').equals(itemId).toArray()).sort(byPosition).map((s) => s.id);
+
+  it('puts a set before another, or at the end, and leaves the rest in order', async () => {
+    const item = await addItem(await newWorkout(), 'Squat');
+    const [a] = await order(item);
+    const b = await addSet(item);
+    const c = await addSet(item);
+    await moveSet(c, a);
+    expect(await order(item)).toEqual([c, a, b]);
+    await moveSet(c, null);
+    expect(await order(item)).toEqual([a, b, c]);
+    await moveSet(a, c);
+    expect(await order(item)).toEqual([b, a, c]);
+  });
+
+  it('moves an exercise within its workout', async () => {
+    const workout = await newWorkout();
+    const squat = await addItem(workout, 'Squat');
+    const bench = await addItem(workout, 'Bench press');
+    const row = await addItem(workout, 'Row');
+    await moveItem(row, squat);
+    const items = (await db.items.where('workoutId').equals(workout).toArray()).sort(byPosition);
+    expect(items.map((i) => i.id)).toEqual([row, squat, bench]);
+  });
+
+  it('places a row after two that share a spot', () => {
+    const rows = [
+      { id: 'a', position: 'a0' },
+      { id: 'b', position: 'a0' },
+      { id: 'c', position: 'a1' },
+    ];
+    expect(positionBefore(rows, 'c', 'b') > 'a0').toBe(true);
   });
 });
