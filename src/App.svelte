@@ -1,7 +1,7 @@
 <script lang="ts">
-  import HistoryButtons from './components/HistoryButtons.svelte';
+  import AppMenu from './components/AppMenu.svelte';
   import Outdated from './components/Outdated.svelte';
-  import ThemeToggle from './components/ThemeToggle.svelte';
+  import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
   import Workout from './screens/Workout.svelte';
   import WorkoutList from './screens/WorkoutList.svelte';
@@ -9,6 +9,15 @@
   import { status } from '$lib/ui/status.svelte';
 
   const stopped = $derived(Boolean(status.error) || status.outdated);
+
+  // "Loading" only once the wait is long enough to notice: read from this device, the
+  // workouts are usually there at once, and the message would just flash up
+  const LOADING_DELAY_MS = 300;
+  let slow = $state(false);
+  $effect(() => {
+    const timer = setTimeout(() => (slow = true), LOADING_DELAY_MS);
+    return () => clearTimeout(timer);
+  });
 </script>
 
 <header>
@@ -17,9 +26,10 @@
          database can't be used it loads the app again -->
     <a class="home" href={stopped ? './' : listPath}>simple gains</a>
   </h1>
+  <!-- Positioned, so the menu's panel lines up with the header's right edge -->
   <div class="header-actions">
-    {#if !stopped}<HistoryButtons />{/if}
-    <ThemeToggle />
+    {#if !stopped}<UndoButton />{/if}
+    <AppMenu {stopped} />
   </div>
 </header>
 
@@ -29,9 +39,11 @@
   <!-- Not an empty list, which would look as if the workouts were gone -->
   <Unreadable error={status.error} />
 {:else if !status.ready}
-  <p class="loading">
-    <span class="spinner" aria-hidden="true"></span>{status.retrying ? 'Trying again...' : 'Loading workouts...'}
-  </p>
+  {#if slow}
+    <p class="loading">
+      <span class="spinner" aria-hidden="true"></span>{status.retrying ? 'Trying again...' : 'Loading workouts...'}
+    </p>
+  {/if}
 {:else if router.route.screen === 'workout'}
   {#key router.route.id}
     <Workout id={router.route.id} />
@@ -53,12 +65,13 @@
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 500;
     letter-spacing: -0.01em;
     white-space: nowrap;
   }
 
   .header-actions {
+    position: relative;
     display: flex;
     gap: 4px;
   }

@@ -49,7 +49,7 @@
     display: flex;
     justify-content: center;
     padding: 6px 12px;
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
   }
 
   .add {
@@ -61,7 +61,7 @@
     border-radius: var(--radius);
     background: none;
     color: var(--muted);
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
   }
 

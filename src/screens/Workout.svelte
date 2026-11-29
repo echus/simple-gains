@@ -118,7 +118,7 @@
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 1rem; /* below the brand's 1.25rem */
-    font-weight: 700;
+    font-weight: 500;
     letter-spacing: -0.01em;
     line-height: 22px;
   }
@@ -132,7 +132,7 @@
 
   .started {
     color: var(--muted);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   /* The note runs under the date too, clear of the timer at its right */
@@ -159,19 +159,9 @@
     overflow: clip;
     margin-top: 8px;
     border-radius: var(--radius);
+    /* The thin edge is a border: outside the band and rows, so they can't cover it */
+    border: 1px solid var(--glow-ring);
     background: var(--surface);
-    box-shadow: 0 0 10px var(--glow);
-  }
-
-  /* The sheet's thin edge, drawn on top so the grey band and the rows don't cover it */
-  .sheet::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--glow-ring);
-    pointer-events: none;
   }
 
   .items {

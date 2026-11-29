@@ -269,6 +269,7 @@ test('deletes an exercise with its bin, and undo brings it back', async ({ page 
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(exercise(page, 'Squat')).toBeVisible();
+  await page.getByRole('button', { name: 'More' }).click(); // redo is in the app menu
   await page.getByRole('button', { name: 'Redo' }).click();
   await expect(exercise(page, 'Squat')).toBeHidden();
 });
@@ -321,6 +322,7 @@ test('drops a name not yet saved when undo is pressed', async ({ page }) => {
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByLabel('Exercise name')).toHaveValue('Squat');
   await expect(page.getByLabel('Set 1 reps')).toHaveValue('');
+  await page.getByRole('button', { name: 'More' }).click();
   await expect(page.getByRole('button', { name: 'Redo' })).toBeEnabled();
 });
 
@@ -376,6 +378,19 @@ test.describe('on an iPhone', () => {
     await page.goto('/');
     await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /maximum-scale=1/);
   });
+});
+
+test('switches the theme from the app menu, and keeps it', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'More' }).click();
+  const dark = page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' });
+  await expect(dark).toHaveAttribute('aria-pressed', 'false');
+  await dark.click();
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
 test('leaves pinch zoom alone elsewhere', async ({ page }) => {

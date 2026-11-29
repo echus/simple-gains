@@ -107,12 +107,12 @@
 </li>
 
 <style>
-  /* One exercise on the workout's sheet, under a faint line: the page colour, as between the
-     rows of a list in Dumb Tasks */
+  /* One exercise on the workout's sheet, under a hairline, as between the rows of a list in
+     Dumb Tasks */
   .card {
     position: relative;
     padding: 4px 8px 8px;
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
 
     /* The set row's columns: handle (build step 2), set number,
        weight, reps, done, and on a computer the delete × */
@@ -174,7 +174,7 @@
     min-width: 0;
     margin: 0;
     font-size: 1em;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   /* Reads as the card's title: a field only once tapped, with just the caret to show it */
@@ -223,7 +223,7 @@
     border-radius: var(--radius);
     background: none;
     color: var(--muted);
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
   }
 

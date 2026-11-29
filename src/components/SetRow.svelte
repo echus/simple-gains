@@ -172,7 +172,7 @@
     title={canTick ? undefined : 'Enter the weight and reps first'}
     class:popping
     onanimationend={() => (popping = false)}
-    onclick={toggleDone}><Icon svg={ui.check} size={14} /></button
+    onclick={toggleDone}><Icon svg={ui.check} size={12} /></button
   >
 
   <!-- A mouse deletes with this; touch gets swipe in build step 2 -->
@@ -205,7 +205,7 @@
     border-radius: var(--radius);
     background: none;
     color: var(--text);
-    font-weight: 600;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
   }
@@ -316,8 +316,8 @@
   .tick {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     margin: auto;
     padding: 0;
     border: none;

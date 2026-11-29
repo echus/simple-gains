@@ -38,7 +38,8 @@ src/
     ExerciseCard.svelte     one exercise in a workout with its set rows and last time
     SetRow.svelte           set number, weight, reps and done
     ExercisePicker.svelte   type-ahead to add or change an exercise
-    HistoryButtons.svelte   undo and redo in the header
+    UndoButton.svelte       undo in the header
+    AppMenu.svelte          the header's ⋮ menu - theme and redo
     Chart.svelte            SVG line chart
     TextField.svelte        text field that writes on every key press
   lib/                      everything that is not a component, imported as $lib
@@ -184,6 +185,11 @@ Hash routes keep the system back button inside the installed app.
 - The app opens into a workout that has not ended - opening the phone mid-session goes straight
   back to it
 - Otherwise it opens on the workout list
+- The header has the "simple gains" text mark, undo and a ⋮ menu with a light/dark switch and
+  redo, laid out as in the Dumb Tasks redesign
+- "Loading workouts..." shows only if the database takes over 300 ms - it is usually there at once
+- The look follows the Dumb Tasks redesign: a thin border round the sheet and hairlines between
+  its rows, medium (500) title weights, one light tint for keyboard focus and pill buttons
 
 ## Logging a workout
 
@@ -325,7 +331,8 @@ typed there does not matter.
 
 ```
 src/lib/workouts/undo.svelte.ts      the steps and writing them back
-src/components/HistoryButtons.svelte undo and redo in the header, as in Dumb Tasks
+src/components/UndoButton.svelte     undo in the header, as in Dumb Tasks
+src/components/AppMenu.svelte        redo in the header's ⋮ menu
 ```
 
 - Every change to the open workout is a step - edits, ticks, adds, deletes and moves
@@ -334,6 +341,8 @@ src/components/HistoryButtons.svelte undo and redo in the header, as in Dumb Tas
 - The key presses of one visit to a field are one step
 - Deletes come back with the same ids and positions. No confirm dialog anywhere
 - The history covers the workout on screen and is cleared on leaving it
+- Undo is a button in the header, redo an item in its ⋮ menu - a delete or a tick does not ask
+  first, so undo is always one tap away
 - ⌘Z and ⇧⌘Z (Ctrl+Z and Ctrl+Y) outside text fields - inside one the browser's own text undo
   applies
 - Up to 100 steps

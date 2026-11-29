@@ -1,4 +1,5 @@
-/* The theme, fonts and list look follow Dumb Tasks (https://github.com/echus/dumb-tasks) */
+/* The theme, fonts and list look follow Dumb Tasks (https://github.com/echus/dumb-tasks), in its
+   redesign: hairline edges, lighter title weights, a focus tint, pill buttons and switches */
 
 /* Inter Display: Inter's variable font with the optical-size axis. Only the Latin file,
    so the offline cache stays small. Use with --title-opsz to get the display cut. */
@@ -28,9 +29,16 @@
      stronger here than on white */
   --fill-quiet: color-mix(in srgb, var(--muted) 26%, transparent);
 
-  /* A faint light edge and haze around the cards */
+  /* The keyboard's focus, and a mouse over a menu option: a light tint over any background */
+  --tint-focus: color-mix(in srgb, var(--text) 8%, transparent);
+
+  /* A faint edge around the sheet and panels */
   --glow-ring: rgb(255 255 255 / 0.14);
-  --glow: rgb(255 255 255 / 0.08);
+  /* The thin lines between rows. Solid, mixed into the sheet's colour */
+  --hairline: color-mix(in srgb, white 7%, var(--surface));
+  /* A button raised off the sheet's colour (.action): a shade lighter, as a shadow hardly
+     shows on dark */
+  --raised: color-mix(in srgb, white 9%, var(--surface));
 
   /* Faded ink for the header icon buttons */
   --ink-faded: color-mix(in srgb, var(--text) 80%, var(--bg));
@@ -49,6 +57,8 @@
 
   /* Corners are only just softened */
   --radius: 4px;
+  /* What floats over the page (the menu) is a little rounder than the sheet it covers */
+  --radius-float: 8px;
 
   --font-body: 'Inter', system-ui, sans-serif;
   --font-title: 'Inter Display', var(--font-body); /* logo, headings */
@@ -69,7 +79,8 @@
     --fill-done: #e6f6ea;
     --fill-head: #f8f8f9;
     --glow-ring: rgb(0 0 0 / 0.1);
-    --glow: transparent; /* no shadow on white: the edge is enough */
+    --hairline: color-mix(in srgb, black 7%, var(--surface));
+    --raised: var(--surface);
     --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
     --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
     --done: #2da44e;
@@ -90,7 +101,8 @@
   --fill-done: #e6f6ea;
   --fill-head: #f8f8f9;
   --glow-ring: rgb(0 0 0 / 0.1);
-  --glow: transparent;
+  --hairline: color-mix(in srgb, black 7%, var(--surface));
+  --raised: var(--surface);
   --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
   --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
   --done: #2da44e;
@@ -150,11 +162,107 @@ textarea {
   color: inherit;
 }
 
-button:focus-visible,
+/* One focus style for the whole app: a light tint, laid over the element's own background so
+   coloured ones (the done ticks) keep their colour. Important, as most buttons reset their
+   background. Not text fields - they match :focus-visible even when clicked, and the caret shows
+   where they are. */
+:focus-visible:not(input, textarea) {
+  outline: none;
+  border-radius: var(--radius); /* where the element doesn't set its own */
+  background-image: linear-gradient(var(--tint-focus), var(--tint-focus)) !important;
+}
+
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline: none;
+}
+
+/* A switch: a track with its options side by side, the chosen one raised on it like a card
+   (the theme in AppMenu). The chosen button has aria-pressed */
+.switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill-quiet);
+}
+
+.switch > button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-title);
+  font-variation-settings: var(--title-opsz);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: lowercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.switch > button:hover {
+  color: var(--text);
+}
+
+.switch > button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+
+/* Buttons: pills raised like the switch's chosen option, with a faint edge and a small shadow,
+   so they read as something to press. On the error pages */
+.action {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow:
+    0 0 0 1px var(--glow-ring),
+    0 1px 2px rgb(0 0 0 / 0.15);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 5%, var(--raised));
+  box-shadow:
+    0 0 0 1px var(--glow-ring),
+    0 2px 5px rgb(0 0 0 / 0.18);
+}
+
+.action:active:not(:disabled) {
+  box-shadow:
+    0 0 0 1px var(--glow-ring),
+    0 0 1px rgb(0 0 0 / 0.15);
+}
+
+/* The header's panel (AppMenu): the sheet's colour and faint edge, lifted by a soft shadow.
+   Placed against the header's button row, so its right edge lines up with the sheet's */
+.menu-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  margin-top: 4px;
+  border-radius: var(--radius-float);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--glow-ring),
+    0 4px 16px rgb(0 0 0 / 0.08);
+}
+
+.menu-panel > * + * {
+  border-top: 1px solid var(--hairline);
 }
 
 ::selection {

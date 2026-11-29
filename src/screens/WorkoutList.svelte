@@ -63,19 +63,9 @@
     position: relative;
     overflow: clip;
     border-radius: var(--radius);
+    /* The thin edge is a border: outside the rows, so they can't cover it */
+    border: 1px solid var(--glow-ring);
     background: var(--surface);
-    box-shadow: 0 0 10px var(--glow);
-  }
-
-  /* The glow's thin edge, drawn on top so rows and dividers don't cover it */
-  .card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--glow-ring);
-    pointer-events: none;
   }
 
   /* An empty ring with a +, like the add row in Dumb Tasks */
@@ -88,7 +78,7 @@
     padding: 0 12px;
     border: none;
     background: none;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
   }
@@ -97,8 +87,8 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px var(--border-strong);
     color: var(--muted);
@@ -115,9 +105,9 @@
     padding: 0;
   }
 
-  /* Barely-there dividers: the page background colour, against the white list */
+  /* Hairline dividers between rows, as in Dumb Tasks */
   li {
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
   }
 
   a {
@@ -139,7 +129,7 @@
   }
 
   .date {
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .going {
