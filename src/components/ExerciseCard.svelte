@@ -312,7 +312,11 @@
     border: none;
     border-radius: var(--radius);
     background: none;
-    font-weight: inherit;
+    /* As the workout's name: Inter Display at 500. The body font has no 500, so it showed 400 */
+    font-family: var(--font-title);
+    font-variation-settings: var(--title-opsz);
+    font-weight: 500;
+    letter-spacing: -0.01em;
     text-overflow: ellipsis;
     caret-color: var(--accent);
     outline: none;
