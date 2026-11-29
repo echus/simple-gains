@@ -509,6 +509,7 @@ test('shows last time for an exercise, and a new one starts from it', async ({ p
   await before.getByLabel('Set 1 reps').fill('8');
   await before.getByRole('button', { name: 'Set 1 done' }).click();
   await before.getByRole('button', { name: 'Set 2 done' }).click();
+  await expect(before.getByRole('button', { name: 'Set 2 done' })).toHaveAttribute('aria-pressed', 'true');
 
   await page.clock.setSystemTime(new Date(2026, 10, 26, 18, 0));
   await startWorkout(page);
