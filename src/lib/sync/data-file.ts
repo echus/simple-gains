@@ -19,7 +19,7 @@ export interface DataFile {
 // updates, as it may not know what the new shape means
 type Migration = (data: any) => void; // older shapes have no types
 const MIGRATIONS: Migration[] = [];
-export const SCHEMA_VERSION = MIGRATIONS.length + 1;
+const SCHEMA_VERSION = MIGRATIONS.length + 1;
 
 /** The file is from a newer version of the app, so this one can't merge it safely. */
 export class NewerVersionError extends Error {

@@ -4,9 +4,10 @@
   import type { Block, Workout } from '$lib/types';
   import { watch } from '$lib/ui/live';
   import { blocksPath, go } from '$lib/ui/routes.svelte';
+  import { plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
-  import { addDays, blockEnd, blockWeek, deleteBlock, mondayOf, saveBlock, workoutsToRepeat } from '$lib/workouts/blocks';
-  import { formatDate, localDate } from '$lib/workouts/dates';
+  import { blockEnd, blockWeek, deleteBlock, saveBlock, workoutsToRepeat } from '$lib/workouts/blocks';
+  import { addDays, formatDate, localDate, mondayOf } from '$lib/workouts/dates';
 
   // Training blocks: the list, or one block to change. A block is a run of weeks, the same each
   // week - on some weekdays a copy of an earlier workout, the others rest. Saving plans its
@@ -28,33 +29,48 @@
   }));
 
   const range = (b: Pick<Block, 'start' | 'weeks'>) => `${formatDate(b.start)} – ${formatDate(blockEnd(b))}`;
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   // The block being changed: a copy, written only on Save. days: each weekday's workout, '' to rest
-  let draft = $state<{ name: string; start: string; weeks: number; days: Record<number, string> } | null>(null);
+  interface Draft {
+    name: string;
+    start: string;
+    weeks: number;
+    days: Record<number, string>;
+  }
+  let draft = $state<Draft | null>(null);
   let missing = $state(false);
   let sources = $state.raw<Workout[]>([]);
   let names = $state.raw<Map<string, string>>(new Map()); // workout id → its name, for the list
 
+  /** What the editor starts from: the block, or a new one from next Monday (today on a Monday). */
+  function draftOf(block: Block | undefined): Draft {
+    const monday = mondayOf(today);
+    return {
+      name: block?.name ?? '',
+      start: block?.start ?? (monday === today ? today : addDays(monday, 7)),
+      weeks: block?.weeks ?? 4,
+      days: Object.fromEntries(WEEKDAYS.map((d) => [d.weekday, block?.days.find((x) => x.weekday === d.weekday)?.from ?? ''])),
+    };
+  }
+
+  /** The workouts a day can repeat: the latest of each name, and the block's own even if older. */
+  async function sourcesFor(block: Block | undefined): Promise<Workout[]> {
+    const repeat = await workoutsToRepeat();
+    const own = block ? (await db.workouts.bulkGet(block.days.map((d) => d.from))).filter((w) => !!w) : [];
+    return [...repeat, ...own.filter((w) => !repeat.some((r) => r.id === w.id))];
+  }
+
+  // One block open: read once, as the screen opens (App keys it by id)
   $effect(() => {
+    if (id === null) return;
     let current = true;
     (async () => {
-      const repeat = await workoutsToRepeat();
-      const block = id && id !== 'new' ? await db.blocks.get(id) : undefined;
-      // A block's own workouts stay pickable, even when a newer one has the same name
-      const own = block ? (await db.workouts.bulkGet(block.days.map((d) => d.from))).filter((w) => !!w) : [];
+      const block = id === 'new' ? undefined : await db.blocks.get(id);
+      const list = await sourcesFor(block);
       if (!current) return;
-      sources = [...repeat, ...own.filter((w) => !repeat.some((r) => r.id === w.id))];
-      if (id === null) return;
       if (id !== 'new' && !block) return void (missing = true);
-      // A new block starts next Monday, or today if it's a Monday
-      const start = block?.start ?? (mondayOf(today) === today ? today : addDays(mondayOf(today), 7));
-      draft = {
-        name: block?.name ?? '',
-        start,
-        weeks: block?.weeks ?? 4,
-        days: Object.fromEntries(WEEKDAYS.map((d) => [d.weekday, block?.days.find((x) => x.weekday === d.weekday)?.from ?? ''])),
-      };
+      sources = list;
+      draft = draftOf(block);
     })();
     return () => (current = false);
   });

@@ -1,8 +1,7 @@
 import { generateKeyBetween } from 'fractional-indexing';
 import { db } from '../db';
 import type { Workout, WorkoutItem, WorkoutSet } from '../types';
-import { addDays } from './blocks';
-import { localDate } from './dates';
+import { addDays, localDate } from './dates';
 import { deleteWorkout } from './workouts';
 
 // A few workouts shown on a first visit, so the list, last time and history show what the app

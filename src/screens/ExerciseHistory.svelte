@@ -1,10 +1,10 @@
 <script lang="ts">
   import Chart, { type Point } from '../components/Chart.svelte';
-  import { units } from '$lib/settings.svelte';
+  import { units } from '$lib/unit-setting.svelte';
   import { watch } from '$lib/ui/live';
   import { go, workoutPath } from '$lib/ui/routes.svelte';
   import { formatDate } from '$lib/workouts/dates';
-  import { counts, exerciseHistory, type History } from '$lib/workouts/history';
+  import { isWorkingSet, exerciseHistory, type History } from '$lib/workouts/history';
   import { estimatedMax, setRow } from '$lib/workouts/last-time';
   import { formatNumber } from '$lib/workouts/sets';
   import { placeInDay } from '$lib/workouts/workouts';
@@ -27,7 +27,7 @@
   const best = $derived.by(() => {
     let top: { set: WorkoutSet; date: string } | null = null;
     for (const s of sessions)
-      for (const set of s.sets.filter(counts))
+      for (const set of s.sets.filter(isWorkingSet))
         if (!top || estimatedMax(set) > estimatedMax(top.set) || (estimatedMax(set) === estimatedMax(top.set) && set.weight! > top.set.weight!))
           top = { set, date: s.workout.date };
     return top;

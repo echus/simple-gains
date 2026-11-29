@@ -25,9 +25,9 @@ export interface Catalog {
   aliases: Map<string, string>; // the user's saved aliases, key → exercise id
 }
 
-export const STRONG = 0.85; // this score or more, and LEAD ahead of the next exercise
-export const LEAD = 0.15;
-export const LISTED = 0.5; // below this, listed only when nothing scores higher
+const STRONG = 0.85; // this score or more, and LEAD ahead of the next exercise
+const LEAD = 0.15;
+const LISTED = 0.5; // below this, listed only when nothing scores higher
 const MAX = 8;
 
 /** True when two words are one slip apart: a letter missing or added, or two swapped. */
@@ -76,7 +76,7 @@ function scoreWith(typed: string[], words: string[], matches: (t: string, w: str
  * How well a typed key fits a name's key, 0 to 1: 2 × matched words / (typed words + name
  * words). Word order doesn't count. `whole` counts whole words only (see startMatch).
  */
-export function scores(typedKey: string, key: string): { score: number; whole: number } {
+function scores(typedKey: string, key: string): { score: number; whole: number } {
   if (!typedKey || !key) return { score: 0, whole: 0 };
   if (typedKey === key || squashed(typedKey) === squashed(key)) return { score: 1, whole: 1 };
   const typed = typedKey.split(' ');

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import InstallSection from './InstallSection.svelte';
-  import { setUnits, units } from '$lib/settings.svelte';
+  import { setUnits, units } from '$lib/unit-setting.svelte';
   import { effectiveTheme, setTheme } from '$lib/ui/theme.svelte';
   import { exportCsv } from '$lib/csv/export';
   import { parseCsv } from '$lib/csv/parse';

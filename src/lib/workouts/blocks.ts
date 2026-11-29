@@ -2,7 +2,7 @@ import { generateKeyBetween } from 'fractional-indexing';
 import { ulid } from 'ulid';
 import { db } from '../db';
 import type { Block, Workout } from '../types';
-import { localDate } from './dates';
+import { addDays, localDate, mondayOf } from './dates';
 import { byPosition } from './order';
 import { byNewest } from './workouts';
 
@@ -11,28 +11,13 @@ import { byNewest } from './workouts';
 // plans them again, and planned workouts already started (or done) stay as they are. See SPEC
 // "Blocks".
 
-const DAY = 24 * 60 * 60 * 1000;
-
-/** A date some days on: "2026-12-07" + 3 → "2026-12-10". */
-export function addDays(date: string, days: number): string {
-  const d = new Date(`${date}T12:00`);
-  d.setDate(d.getDate() + days);
-  return localDate(d);
-}
-
-/** The Monday of a date's week. */
-export function mondayOf(date: string): string {
-  const weekday = (new Date(`${date}T12:00`).getDay() + 6) % 7; // 0 Monday
-  return addDays(date, -weekday);
-}
-
 /** The block's last day: the Sunday of its last week. */
 export const blockEnd = (block: Pick<Block, 'start' | 'weeks'>) => addDays(block.start, block.weeks * 7 - 1);
 
 /** Which week of the block a date is in, from 1 - or null outside it. */
 export function blockWeek(block: Pick<Block, 'start' | 'weeks'>, date: string): number | null {
   if (date < block.start || date > blockEnd(block)) return null;
-  return Math.floor(Math.round((Date.parse(`${date}T12:00`) - Date.parse(`${block.start}T12:00`)) / DAY) / 7) + 1;
+  return Math.floor(Math.round((Date.parse(`${date}T12:00`) - Date.parse(`${block.start}T12:00`)) / 86_400_000) / 7) + 1;
 }
 
 /** The workouts a block repeats: the latest of each name, newest first. Planned ones aren't. */

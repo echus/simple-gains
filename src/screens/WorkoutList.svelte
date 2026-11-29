@@ -71,19 +71,20 @@
     shown.day = shown.day === day ? null : day;
   }
 
+  // "Thu, Nov 26"
+  const shortDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
   // "13 workouts in November", "1 workout on Thu, Nov 26"
   const heading = $derived.by(() => {
     const n = listed.length;
     const what = n === 1 ? 'workout' : 'workouts';
     if (!shown.day) return { n, words: `${what} in ${monthLabel(month)}` };
     // Short, so "Whole month" fits beside it on a phone
-    const day = new Date(`${shown.day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    return { n, words: `${what} on ${day}` };
+    return { n, words: `${what} on ${shortDay(shown.day)}` };
   });
 
   // A later day picked: the button plans a workout on it, rather than starting one today
   const planning = $derived(shown.day && shown.day > today ? shown.day : null);
-  const shortDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
   // Sample workouts from a first visit, until the user starts one of their own
   const samples = $derived((workouts ?? []).some((w) => isSample(w.workout)));

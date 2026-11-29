@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import { swipeToDelete } from '$lib/ui/gestures/swipe-delete';
-  import { units } from '$lib/settings.svelte';
+  import { units } from '$lib/unit-setting.svelte';
   import { fromShown, toShown } from '$lib/units';
   import Icon from './Icon.svelte';
   import { endTyping } from '$lib/workouts/undo.svelte';
@@ -159,7 +159,6 @@
   <span class="swipe-strip" aria-hidden="true"><Icon svg={ui.trash} size={16} />Delete</span>
 
   <div class="row">
-    <span></span>
     <button
       class="label"
       aria-label="{name} of {exercise}. {set.isWarmup ? 'Make it a working set' : 'Make it a warm-up'}"
@@ -263,6 +262,7 @@
     gap: var(--col-gap);
     align-items: center;
     min-height: 40px;
+    padding-left: 8px;
     border-radius: 999px; /* a pill, so a done row's tick sits in its round end */
   }
 

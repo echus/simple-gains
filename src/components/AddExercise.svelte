@@ -4,8 +4,8 @@
   import { addItem } from '$lib/workouts/items';
   import * as ui from '$lib/ui/icons';
 
-  // Adds an empty exercise and puts the caret in its name. The picker with built-in exercises
-  // and matching comes into that name field in build step 3
+  // Adds an empty exercise and puts the caret in its name. The name is matched once it's left
+  // (see ExerciseCard)
   let { workoutId }: { workoutId: string } = $props();
 
   // Safari on iPhone opens the keyboard only for a field focused in the tap itself. So the tap

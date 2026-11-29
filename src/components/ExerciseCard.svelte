@@ -4,7 +4,7 @@
   import SetRow from './SetRow.svelte';
   import TextField from './TextField.svelte';
   import { questionFor, resolveName } from '$lib/exercises/match';
-  import { deleteItem, renameItem, updateItemNotes } from '$lib/workouts/items';
+  import { deleteItem, renameItem, tidyName, updateItemNotes } from '$lib/workouts/items';
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
   import { addSet, moveSet, setLabels } from '$lib/workouts/sets';
   import { sortable } from '$lib/ui/gestures/drag-and-drop';
@@ -13,7 +13,7 @@
   import { lastTime, lastTimeRows, setRow, type LastTime } from '$lib/workouts/last-time';
   import { lastTimeShown } from '$lib/ui/last-time.svelte';
   import { exercisePath } from '$lib/ui/routes.svelte';
-  import { units } from '$lib/settings.svelte';
+  import { units } from '$lib/unit-setting.svelte';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/gestures/drag.svelte';
   import type { Exercise, WorkoutItem, WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
@@ -44,7 +44,7 @@
   // The name saves when the field is left or on Enter, not on each key press: each name
   // points to an exercise, and the letters on the way would make exercises of their own
   let nameDraft = $state<string | null>(null);
-  const clean = (name: string | null) => name?.trim().replace(/\s+/g, ' ') ?? '';
+  const clean = (name: string | null) => tidyName(name ?? '');
   const typedName = $derived(clean(nameDraft));
 
   // A new name is matched without asking (see resolveName): a known exercise, or one of its own.
@@ -223,8 +223,7 @@
         {/each}
       </ul>
 
-      <!-- Add set at the left: a copy of the last set -->
-      <!-- Add set at the left. Last time at the right, out of the way of the sets: the sets
+      <!-- Add set at the left, a copy of the last set. Last time at the right, out of the way of the sets: the sets
            start from it, so it's for looking back once they've changed -->
       <div class="foot">
         <button class="action add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id))}
@@ -275,9 +274,8 @@
     border-radius: var(--radius);
     background: var(--surface);
 
-    /* The set row's columns: handle (build step 2), set number, weight, reps, on a computer
-       the delete ×, and done */
-    --cols: 4px 76px minmax(0, 1fr) minmax(0, 1fr) 36px;
+    /* The set row's columns: set number, weight, reps, on a computer the delete ×, and done */
+    --cols: 76px minmax(0, 1fr) minmax(0, 1fr) 36px;
     --col-gap: 4px;
   }
 
@@ -298,7 +296,7 @@
   /* A mouse gets the × on each set, where there's room for it */
   @media (hover: hover) and (min-width: 420px) {
     .card {
-      --cols: 4px 76px minmax(0, 1fr) minmax(0, 1fr) 24px 36px;
+      --cols: 76px minmax(0, 1fr) minmax(0, 1fr) 24px 36px;
     }
   }
 

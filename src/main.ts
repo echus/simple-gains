@@ -5,7 +5,7 @@ import '@fontsource/inter/latin-600.css';
 import './app.css';
 import App from './App.svelte';
 import { db, isDatabaseNewer } from '$lib/db';
-import { loadUnits } from '$lib/settings.svelte';
+import { loadUnits } from '$lib/unit-setting.svelte';
 import { requestPersistentStorage } from '$lib/startup';
 import { startSync } from '$lib/sync/sync.svelte';
 import { addSamples } from '$lib/workouts/samples';

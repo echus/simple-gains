@@ -48,7 +48,7 @@ src/
   lib/                      everything that is not a component, imported as $lib
     types.ts                data model
     db.ts                   IndexedDB tables
-    settings.svelte.ts      metric or imperial
+    unit-setting.svelte.ts  metric or imperial, kept on the device
     units.ts                weights kept in kg, shown in kg or lb
     startup.ts              persistent storage request
     workouts/               workout, item and set operations, undo, order, dates, repeat, last time, history, blocks
@@ -857,7 +857,7 @@ src/lib/sync/data-file.ts      the sync and backup file - export, check, import
 src/lib/sync/engine.ts         pull, merge, push
 src/lib/sync/device-files.ts   what both backends share
 src/lib/sync/sync.svelte.ts    when to sync and the state for the sync menu
-src/lib/sync/settings.ts       the connection, kept in the device's settings
+src/lib/sync/connection.ts     the service this device syncs with, kept in its settings
 src/lib/sync/webdav.ts         WebDAV backend
 src/lib/sync/drive.ts          Google Drive backend
 src/lib/sync/google-auth.ts    Google sign-in

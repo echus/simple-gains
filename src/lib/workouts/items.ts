@@ -12,8 +12,11 @@ import { firstPosition } from './sets';
  * Adds an exercise at the end of the workout, with one blank set. Returns its id. With no name
  * it has no exercise yet (exerciseId ''): naming it later picks one (see renameItem).
  */
+/** A typed name tidied: no space at the ends, and one between words. */
+export const tidyName = (name: string) => name.trim().replace(/\s+/g, ' ');
+
 export async function addItem(workoutId: string, name = ''): Promise<string> {
-  const typed = name.trim().replace(/\s+/g, ' ');
+  const typed = tidyName(name);
   return db.transaction('rw', [db.exercises, db.items, db.sets], async () => {
     const exercise = typed ? await exerciseForName(typed) : null;
     const siblings = await db.items.where('workoutId').equals(workoutId).toArray();
@@ -68,7 +71,7 @@ export async function deleteItem(id: string): Promise<void> {
  * name is a custom exercise of its own, made if new.
  */
 export async function renameItem(id: string, name: string, pick?: Pick): Promise<void> {
-  const typed = name.trim().replace(/\s+/g, ' ');
+  const typed = tidyName(name);
   if (!typed) throw new Error('An exercise needs a name.');
   await db.transaction('rw', [db.exercises, db.aliases, db.items, db.sets, db.workouts], async () => {
     const item = await db.items.get(id);

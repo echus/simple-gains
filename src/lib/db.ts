@@ -71,7 +71,7 @@ db.version(5).stores({ changes: 'key' });
 db.use(changeTracking);
 
 /** How long the database gets to answer before the app says it can't read the workouts. */
-export const ANSWER_TIME = 10_000;
+const ANSWER_TIME = 10_000;
 
 // How long each try at opening gets. Chrome on Android sometimes fails an open after a
 // reload, or never answers it, and a later try works.

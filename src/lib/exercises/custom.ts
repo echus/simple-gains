@@ -1,8 +1,8 @@
 import { db } from '../db';
 import type { Exercise } from '../types';
 
-// Custom exercises: made when a name is given an exercise of its own ("Create" in the picker,
-// see ExerciseCard). Names that differ only in case or punctuation share one.
+// Custom exercises: made when a name matches no exercise, or is kept as its own when asked (see
+// ExerciseCard). Names that differ only in case or punctuation share one.
 
 /** "Cable Y-raise" → "custom_cable_y_raise". */
 export function customId(name: string): string {

@@ -21,7 +21,7 @@ export interface History {
 }
 
 /** A done working set with a weight and reps: what the chart and the bests count. */
-export const counts = (s: WorkoutSet) => s.done && !s.isWarmup && s.weight !== null && s.reps !== null;
+export const isWorkingSet = (s: WorkoutSet) => s.done && !s.isWarmup && s.weight !== null && s.reps !== null;
 
 export async function exerciseHistory(exerciseId: string): Promise<History> {
   return db.transaction('r', db.exercises, db.workouts, db.items, db.sets, async () => {
@@ -34,7 +34,7 @@ export async function exerciseHistory(exerciseId: string): Promise<History> {
       const its = items.filter((i) => i.workoutId === workout.id).sort(byPosition);
       const sets: WorkoutSet[] = [];
       for (const item of its) sets.push(...(await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition));
-      const working = sets.filter(counts);
+      const working = sets.filter(isWorkingSet);
       const best = working.reduce<WorkoutSet | null>(
         (b, s) => (!b || s.weight! > b.weight! || (s.weight === b.weight && s.reps! > b.reps!) ? s : b),
         null,

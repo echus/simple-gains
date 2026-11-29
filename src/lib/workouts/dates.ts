@@ -63,3 +63,16 @@ export function formatDuration(ms: number): string {
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
+
+/** A date some days on: "2026-12-07" + 3 → "2026-12-10". */
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T12:00`);
+  d.setDate(d.getDate() + days);
+  return localDate(d);
+}
+
+/** The Monday of a date's week. */
+export function mondayOf(date: string): string {
+  const weekday = (new Date(`${date}T12:00`).getDay() + 6) % 7; // 0 Monday
+  return addDays(date, -weekday);
+}

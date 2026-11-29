@@ -2,6 +2,7 @@
   import { commitImport, previewImport, type Outcome, type Picks } from '$lib/csv/commit';
   import { pending } from '$lib/csv/pending.svelte';
   import { go, listPath } from '$lib/ui/routes.svelte';
+  import { plural } from '$lib/ui/words';
   import { removeSamples } from '$lib/workouts/samples';
 
   // A CSV file's workouts, before they're written: the names to answer (only those that may be
@@ -52,7 +53,6 @@
     go(listPath);
   }
 
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const summary = (o: Outcome) => {
     const workouts = o.workoutsAdded + o.workoutsJoined;
     return `${plural(o.setsAdded, 'set')} across ${plural(workouts, 'workout')}`;

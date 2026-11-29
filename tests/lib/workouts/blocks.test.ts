@@ -1,7 +1,8 @@
 import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
-import { addDays, blockEnd, blockWeek, deleteBlock, mondayOf, saveBlock } from '$lib/workouts/blocks';
+import { blockEnd, blockWeek, deleteBlock, saveBlock } from '$lib/workouts/blocks';
+import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
 import { updateSet } from '$lib/workouts/sets';
 import { markActivity, newWorkout, updateWorkout } from '$lib/workouts/workouts';

@@ -15,7 +15,6 @@
     multiline?: boolean;
     wrap?: boolean;
     class?: string;
-    autofocus?: boolean;
   }
 
   let {
@@ -26,7 +25,6 @@
     multiline = false,
     wrap = false,
     class: className = '',
-    autofocus = false,
   }: Props = $props();
 
   let draft = $state<string | null>(null);
@@ -47,10 +45,6 @@
 
   function onblur() {
     draft = null;
-  }
-
-  function focusOnMount(node: HTMLElement) {
-    if (autofocus) node.focus();
   }
 
   /**
@@ -90,7 +84,6 @@
     {oninput}
     {onfocus}
     {onblur}
-    use:focusOnMount
     use:fit={shown}
     enterkeyhint={wrap ? 'done' : undefined}
     onkeydown={(e) => {
@@ -109,7 +102,6 @@
     {oninput}
     {onfocus}
     {onblur}
-    use:focusOnMount
     enterkeyhint="done"
     onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
   />

@@ -5,7 +5,7 @@ import { onLocalChange } from './changes';
 import { DriveAuthError, DriveBackend, fetchEmail, ORIGIN as DRIVE_ORIGIN } from './drive';
 import { SignedOutError, startFrom, syncWith } from './engine';
 import { loadGoogle, refreshToken, signIn, signOut } from './google-auth';
-import { accountOf, deviceId, identity, loadSettings, NOT_SYNCED, saveSettings, type DriveSettings, type Settings } from './settings';
+import { accountOf, deviceId, identity, loadSettings, NOT_SYNCED, saveSettings, type DriveSettings, type Settings } from './connection';
 import { serverUrl, WebDavBackend } from './webdav';
 import { removeSamples } from '../workouts/samples';
 

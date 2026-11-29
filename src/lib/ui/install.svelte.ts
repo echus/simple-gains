@@ -19,7 +19,7 @@ export const install = $state({ way: null as InstallWay, installed: false });
 let prompt: InstallPromptEvent | null = null;
 
 /** The way to install from browsers without a prompt, from their user agent. */
-export function stepsFor(userAgent: string, touchPoints: number): InstallWay {
+function stepsFor(userAgent: string, touchPoints: number): InstallWay {
   // iPads ask for the desktop site, so they look like Macs, but with a touch screen
   if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return 'ios';
   if (/Android/.test(userAgent)) return 'android';
@@ -39,7 +39,7 @@ export const STEPS: Record<StepsWay, string> = {
 };
 
 /** Whether this copy of the app runs installed, not in a browser tab. */
-export function runsInstalled(): boolean {
+function runsInstalled(): boolean {
   // navigator.standalone: an iPhone's home screen app
   return (
     matchMedia('(display-mode: standalone)').matches ||

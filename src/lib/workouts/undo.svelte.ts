@@ -13,7 +13,7 @@ import { markActivity } from './workouts';
 type Table = 'workouts' | 'items' | 'sets';
 type Row = Workout | WorkoutItem | WorkoutSet;
 
-interface Change {
+interface RowChange {
   table: Table;
   id: string;
   before: Row | undefined; // undefined: the row didn't exist yet
@@ -22,7 +22,7 @@ interface Change {
 }
 
 interface Step {
-  changes: Change[];
+  changes: RowChange[];
   typing: string | null; // the field typed in: key presses in one visit to it add to one step
   visit: number; // which visit to a field it was typed in (see endTyping)
 }
@@ -81,8 +81,8 @@ function changedFields(before: Row | undefined, after: Row | undefined): string[
 function diff(
   before: Map<string, { table: Table; row: Row }>,
   after: Map<string, { table: Table; row: Row }>,
-): Change[] {
-  const changes: Change[] = [];
+): RowChange[] {
+  const changes: RowChange[] = [];
   for (const key of new Set([...before.keys(), ...after.keys()])) {
     const was = before.get(key);
     const now = after.get(key);
@@ -104,7 +104,7 @@ export function edit<T>(workoutId: string, action: () => Promise<T>, typing: str
     // All in one transaction, so a change made meanwhile in another tab isn't taken for this one
     const { result, changes } = await db.transaction(
       'rw',
-      [db.workouts, db.items, db.sets, db.exercises, db.aliases, db.settings],
+      [db.workouts, db.items, db.sets, db.exercises, db.aliases],
       async () => {
         const before = await snapshot(workoutId);
         const result = await action();
@@ -153,7 +153,7 @@ function joinInto(top: Step, step: Step) {
   top.changes = top.changes.filter((c) => c.fields.length);
 }
 
-async function apply(changes: Change[], to: 'before' | 'after') {
+async function apply(changes: RowChange[], to: 'before' | 'after') {
   await db.transaction('rw', db.workouts, db.items, db.sets, async () => {
     for (const c of changes) {
       const table = db[c.table] as unknown as DexieTable<Row, string>;

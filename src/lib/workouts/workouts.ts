@@ -9,15 +9,15 @@ import { byPosition } from './order';
 // Two hours without one and it has ended - long enough for a long cardio block between sets.
 // Later edits then don't move its end, and the app no longer opens into it. A change before
 // then counts the break as part of the workout.
-export const PAUSE_AFTER = 10 * 60 * 1000;
-export const END_AFTER = 2 * 60 * 60 * 1000;
+const PAUSE_AFTER = 10 * 60 * 1000;
+const END_AFTER = 2 * 60 * 60 * 1000;
 
 export type WorkoutState = 'going' | 'paused' | 'ended' | 'planned' | 'missed';
 
-/** Whether a workout is going (changed in the last 10 minutes), paused or ended (two hours). */
 /** What decides a workout's state: its last change, and for a planned one its day. */
 type StateOf = Pick<Workout, 'lastActivityAt'> & Partial<Pick<Workout, 'date' | 'planned'>>;
 
+/** Whether a workout is going (changed in the last 10 minutes), paused or ended (two hours). */
 export function workoutState(workout: StateOf, now = Date.now()): WorkoutState {
   // Planned and not started: still to come today or later, missed once its day is gone
   if (workout.planned) return workout.date! < localDate(new Date(now)) ? 'missed' : 'planned';

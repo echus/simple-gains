@@ -40,7 +40,7 @@ export interface WebDavAccount {
 }
 
 /** The server turned down the username or password: the user needs to enter them again. */
-export class WebDavAuthError extends SignedOutError {
+class WebDavAuthError extends SignedOutError {
   constructor() {
     super('The WebDAV server did not accept the username or password.');
   }
@@ -50,7 +50,7 @@ export class WebDavAuthError extends SignedOutError {
  * The server couldn't be reached at all: offline, or the request was cut off. Or the server
  * doesn't allow the app's origin, which the browser reports the same way.
  */
-export class WebDavUnreachableError extends Error {
+class WebDavUnreachableError extends Error {
   constructor() {
     super('Cannot connect to the WebDAV server. The app will try again.');
   }
@@ -96,16 +96,16 @@ function basicAuth(username: string, password: string): string {
 const PROPFIND = `<?xml version="1.0" encoding="utf-8"?>
 <d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:getlastmodified/></d:prop></d:propfind>`;
 
-interface Entry {
+interface Listed {
   name: string;
   version: string; // changes whenever the file does
   modifiedAt: number; // ms, by the server's clock
 }
 
 /** The files in a PROPFIND reply. Servers differ in namespace prefixes and href forms. */
-function parseListing(xml: string): Entry[] {
+function parseListing(xml: string): Listed[] {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  const entries: Entry[] = [];
+  const entries: Listed[] = [];
   for (const response of doc.getElementsByTagNameNS('DAV:', 'response')) {
     const prop = (name: string) =>
       response.getElementsByTagNameNS('DAV:', name)[0]?.textContent?.trim() || null;
@@ -178,17 +178,17 @@ export class WebDavBackend implements SyncBackend {
     }
   }
 
-  private listing?: Promise<Entry[]>;
+  private listing?: Promise<Listed[]>;
 
   /**
    * Every device's data file, this one's included. Listed once per backend (one per sync),
    * so tidying and pulling share one request.
    */
-  private list(): Promise<Entry[]> {
+  private list(): Promise<Listed[]> {
     return (this.listing ??= this.listFiles());
   }
 
-  private async listFiles(): Promise<Entry[]> {
+  private async listFiles(): Promise<Listed[]> {
     try {
       const res = await this.propfind(this.folder, '1');
       return parseListing(await res.text()).filter((f) => isDeviceFile(f.name));
@@ -198,7 +198,7 @@ export class WebDavBackend implements SyncBackend {
     }
   }
 
-  private async download(file: Entry): Promise<RemoteFile | null> {
+  private async download(file: Listed): Promise<RemoteFile | null> {
     try {
       const res = await this.call(this.folder + file.name);
       return { name: file.name, json: await res.text(), modifiedAt: file.modifiedAt };

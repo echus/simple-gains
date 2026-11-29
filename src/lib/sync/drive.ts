@@ -22,7 +22,7 @@ class DriveNotFoundError extends Error {
 }
 
 /** Drive couldn't be reached at all (offline, or the request was cut off): try again later. */
-export class DriveUnreachableError extends Error {
+class DriveUnreachableError extends Error {
   constructor() {
     super('Cannot connect to Google Drive. The app will try again.');
   }
