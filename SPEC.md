@@ -328,13 +328,15 @@ matter.
 - In the unit set in the menu - sets done in the other are converted
 - One set: "60 kg × 8"
 - It starts "Last time:", e.g. "Last time: 3×8 @ 60 kg". The day of that workout shows on hover
-- A long one wraps onto a second line, kept to the right
+- Weights that change - each run of one weight is a part, its reps after it. Parts are apart
+  with " · ". A long one wraps between parts, kept to the right
 
 | Sets last time | Hint |
 | --- | --- |
 | 60×8, 60×8, 60×8 | 3×8 @ 60 kg |
 | 60×8, 60×8, 60×6 | 60 kg × 8, 8, 6 |
-| 60×8, 62.5×6, 62.5×5 | 60×8, 62.5×6, 62.5×5 kg |
+| 60×8, 62.5×6, 62.5×5 | 60×8 · 62.5×6, 5 kg |
+| 60×8, 65×5, 60×8 | 60×8 · 65×5 · 60×8 kg |
 | −20×8, −20×8 | 2×8 @ −20 kg |
 | None | No hint |
 

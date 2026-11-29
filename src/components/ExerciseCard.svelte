@@ -9,7 +9,7 @@
   import { sortable } from '$lib/ui/drag-and-drop';
   import { watch } from '$lib/ui/live';
   import { formatDate } from '$lib/workouts/dates';
-  import { formatLastTime, lastTime, type LastTime } from '$lib/workouts/last-time';
+  import { lastTime, lastTimeParts, type LastTime } from '$lib/workouts/last-time';
   import { units } from '$lib/settings.svelte';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
@@ -167,8 +167,13 @@
           ><Icon svg={ui.plus} size={12} />Add set</button
         >
         {#if last}
-          {@const said = formatLastTime(last.sets, units.value)}
-          <p class="last" title="On {formatDate(last.date)}">Last time: {said}</p>
+          <!-- Each part whole on its line: a long one wraps between parts, not inside one -->
+          <p class="last" title="On {formatDate(last.date)}">
+            Last time:
+            {#each lastTimeParts(last.sets, units.value) as part, i (i)}{#if i}<span class="dot">{' · '}</span>{/if}<span
+                class="part">{part}</span
+              >{/each}
+          </p>
         {/if}
       </div>
     </div>
@@ -297,6 +302,10 @@
   }
 
   /* Small and grey, at the foot's right. A long one wraps, kept to the right */
+  .last .part {
+    white-space: nowrap;
+  }
+
   .last {
     min-width: 0;
     margin: 0 4px 0 auto;
