@@ -1,10 +1,9 @@
 <script lang="ts">
   import { slide } from 'svelte/transition';
   import Icon from './Icon.svelte';
-  import ExercisePicker from './ExercisePicker.svelte';
   import SetRow from './SetRow.svelte';
-  import { findMatches, type Candidate } from '$lib/exercises/match';
   import TextField from './TextField.svelte';
+  import { questionFor, resolveName } from '$lib/exercises/match';
   import { deleteItem, renameItem, updateItemNotes } from '$lib/workouts/items';
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
   import { addSet, moveSet, setLabels } from '$lib/workouts/sets';
@@ -15,7 +14,7 @@
   import { lastTimeShown } from '$lib/ui/last-time.svelte';
   import { units } from '$lib/settings.svelte';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
-  import type { WorkoutItem, WorkoutSet } from '$lib/types';
+  import type { Exercise, WorkoutItem, WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
   // One exercise in a workout: its name, its note, its sets and a row to add a set. The ⋮ menu
@@ -47,85 +46,32 @@
   const clean = (name: string | null) => name?.trim().replace(/\s+/g, ' ') ?? '';
   const typedName = $derived(clean(nameDraft));
 
-  // While a new name is typed: the exercises it may be (see match.ts), for the picker under it.
-  // The active row is the strong match if there is one, and otherwise Create - Enter, or leaving
-  // the field, takes it. Nothing unsure is taken without being picked
-  let candidates = $state.raw<Candidate[]>([]);
-  let shownFor = ''; // the name the candidates are for
-  let active = $state(0);
-  const picking = $derived(nameDraft !== null && typedName !== '' && typedName !== item.nameAsTyped);
-  let lookup = 0;
-  $effect(() => {
-    const typed = typedName;
-    if (!picking) return;
-    const mine = ++lookup;
-    findMatches(typed).then((m) => {
-      if (mine !== lookup) return; // typed on since
-      // Looked up again for the same name (the workout redrew): the row moved to stays
-      const again = shownFor === typed && active <= m.candidates.length;
-      candidates = m.candidates;
-      shownFor = typed;
-      if (!again) active = m.strong ? m.candidates.indexOf(m.strong) : m.candidates.length;
-    });
-  });
-
-  /** Gives the exercise the typed name, with the picker's row `row` (candidates.length: Create). */
-  function take(typed: string, row: number) {
-    const c = candidates[row];
-    if (!c) return change(() => renameItem(item.id, typed));
-    // An exact name keeps what was typed. Otherwise the card shows the exercise's own name, and
-    // the typed one becomes its alias, an exact match next time
-    if (c.exact) change(() => renameItem(item.id, typed, { exerciseId: c.exercise.id }));
-    else change(() => renameItem(item.id, c.exercise.displayName, { exerciseId: c.exercise.id, alias: typed }));
-  }
-
-  /**
-   * Enter, or a row tapped: that row, and the field is left. Enter before the list has caught up
-   * with the last letter typed takes what leaving would - the list shown was for another name.
-   */
-  function pickRow(row: number, input: HTMLInputElement | null) {
-    const typed = typedName;
-    nameDraft = null; // so leaving the field doesn't take a row again
-    if (typed && typed !== item.nameAsTyped) {
-      if (shownFor === typed) take(typed, row);
-      else takeBest(typed);
-    }
-    input?.blur();
-  }
-
-  /** The strong match for a name, or else an exercise of its own. */
-  async function takeBest(typed: string) {
-    const m = await findMatches(typed);
-    candidates = m.candidates;
-    shownFor = typed;
-    take(typed, m.strong ? m.candidates.indexOf(m.strong) : m.candidates.length);
-  }
-
-  /** Leaving the field takes the active row - the strong match, or Create. */
-  function saveName() {
+  // A new name is matched without asking (see resolveName): a known exercise, or one of its own.
+  // The card shows the name as typed either way
+  async function saveName() {
     const typed = typedName;
     nameDraft = null;
     if (isLeavingForUndo()) return; // undo wins over a name not yet saved
-    if (typed && typed !== item.nameAsTyped) takeBest(typed);
+    if (!typed || typed === item.nameAsTyped) return;
+    const r = await resolveName(typed, item.workoutId);
+    if (r.kind === 'exercise')
+      change(() => renameItem(item.id, typed, { exerciseId: r.exerciseId, alias: r.learnt ? typed : undefined }));
+    else change(() => renameItem(item.id, typed));
   }
 
-  let nameField = $state<HTMLInputElement>();
+  // Asked only when the name could be more than one exercise already logged: which is it? The
+  // answer is saved as the name's alias, so it's never asked again
+  let question = $state.raw<Exercise[] | null>(null);
+  $effect(() => {
+    const { nameAsTyped, workoutId, exerciseId } = item;
+    let current = true;
+    if (nameAsTyped && exerciseId) questionFor(nameAsTyped, workoutId, exerciseId).then((q) => current && (question = q));
+    else question = null;
+    return () => (current = false);
+  });
 
-  function nameKeys(e: KeyboardEvent & { currentTarget: HTMLInputElement }) {
-    const rows = candidates.length + 1;
-    if (e.key === 'ArrowDown' && picking) {
-      e.preventDefault();
-      active = (active + 1) % rows;
-    } else if (e.key === 'ArrowUp' && picking) {
-      e.preventDefault();
-      active = (active + rows - 1) % rows;
-    } else if (e.key === 'Enter') {
-      if (picking) pickRow(active, e.currentTarget);
-      else e.currentTarget.blur();
-    } else if (e.key === 'Escape') {
-      nameDraft = null;
-      e.currentTarget.blur();
-    }
+  function answer(exerciseId: string) {
+    change(() => renameItem(item.id, item.nameAsTyped, { exerciseId, alias: item.nameAsTyped }));
   }
 
   // Folded: kept while the workout is open, not saved
@@ -165,13 +111,7 @@
       <span class="number" aria-hidden="true">{number}.</span>
       <input
         class="name"
-        bind:this={nameField}
-        role="combobox"
         aria-label="Exercise name"
-        aria-autocomplete="list"
-        aria-expanded={picking}
-        aria-controls="pick-{item.id}"
-        aria-activedescendant={picking ? `pick-${item.id}-${active}` : undefined}
         placeholder="Exercise name"
         autocomplete="off"
         autocapitalize="sentences"
@@ -180,17 +120,14 @@
         onfocus={() => (nameDraft = item.nameAsTyped)}
         oninput={(e) => (nameDraft = e.currentTarget.value)}
         onblur={saveName}
-        onkeydown={nameKeys}
+        onkeydown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') {
+            nameDraft = null;
+            e.currentTarget.blur();
+          }
+        }}
       />
-      {#if picking}
-        <ExercisePicker
-          id="pick-{item.id}"
-          typed={typedName}
-          {candidates}
-          {active}
-          pick={(row) => pickRow(row, nameField ?? null)}
-        />
-      {/if}
     </div>
     {#if folded}
       <span class="summary">{doneCount}/{sets.length} sets done</span>
@@ -226,6 +163,23 @@
       onclick={() => (collapsed = !collapsed)}><Icon svg={ui.caretDown} size={14} /></button
     >
   </div>
+
+  <!-- Only when the name could be more than one exercise already logged: which is it? Nothing
+       waits on it - sets go on being logged, under an exercise of its own until it's answered -->
+  {#if question}
+    <div class="ask" role="group" aria-label="Which exercise is {item.nameAsTyped}?">
+      <p>
+        “{item.nameAsTyped}” could be {question.length === 2 ? 'either of two' : `one of ${question.length}`} exercises
+        you've logged. Which is it?
+      </p>
+      <div class="answers">
+        {#each question as option (option.id)}
+          <button class="action answer" onclick={() => answer(option.id)}>{option.displayName}</button>
+        {/each}
+        <button class="action answer" onclick={() => answer(item.exerciseId)}>Neither, it's its own</button>
+      </div>
+    </div>
+  {/if}
 
   {#if !folded}
     <!-- Folding for an exercise drag takes as long as the drag waits for it (see Workout) -->
@@ -373,7 +327,6 @@
   }
 
   .title {
-    position: relative; /* for the picker under the name */
     display: flex;
     align-items: baseline;
     flex: 1;
@@ -469,6 +422,30 @@
 
   .toggle[aria-expanded='true'] :global(.glyph) {
     transform: rotate(180deg);
+  }
+
+  /* The question about a name: a tinted box under it, as last time's, the answers as small pills */
+  .ask {
+    margin: 4px 4px 10px;
+    padding: 10px 12px 12px;
+    border-radius: 10px;
+    background: var(--fill-quiet);
+    font-size: 0.85rem;
+  }
+
+  .ask p {
+    margin: 0 0 8px;
+  }
+
+  .answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .answer {
+    padding: 5px 12px;
+    font-size: 0.8rem;
   }
 
   /* Last time's sets: a tinted box under the foot, its day at the top. Its text further in on a

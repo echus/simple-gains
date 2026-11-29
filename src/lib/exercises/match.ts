@@ -156,7 +156,55 @@ export async function loadCatalog(): Promise<Catalog> {
   return catalog;
 }
 
-/** The exercises for a typed name on this device, best first. */
-export async function findMatches(name: string): Promise<Matches> {
-  return matchIn(name, await loadCatalog());
+/**
+ * What a typed name is, decided without asking:
+ *   exercise - a known one: a saved alias, a name word for word, a strong match, or the one
+ *              exercise among the likely ones that the user has logged before (`learnt`: save
+ *              the name as its alias, so it stays even once another is logged)
+ *   own      - an exercise of its own, by that name
+ *   ask      - more than one of the likely ones has been logged: the user says which
+ */
+export type Resolution =
+  | { kind: 'exercise'; exerciseId: string; learnt: boolean }
+  | { kind: 'own' }
+  | { kind: 'ask'; options: Exercise[] };
+
+/** Resolves a name against a catalog, `logged` being the exercises in the user's other workouts. */
+export function resolveIn(name: string, catalog: Catalog, logged: Set<string>): Resolution {
+  const { candidates, strong } = matchIn(name, catalog);
+  if (strong) return { kind: 'exercise', exerciseId: strong.exercise.id, learnt: false };
+  const known = candidates.filter((c) => c.score >= LISTED && logged.has(c.exercise.id));
+  if (known.length === 1) return { kind: 'exercise', exerciseId: known[0].exercise.id, learnt: true };
+  if (known.length > 1) return { kind: 'ask', options: known.map((c) => c.exercise) };
+  return { kind: 'own' };
+}
+
+/** The exercises in every workout but `workoutId`. */
+async function loggedExercises(workoutId: string): Promise<Set<string>> {
+  const items = await db.items.toArray();
+  return new Set(items.filter((i) => i.workoutId !== workoutId && i.exerciseId).map((i) => i.exerciseId));
+}
+
+/** What a name typed in a workout is (see resolveIn). */
+export async function resolveName(name: string, workoutId: string): Promise<Resolution> {
+  return resolveIn(name, await loadCatalog(), await loggedExercises(workoutId));
+}
+
+/**
+ * The question to put to the user about an exercise's name, if any: the exercises it may be,
+ * when it was given an exercise of its own because more than one of them has been logged. None
+ * once the name has an alias - an answer saves one.
+ */
+export async function questionFor(name: string, workoutId: string, exerciseId: string): Promise<Exercise[] | null> {
+  const catalog = await loadCatalog();
+  const key = normalise(name);
+  if (!key || catalog.aliases.has(key)) return null;
+  const own = catalog.exercises.get(exerciseId);
+  if (!own?.isCustom || normalise(own.displayName) !== key) return null;
+  // Asked as if this exercise of its own weren't there yet
+  catalog.names = catalog.names.filter((n) => n.exerciseId !== exerciseId);
+  const logged = await loggedExercises(workoutId);
+  logged.delete(exerciseId);
+  const r = resolveIn(name, catalog, logged);
+  return r.kind === 'ask' ? r.options : null;
 }

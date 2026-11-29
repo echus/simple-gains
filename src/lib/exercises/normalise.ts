@@ -2,7 +2,7 @@
 // punctuation, equipment shorthand, plurals and filler words don't count. Lift names such as
 // "RDL" are aliases, not shorthand - they stay out of here (see built-in.ts).
 
-/** Equipment written short. */
+/** Words written short: equipment, and "assist" for assisted. */
 const SHORTHAND: Record<string, string> = {
   db: 'dumbbell',
   dbs: 'dumbbell',
@@ -10,6 +10,7 @@ const SHORTHAND: Record<string, string> = {
   kb: 'kettlebell',
   kbs: 'kettlebell',
   ez: 'ez bar',
+  assist: 'assisted',
 };
 
 /** Words that carry nothing. */

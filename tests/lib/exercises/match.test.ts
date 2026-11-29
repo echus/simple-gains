@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInCatalog, matchIn, oneSlip, score } from '$lib/exercises/match';
+import { builtInCatalog, matchIn, oneSlip, resolveIn, score } from '$lib/exercises/match';
 import { normalise } from '$lib/exercises/normalise';
 import { BUILT_IN } from '$lib/exercises/built-in';
 import { EXAMPLES } from './name-examples';
@@ -77,5 +77,34 @@ describe('name examples', () => {
         .some((c) => c.exercise.id === id),
     );
     expect(found.length / withId.length).toBeGreaterThanOrEqual(0.95);
+  });
+});
+
+describe('resolveIn', () => {
+  const catalog = builtInCatalog();
+  const resolve = (name: string, logged: string[] = []) => resolveIn(name, catalog, new Set(logged));
+
+  it('takes a known name without asking', () => {
+    expect(resolve('Squat')).toEqual({ kind: 'exercise', exerciseId: 'barbell_back_squat', learnt: false });
+    expect(resolve('db shoulder press')).toMatchObject({ kind: 'exercise', exerciseId: 'dumbbell_shoulder_press' });
+  });
+
+  it('gives an unclear name an exercise of its own, unless the history settles it', () => {
+    expect(resolve('shoulder press')).toEqual({ kind: 'own' });
+    expect(resolve('shoulder press', ['dumbbell_shoulder_press', 'barbell_back_squat'])).toEqual({
+      kind: 'exercise',
+      exerciseId: 'dumbbell_shoulder_press',
+      learnt: true,
+    });
+  });
+
+  it('asks only when more than one likely exercise has been logged', () => {
+    const r = resolve('shoulder press', ['dumbbell_shoulder_press', 'machine_shoulder_press']);
+    expect(r.kind).toBe('ask');
+    expect(r.kind === 'ask' && r.options.map((e) => e.id).sort()).toEqual(['dumbbell_shoulder_press', 'machine_shoulder_press']);
+  });
+
+  it('reads "assist" as assisted', () => {
+    expect(normalise('assist pullup')).toBe(normalise('assisted pullup'));
   });
 });

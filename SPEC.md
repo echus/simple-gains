@@ -37,7 +37,6 @@ src/
   components/
     ExerciseCard.svelte     one exercise in a workout with its set rows and last time
     SetRow.svelte           set number, weight, reps and done
-    ExercisePicker.svelte   type-ahead to add or change an exercise
     UndoButton.svelte       undo in the header
     AppMenu.svelte          the header's Options menu (gear) - theme, metric or imperial
     Chart.svelte            SVG line chart
@@ -78,19 +77,17 @@ Workout.svelte          live query sees the change and redraws the card
 Adding an exercise:
 
 ```
-user types a name in the picker
+user types a name and leaves the field
   |
   v
-exercises/match.ts      alias lookup and then fuzzy candidates on each key press
+exercises/match.ts      resolves it: a known exercise, or one of its own (see Matching)
   |
   v
-ExercisePicker.svelte   user taps a candidate or "Create"
+workouts/items.ts       points the exercise to it, and starts from last time
   |
   v
-exercises/aliases.ts    saves the typed name as an alias of the pick
-  |
-  v
-workouts/items.ts       adds the exercise to the workout with its first set
+ExerciseCard.svelte     asks which, only when the name could be more than one exercise
+                        already logged - the answer is saved as the name's alias
 ```
 
 A CSV import:
@@ -287,13 +284,12 @@ src/lib/workouts/order.ts            fractional index order
 - The exercise name at the top of the card is a field. A new name changes the exercise for that
   item only - past workouts keep theirs. A blank name puts the old one back, or leaves a new one
   unnamed
-- While a new name is typed, the picker lists under it the exercises it may be (see Matching),
-  then "Create '<name>'". One row is active - the strong match when there is one, otherwise
-  Create. The arrow keys move it
-- Enter, or leaving the field, takes the active row. A tap takes any row. Nothing unsure is taken
-  without being picked
-- An exact name keeps what was typed. Any other pick shows the exercise's own name, and the typed
-  name is saved as its alias
+- Matching is silent - there is nothing to pick. The card always shows the name as typed. The
+  name saves on Enter or when the field is left (see Matching)
+- Asked only when the name could be more than one exercise already logged - a tinted box under
+  the name: '"shoulder press" could be either of two exercises you've logged. Which is it?' A pill
+  for each, and "Neither, it's its own". Sets go on being logged meanwhile. The answer is saved as
+  the name's alias - never asked again
 - Undo while a name is typed drops the name - the Undo button does not take the focus, undo lets
   go of the field itself
 - Exercise note - a text field under the card's name, always there. It shows "Add note" in grey
@@ -475,8 +471,8 @@ tests/lib/exercises/name-examples.ts  typed names with the exercise they must ma
 
 ### Built-in exercises
 
-The exercises that ship with the app. Any other exercise is a custom one that the user creates
-from the picker.
+The exercises that ship with the app. Any other exercise is a custom one, made for a name that
+matches none (see Matching).
 
 
 - About 100 common lifts, written by hand in `built-in.ts` - id, display name, `movement`,
@@ -506,7 +502,8 @@ Lift names such as "RDL" are aliases and not shorthand - they stay out of `norma
 
 ### Matching
 
-Matching runs only for a name with no alias.
+The user never sees matching - a name is placed without asking, and asked about only when it
+cannot be.
 
 ```
 typed name
@@ -515,14 +512,25 @@ typed name
 normalise               alias key
   |
   v
-alias lookup            exact match - the exercise is first in the picker and Enter adds it
+alias lookup            a saved alias, or a name or alias word for word - that exercise
   |
   v
 fuzzy score             against every alias and display name, best score for each exercise
   |
   v
-picker list             top 8 candidates and "Create '<typed name>'" at the end
+strong match            that exercise
+  |
+  v
+history                 the likely ones (0.5 or more) the user has logged in other workouts:
+                        one - that exercise, and the name is saved as its alias
+                        more than one - an exercise of its own, and the card asks which
+                        none - an exercise of its own
 ```
+
+- An exercise of its own takes the typed name. The same name again finds it, so its history
+  builds up - for one person a name nearly always means the same lift
+- A wrong silent merge would mix two lifts' numbers unseen. Two names for one lift only split
+  its history, which a merge can fix later
 
 Fuzzy score:
 
@@ -538,12 +546,12 @@ Fuzzy score:
 
 Starting thresholds, tuned against `name-examples.ts`:
 
-| Score | Picker | Import |
+| Score | Typed in a workout | Import |
 | --- | --- | --- |
-| A saved alias, or one exercise's name or alias word for word | First and highlighted | Matched with no review |
-| 0.85 or more and 0.15 ahead of the next exercise | First and highlighted | Matched with no review |
-| 0.5 to 0.85 | Listed | Review with the best one picked |
-| Below 0.5 | Listed only if nothing scores higher | Review with nothing picked |
+| A saved alias, or one exercise's name or alias word for word | That exercise | Matched with no review |
+| 0.85 or more on whole words and 0.15 ahead of the next exercise | That exercise | Matched with no review |
+| 0.5 to 0.85 | See history above | Review with the best one picked |
+| Below 0.5 | An exercise of its own | Review with nothing picked |
 
 - `name-examples.ts` pairs typed names with the right exercise id or "ask"
 - No example may match the wrong exercise with no review - those sets would go under the wrong
@@ -554,9 +562,11 @@ Starting thresholds, tuned against `name-examples.ts`:
 
 ### Aliases
 
-- Picking a candidate for a name that was not an exact match saves the typed name's key as its
-  alias - next time it is an exact match. A created exercise needs none - its name is exact
-- Undo of a pick leaves the alias - it is not part of the workout
+- A name placed by the user's history, or answered on the card, is saved as an alias - next time
+  it is an exact match, even once another likely exercise has been logged
+- "Neither, it's its own" saves the name as an alias of its own exercise, so it is not asked
+  again
+- Undo of an answer leaves the alias - it is not part of the workout
 - One alias points to one exercise. A later pick of another exercise for the same name moves
   the alias. Past workouts keep their `exerciseId`
 - `WorkoutItem.nameAsTyped` keeps the name as typed - the card, the history and the export show
@@ -688,7 +698,8 @@ loss in a round trip.
 ### Review
 
 - Lists only the names that need a pick (see Matching) with the row count of each
-- One tap on a name opens the picker. Its best candidate is picked already when there is one
+- One tap on a name lists the exercises it may be, best first, and "Its own exercise". Its best
+  candidate is picked already when there is one
 - Summary before the import - "42 sets across 6 workouts" and the counts of skipped duplicates
   and rows with errors
 - Nothing is written before Import. A failure part way writes nothing
@@ -725,8 +736,7 @@ The latest Chrome, Edge, Firefox and Safari on phones and computers.
 - Touch and mouse both work in every browser - a laptop with a touch screen gets swipe and
   drag by finger
 - A computer screen shows one centred column - the app is a list and wider rows would not help
-- Keyboard - Tab moves through weight and reps in row order. Enter in the picker adds the
-  highlighted exercise
+- Keyboard - Tab moves through weight and reps in row order
 
 Features that some browsers lack are detected and have a fallback.
 
@@ -807,7 +817,7 @@ tests/browser/   Playwright on the production build
 
 ### AI name matching
 
-- An extra step between the fuzzy score and the picker list, behind a setting that is off by
+- An extra step between the fuzzy score and the history, behind a setting that is off by
   default
 - A small Worker in the same deploy holds the API key - the key never reaches the page
 - Sends the typed name and the top candidates with their ids and display names - nothing else
