@@ -51,7 +51,7 @@ src/
     workouts/               workout, item and set operations, undo, order, dates, repeat, last time, history
     exercises/              built-in list, normalising, matching, aliases
     csv/                    columns, export, parse, import plan, commit
-    ui/                     drag and drop, swipe, routes, live queries, database status
+    ui/                     drag and drop, routes, live queries, database status
 scripts/
   build-exercise-list.ts    writes the built-in list from free-exercise-db and exercise-picks.ts
   exercise-picks.ts         the picked exercises with their ids and hand-added attributes
@@ -237,8 +237,7 @@ src/lib/workouts/order.ts            fractional index order
 
 | Part | Tap | Other |
 | --- | --- | --- |
-| Handle | | Drag (see Gestures) |
-| Set label | Toggles warm-up | Spelled out - "Warm up", then "Set 1", "Set 2" for working sets without the warm-ups. Same size and weight as the set numbers |
+| Set label | Toggles warm-up - also the handle to drag the set (see Gestures) | Spelled out - "Warm up", then "Set 1", "Set 2" for working sets without the warm-ups. Same size and weight as the set numbers |
 | Weight | Decimal keypad (`inputmode="decimal"`) | |
 | Reps | Number keypad (`inputmode="numeric"`) | |
 | ✓ | Toggles done | Only once the set has a weight and reps - 0 kg counts. The tick pops in, filled green |
@@ -324,19 +323,17 @@ typed there does not matter.
 
 | Gesture | On | Does |
 | --- | --- | --- |
-| Press and move on the handle | Set row, card header | Drag - picks up at once with no hold |
-| Swipe left | Set row | Delete - undo brings it back |
-| Tap | Fields, ✓, set number | Edit, done, warm-up |
+| Hold, then move | Set label, exercise name | Drag by finger - as tasks in Dumb Tasks |
+| Press and move | Set label, exercise name | Drag by mouse |
+| Tap | Fields, ✓, set label | Edit, done, warm-up |
 | Mouse | × on a set row on hover, just left of the tick (windows 420px and wider), the exercise's ⋮ menu | Delete |
 
-- Long press is not used - it would clash with text selection in the number fields and with
-  the browser's own menus
-- The handle has `touch-action: none` so a finger on it drags and does not scroll
-- A swipe that starts within 20 px of either screen edge is ignored - the edges belong to the
-  browser's back and forward gestures
-- A move of more than 10 px that is more sideways than up or down becomes a swipe. Anything
-  else scrolls the page
-- Released past 40% of the row width - deletes. Less - the row snaps back
+- A finger picks up after a 200 ms hold. Moving first scrolls the page - the handles are big
+  and a finger scrolling often lands on them
+- A mouse picks up once it moves 8 px
+- A finger in a name being typed is for the text. A mouse there drags only on a clear move up
+  or down - sideways selects text
+- No swipe to delete
 
 ### Undo and redo
 
@@ -371,7 +368,7 @@ Custom code for mouse and touch - the browser's drag and drop is unreliable on t
 show the rows parting.
 
 - One Svelte action `sortable` for any list - the exercise list and the set list in each
-  card use the same code
+  card use the same code. It is given the handle and the move to call
 - Each list is its own `ul` and a row moves only within its own list
 - A set cannot move to another exercise - deleting it and adding it there is quicker than
   aiming at another card
@@ -386,20 +383,22 @@ The drag files start as copies of [`src/lib/ui/drag-*.ts`](https://github.com/ec
 
 | Dumb Tasks | Simple Gains |
 | --- | --- |
-| Long press anywhere on the row picks up | Press on the handle picks up at once |
+| Long press anywhere on the row picks up | Long press on the handle - the set label or the exercise name |
 | Tasks, buckets and tabs in the code | Any list given to the action |
 | Moves between lists and onto tabs | No moves between lists |
 | One row height | Exercise drag collapses the cards first |
+| Swipe to delete | None |
 
 ### Dragging an exercise
 
 A card with many sets can be taller than the screen. So an exercise drag goes like this:
 
 ```
-press on the card's handle
+pick up by the exercise name
   |
   v
-every card collapses to its header
+every card collapses to its header, with no animation. The page scrolls so the picked card
+stays under the finger
   |
   v
 row heights are measured on the collapsed cards
@@ -408,7 +407,7 @@ row heights are measured on the collapsed cards
 drag as in any list
   |
   v
-drop - the cards expand again
+drop - the cards expand again, except those folded before
 ```
 
 ## Exercise naming
@@ -667,8 +666,8 @@ The latest Chrome, Edge, Firefox and Safari on phones and computers.
 - Every feature works in a normal tab - install is never required
 - Every browser on iPhone and iPad is WebKit - Chrome, Edge and Firefox there behave as Safari
 - iOS clears site data after 7 days without a visit unless the app is on the home screen
-- Touch and mouse both work in every browser - a laptop with a touch screen gets swipe and
-  drag by finger
+- Touch and mouse both work in every browser - a laptop with a touch screen gets drag by
+  finger
 - A computer screen shows one centred column - the app is a list and wider rows would not help
 - Keyboard - Tab moves through weight and reps in row order. Enter in the picker adds the
   highlighted exercise
@@ -707,8 +706,8 @@ tests/browser/   Playwright on the production build
 
 - Browser tests run in Chromium, Firefox and WebKit - Chromium covers Chrome and Edge
 - Each engine runs at a phone size with touch and at a computer size with a mouse
-- Touch drag and swipe are also checked by hand on a real iPhone and Android phone - emulated
-  touch misses scrolling and the screen edge gestures
+- Touch drag is also checked by hand on a real iPhone and Android phone - emulated touch
+  misses scrolling and the long press menus
 
 | Test | Checks |
 | --- | --- |
@@ -717,7 +716,6 @@ tests/browser/   Playwright on the production build
 | CSV samples | A file with only the required columns and a converted 1FIT file import |
 | Last time | Each case in the Last time table |
 | Browser drag | Exercises and sets by mouse and by touch on a 360 px wide phone screen |
-| Browser swipe | Delete and undo. Swipes from a screen edge are ignored |
 | Browser offline | The app loads and saves with the network off |
 
 ## Plans
@@ -725,11 +723,28 @@ tests/browser/   Playwright on the production build
 ### Build order
 
 1. Data model, IndexedDB and the workout screen with exercises by name only and sets
-2. Swipe to delete, drag to reorder, last time
-3. Built-in exercise list, normalising, matching and aliases
-4. CSV export and import with the review - import needs the matcher
-5. Workout list, exercise history and the chart
-6. PWA install and a couple of weeks of use in real sessions
+2. Drag to reorder exercises and sets
+3. Last time
+4. Built-in exercise list, normalising, matching and aliases
+5. CSV export and import with the review - import needs the matcher
+6. Workout list, exercise history and the chart
+7. PWA install and a couple of weeks of use in real sessions
+8. Planned workouts and blocks
+
+### Planned workouts and blocks
+
+- A planned workout is a workout on a later day, with its exercises and the sets to aim for -
+  weight and reps filled in, none done
+- On its day it opens as the day's workout and starts the timer at the first change. Unchanged
+  by the end of its day, it stays in the list as missed
+- A block is a named run of weeks, e.g. "Hypertrophy" for 8 weeks from a start date. It holds
+  the workouts of a week, each on a weekday - "Upper A" on Monday, "Lower A" on Tuesday
+- A block makes the planned workouts for its weeks. Changing the block changes the planned
+  workouts not yet started
+- The calendar shows each block as a band of colour across its days, with the block's name and
+  week, e.g. "Hypertrophy · week 3 of 8"
+- Planned days show as an outline. Done days stay filled
+- No progression - the weights in a block stay as entered until changed by hand
 
 ### AI name matching
 
@@ -793,6 +808,6 @@ Optional sync with the same design as the [sync in Dumb Tasks](https://github.co
 
 - Accounts in the app - sync uses the user's own Google Drive or WebDAV server
 - Sharing or social features
-- Programs and progression schemes
+- Progression schemes - weights that go up by themselves from week to week
 - Rest timers, plate calculators, body measurements, nutrition and wearables
 - A native app
