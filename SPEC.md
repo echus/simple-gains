@@ -39,7 +39,7 @@ src/
     SetRow.svelte           set number, weight, reps and done
     ExercisePicker.svelte   type-ahead to add or change an exercise
     UndoButton.svelte       undo in the header
-    AppMenu.svelte          the header's ⋮ menu - theme, metric or imperial, and redo
+    AppMenu.svelte          the header's ⋮ Options menu - theme, metric or imperial
     Chart.svelte            SVG line chart
     TextField.svelte        text field that writes on every key press
   lib/                      everything that is not a component, imported as $lib
@@ -185,8 +185,8 @@ Hash routes keep the system back button inside the installed app.
 - The app opens into a workout that has not ended - opening the phone mid-session goes straight
   back to it
 - Otherwise it opens on the workout list
-- The header has the "simple gains" text mark, undo and a ⋮ menu with a light/dark switch and
-  redo, laid out as in the Dumb Tasks redesign
+- The header has the "simple gains" text mark, undo (on a workout) and a ⋮ Options menu with
+  light/dark and metric/imperial switches, laid out as in the Dumb Tasks redesign
 - "Loading workouts..." shows only if the database takes over 300 ms - it is usually there at once
 - The look follows the Dumb Tasks redesign: a thin border round the sheet and hairlines between
   its rows, medium (500) title weights, one light tint for keyboard focus and raised pill buttons
@@ -249,7 +249,7 @@ src/lib/workouts/order.ts            fractional index order
 - Set labels and numbers are in ink. Only the units ("kg", "reps") and a blank field's "–" are grey
 - The fields have no fill or border, even while typing - the caret shows which one it is. A blank
   one shows a faint "–". The numbers are not bold
-- The app's ⋮ menu has a Metric/Imperial switch. New exercises use its unit, and so do sets
+- The ⋮ Options menu has a Metric/Imperial switch. New exercises use its unit, and so do sets
   with no weight yet. A set with a weight keeps its unit - relabelling its number would make it
   wrong. The unit after each weight is plain text
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number
@@ -334,7 +334,6 @@ typed there does not matter.
 ```
 src/lib/workouts/undo.svelte.ts      the steps and writing them back
 src/components/UndoButton.svelte     undo in the header, as in Dumb Tasks
-src/components/AppMenu.svelte        redo in the header's ⋮ menu
 ```
 
 - Every change to the open workout is a step - edits, ticks, adds, deletes and moves
@@ -343,8 +342,9 @@ src/components/AppMenu.svelte        redo in the header's ⋮ menu
 - The key presses of one visit to a field are one step
 - Deletes come back with the same ids and positions. No confirm dialog anywhere
 - The history covers the workout on screen and is cleared on leaving it
-- Undo is a button in the header, redo an item in its ⋮ menu - a delete or a tick does not ask
-  first, so undo is always one tap away
+- Undo is a button in the header, on a workout only - the list has nothing to undo. A delete or
+  a tick does not ask first, so undo is always one tap away. Redo is on the keyboard only - on a
+  phone it is almost never wanted
 - ⌘Z and ⇧⌘Z (Ctrl+Z and Ctrl+Y) outside text fields - inside one the browser's own text undo
   applies
 - Up to 100 steps

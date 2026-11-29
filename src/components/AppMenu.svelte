@@ -1,14 +1,13 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { history, redo } from '$lib/workouts/undo.svelte';
   import { setUnits, units } from '$lib/settings.svelte';
   import { effectiveTheme, setTheme } from '$lib/ui/theme.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // The rest of the app behind a button at the end of the header, as in Dumb Tasks - the theme,
-  // metric or imperial, and redo. The header keeps only what is needed often (undo).
+  // The app's options behind a button at the end of the header, as the menu in Dumb Tasks - the
+  // theme and metric or imperial. Redo is on the keyboard only (see UndoButton).
 
-  // stopped: the database can't be used, so there's nothing to redo
+  // stopped: the database can't be used, so units can't be saved
   let { stopped = false }: { stopped?: boolean } = $props();
 
   let menu = $state<HTMLElement>();
@@ -37,12 +36,12 @@
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
 <div class="app-menu" bind:this={menu}>
-  <button class="icon-button" aria-label="More" title="More" aria-expanded={open} onclick={() => (open = !open)}>
+  <button class="icon-button" aria-label="Options" title="Options" aria-expanded={open} onclick={() => (open = !open)}>
     <Icon svg={ui.more} size={18} />
   </button>
 
   {#if open}
-    <div class="menu-panel panel" role="dialog" aria-label="More">
+    <div class="menu-panel panel" role="dialog" aria-label="Options">
       <!-- Both sides showing, at the top. Stays open, so it can be switched back at once -->
       <div class="theme-row">
         <div class="switch" role="group" aria-label="Theme">
@@ -63,18 +62,6 @@
               >
             {/each}
           </div>
-        </div>
-        <div class="rows">
-          <button
-            class="item"
-            disabled={!history.canRedo}
-            onclick={() => {
-              open = false;
-              redo();
-            }}
-          >
-            <span class="icon"><Icon svg={ui.redo} size={14} /></span>Redo
-          </button>
         </div>
       {/if}
     </div>
@@ -120,40 +107,5 @@
 
   .theme-row {
     padding: 6px;
-  }
-
-  .item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 6px 10px;
-    border: none;
-    border-radius: calc(var(--radius-float) - 4px); /* inside the menu's corner and padding */
-    background: none;
-    color: var(--text);
-    font-size: 0.9rem;
-    text-align: left;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  /* The same tint as the keyboard's focus (app.css) */
-  .item:hover:not(:disabled) {
-    background: var(--tint-focus);
-  }
-
-  .item:disabled {
-    color: var(--icon-disabled);
-    cursor: default;
-  }
-
-  .icon {
-    display: inline-grid;
-    color: var(--muted);
-  }
-
-  .item:disabled .icon {
-    color: inherit;
   }
 </style>

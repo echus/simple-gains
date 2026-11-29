@@ -4,7 +4,7 @@
   import * as ui from '$lib/ui/icons';
 
   // As in Dumb Tasks: undo stays in the header - a delete or a tick is one tap and does not ask
-  // first. Redo is in the app menu (AppMenu) and on the keyboard.
+  // first. Redo is on the keyboard only: on a phone it's almost never wanted.
 
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   const mod = mac ? '⌘' : 'Ctrl+';

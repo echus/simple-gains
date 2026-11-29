@@ -28,7 +28,8 @@
   </h1>
   <!-- Positioned, so the menu's panel lines up with the header's right edge -->
   <div class="header-actions">
-    {#if !stopped}<UndoButton />{/if}
+    <!-- Undo covers the open workout only, so it shows there alone -->
+    {#if !stopped && router.route.screen === 'workout'}<UndoButton />{/if}
     <AppMenu {stopped} />
   </div>
 </header>
