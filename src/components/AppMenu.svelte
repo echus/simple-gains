@@ -106,8 +106,8 @@
     color: var(--accent);
   }
 
-  /* A little padding round compact rows, the switch (app.css) on top and a hairline between
-     the parts (app.css). Only as wide as its widest row */
+  /* A little padding round compact rows, the switches (app.css) on top. No lines between the
+     parts, just a little room. Only as wide as its widest row */
   .panel {
     width: min-content;
     padding: 4px;

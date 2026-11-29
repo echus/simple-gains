@@ -255,10 +255,6 @@ textarea:focus-visible {
     0 4px 16px rgb(0 0 0 / 0.08);
 }
 
-.menu-panel > * + * {
-  border-top: 1px solid var(--hairline);
-}
-
 ::selection {
   background: var(--accent);
   color: var(--on-accent);
