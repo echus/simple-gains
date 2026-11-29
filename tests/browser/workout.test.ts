@@ -532,3 +532,22 @@ test('shows last time for an exercise, and a new one starts from it', async ({ p
   await expect(card.getByLabel('Set 2 weight in kg')).toHaveValue('60');
   await expect(card.getByRole('list', { name: 'Sets of squat' }).locator(':scope > li')).toHaveCount(2);
 });
+
+test('opens last time for the one exercise tapped', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 23, 18, 0) });
+  await startWorkout(page);
+  for (const name of ['Squat', 'Deadlift']) {
+    await addExercise(page, name);
+    const card = exercise(page, name);
+    await card.getByLabel('Set 1 weight in kg').fill('60');
+    await card.getByLabel('Set 1 reps').fill('5');
+    await card.getByRole('button', { name: 'Set 1 done' }).click();
+    await expect(card.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'true');
+  }
+  await page.clock.setSystemTime(new Date(2026, 10, 26, 18, 0));
+  await startWorkout(page);
+  for (const name of ['Squat', 'Deadlift']) await addExercise(page, name);
+  await exercise(page, 'Squat').getByRole('button', { name: 'Last time' }).click();
+  await expect(exercise(page, 'Squat').locator('.last')).toBeVisible();
+  await expect(exercise(page, 'Deadlift').locator('.last')).toHaveCount(0);
+});

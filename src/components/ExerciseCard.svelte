@@ -267,9 +267,9 @@
             >
             <button
               class="chip toggle"
-              aria-expanded={lastTimeShown.open}
+              aria-expanded={!!lastTimeShown[item.id]}
               aria-controls="last-{item.id}"
-              onclick={() => (lastTimeShown.open = !lastTimeShown.open)}
+              onclick={() => (lastTimeShown[item.id] = !lastTimeShown[item.id])}
               >Last time<Icon svg={ui.caretDown} size={10} /></button
             >
           </div>
@@ -278,7 +278,7 @@
 
       <!-- Last time's sets in a tinted box under the foot, with its day: a row each, reps
            first, lined up on the × -->
-      {#if last && lastTimeShown.open}
+      {#if last && lastTimeShown[item.id]}
         <div class="past" id="last-{item.id}" transition:slide={{ duration: MOTION }}>
           <p class="caption">Last time · {formatDate(last.date)}</p>
           <div class="last">
@@ -474,7 +474,7 @@
   /* Last time's sets: a tinted box under the foot, its day at the top. Its text further in on a
      wider screen, where the box is wide and the rows short */
   .past {
-    margin: 8px 4px 0;
+    margin: 12px 4px 0; /* as far from Add set as the card's foot is below it */
     padding: 8px 12px 10px;
     border-radius: 10px;
     background: var(--fill-quiet);

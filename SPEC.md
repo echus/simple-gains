@@ -333,7 +333,7 @@ Last time is the latest earlier workout where the exercise has a done working se
 - Last time's sets are shut to start - the sets start from them, so they are for looking back
   once they have changed. A tap on the chip opens a tinted box under the foot, headed with the
   day - "Last time · Mon, Nov 23". Another tap shuts it
-- One switch for every exercise, kept while the app is open (`ui/last-time.svelte.ts`)
+- Each exercise has its own switch, kept while the app is open (`ui/last-time.svelte.ts`)
 - They fit beside Add set on a 360 px phone with weights up to 4 figures. Wider than that, they
   go under it
 - From 480 px wide the box's text sits further in - the box is wide and its rows are short
