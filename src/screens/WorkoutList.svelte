@@ -262,7 +262,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--done);
+    color: var(--done-ink);
     font-size: 0.9em;
     font-weight: 500;
   }
@@ -271,7 +271,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--done);
+    background: var(--done-ink);
     animation: breathe 2s ease-in-out infinite;
   }
 

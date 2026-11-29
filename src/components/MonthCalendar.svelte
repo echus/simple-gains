@@ -171,13 +171,13 @@
 
   @media (hover: hover) {
     .worked:not(.picked):hover {
-      box-shadow: inset 0 0 0 1px var(--done);
+      box-shadow: inset 0 0 0 1px var(--done-ink);
     }
   }
 
   /* The day listed on its own: a ring in the tick's green */
   .picked {
-    box-shadow: inset 0 0 0 2px var(--done);
+    box-shadow: inset 0 0 0 2px var(--done-ink);
   }
 
   /* Today: a dot under the date */

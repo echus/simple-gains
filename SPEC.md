@@ -190,6 +190,9 @@ Hash routes keep the system back button inside the installed app.
   menu, titled "Options", with light/dark and metric/imperial switches, laid out as in the Dumb
   Tasks redesign
 - "Loading workouts..." shows only if the database takes over 300 ms - it is usually there at once
+- One green for everything done - a fresh, slightly teal mint (#4ade80). The tick is filled with
+  it, done set rows and calendar days are washes of it, and "In progress" and the picked day's
+  ring are written in it - a deeper shade of it on white, so it reads
 - The look follows the Dumb Tasks redesign: a thin border round the sheet and hairlines between
   its rows, medium (500) title weights, one light tint for keyboard focus and raised pill buttons
   (.action) for Add set and Add exercise, as for Connect Google Drive there
@@ -517,8 +520,7 @@ src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at
   most 40px, with the month centred straight on the page - no panel behind it
-- Days with a workout are filled with green - the faint done green in dark mode, a brighter one
-  in light mode so it shows on the grey page - today has a dot under its date and
+- Days with a workout are filled with a wash of the done green - today has a dot under its date and
   days still to come are fainter. A tap on a workout day lists only that day, ringed in green.
   "Whole month" beside the line over the list, the month's name or the same day again lists
   the month again. The
