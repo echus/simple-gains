@@ -769,13 +769,22 @@ Features that some browsers lack are detected and have a fallback.
 ## PWA and hosting
 
 ```
-vite.config.ts       manifest and service worker (vite-plugin-pwa)
-src/lib/startup.ts   persistent storage
+vite.config.ts                     manifest and service worker (vite-plugin-pwa)
+src/lib/startup.ts                 persistent storage
+src/lib/ui/install.svelte.ts       how this browser installs it, and its prompt
+src/components/InstallSection.svelte   "Install app" in the Options menu
+scripts/make-icons.js              home screen icons from the favicon's g
 wrangler.jsonc       Cloudflare Workers with static assets
 public/_headers      security headers, no-cache on the page shell, noindex on previews
 ```
 
 - The service worker caches the whole app - it works with no network after the first visit
+- "Install app" in the Options menu - a button for the browser's own prompt (Chrome, Edge),
+  otherwise the steps for that browser (Add to Home Screen on iPhone and iPad, File > Add to Dock
+  in Safari on a Mac, the browser menu on Android). It shows until the app runs installed. A
+  browser tab on a device that has the app already says so, where the browser can tell
+- Home screen icons are the favicon's g in ink on white to the edges - the phone rounds the
+  corners. The maskable one has the g smaller, inside the middle 80% Android keeps
 - A new version waits and takes over the next time the app opens - a reload mid-set would close
   the keypad
 - Static assets only. The Worker is attached to simplegains.app - www gets a 301 Redirect Rule

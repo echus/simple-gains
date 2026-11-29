@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import InstallSection from './InstallSection.svelte';
   import { setUnits, units } from '$lib/settings.svelte';
   import { effectiveTheme, setTheme } from '$lib/ui/theme.svelte';
   import { exportCsv } from '$lib/csv/export';
@@ -104,6 +105,7 @@
           >
           <input bind:this={fileInput} class="file" type="file" accept=".csv,text/csv" aria-label="CSV file to import" onchange={importFile} />
         </div>
+        <div class="data"><InstallSection /></div>
       {/if}
     </div>
   {/if}

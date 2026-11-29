@@ -13,6 +13,7 @@ export { default as more } from '@phosphor-icons/core/assets/bold/dots-three-ver
 export { default as exportFile } from '@phosphor-icons/core/assets/bold/download-simple-bold.svg?raw';
 export { default as importFile } from '@phosphor-icons/core/assets/bold/upload-simple-bold.svg?raw';
 export { default as chart } from '@phosphor-icons/core/assets/bold/chart-line-up-bold.svg?raw';
+export { default as install } from '@phosphor-icons/core/assets/bold/device-mobile-bold.svg?raw';
 export { default as gear } from '@phosphor-icons/core/assets/bold/gear-six-bold.svg?raw';
 export { default as enter } from '@phosphor-icons/core/assets/bold/arrow-elbow-down-left-bold.svg?raw';
 export { default as sun } from '@phosphor-icons/core/assets/fill/sun-fill.svg?raw';

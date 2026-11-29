@@ -7,6 +7,7 @@ import App from './App.svelte';
 import { db, isDatabaseNewer } from '$lib/db';
 import { loadUnits } from '$lib/settings.svelte';
 import { requestPersistentStorage } from '$lib/startup';
+import { watchInstall } from '$lib/ui/install.svelte';
 import { placeInDay, workoutToResume } from '$lib/workouts/workouts';
 import { go, router, workoutPath } from '$lib/ui/routes.svelte';
 import { showOutdated, showReady, showRetrying, showUnreadable } from '$lib/ui/status.svelte';
@@ -15,6 +16,9 @@ import { showOutdated, showReady, showRetrying, showUnreadable } from '$lib/ui/s
 function stopUsingDatabase() {
   db.close({ disableAutoOpen: true });
 }
+
+// Before the browser's install prompt can arrive
+watchInstall();
 
 async function start() {
   // Shown straight away, with "Loading" until the database has opened
