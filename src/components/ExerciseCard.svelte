@@ -64,7 +64,7 @@
   <div class="head">
     <div class="title">
       <!-- Its place in the workout: shown, not edited. A handle too, as the name -->
-      <span class="number" aria-hidden="true">{number}</span>
+      <span class="number" aria-hidden="true">{number}.</span>
       <input
         class="name"
         aria-label="Exercise name"
@@ -231,8 +231,8 @@
   /* Grey, so the name still leads */
   .number {
     flex: none;
-    min-width: 1.1em;
-    margin-right: 6px;
+    min-width: 1.4em;
+    margin-right: 4px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
     cursor: default;
