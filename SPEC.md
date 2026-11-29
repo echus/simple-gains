@@ -317,8 +317,9 @@ undo, from a tick to a note.
 src/lib/workouts/last-time.ts   the lookup and the hint's wording
 ```
 
-A grey line with a clock over each card's sets shows the latest earlier workout where the
-exercise has a done working set. It goes by `exerciseId` - the name typed there does not
+Small grey text with a clock at the right of each card's foot, beside "Add set", shows the
+latest earlier workout where the exercise has a done working set. It is out of the way of the
+sets - they start from it, so it is for looking back once they have changed. It goes by `exerciseId` - the name typed there does not
 matter.
 
 - Counts done working sets - warm-ups and sets never ticked are left out. A workout with none
@@ -326,14 +327,16 @@ matter.
 - An exercise in that workout twice gives the sets of both
 - In the unit set in the menu - sets done in the other are converted
 - One set: "60 kg × 8"
-- The day of that workout shows on hover
+- No "Last time:" label - the clock says it, and screen readers hear the words. The day of
+  that workout shows on hover
+- A long one wraps onto a second line, kept to the right
 
 | Sets last time | Hint |
 | --- | --- |
-| 60×8, 60×8, 60×8 | Last time: 3×8 @ 60 kg |
-| 60×8, 60×8, 60×6 | Last time: 60 kg × 8, 8, 6 |
-| 60×8, 62.5×6, 62.5×5 | Last time: 60×8, 62.5×6, 62.5×5 kg |
-| −20×8, −20×8 | Last time: 2×8 @ −20 kg |
+| 60×8, 60×8, 60×8 | 3×8 @ 60 kg |
+| 60×8, 60×8, 60×6 | 60 kg × 8, 8, 6 |
+| 60×8, 62.5×6, 62.5×5 | 60×8, 62.5×6, 62.5×5 kg |
+| −20×8, −20×8 | 2×8 @ −20 kg |
 | None | No hint |
 
 ### Gestures

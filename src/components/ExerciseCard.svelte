@@ -148,13 +148,6 @@
         />
       </div>
 
-      <!-- Over the sets, so it's read before typing them -->
-      {#if last}
-        <p class="last" title="On {formatDate(last.date)}">
-          <Icon svg={ui.history} size={12} /><span>Last time: {formatLastTime(last.sets, units.value)}</span>
-        </p>
-      {/if}
-
       <!-- A set is dragged from anywhere on its row, within its own exercise -->
       <ul
         class="sets"
@@ -167,10 +160,18 @@
       </ul>
 
       <!-- Add set at the left: a copy of the last set -->
+      <!-- Add set at the left. Last time at the right, out of the way of the sets: the sets
+           start from it, so it's for looking back once they've changed -->
       <div class="foot">
         <button class="action add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id))}
           ><Icon svg={ui.plus} size={12} />Add set</button
         >
+        {#if last}
+          {@const said = formatLastTime(last.sets, units.value)}
+          <p class="last" aria-label="Last time: {said}" title="Last time, on {formatDate(last.date)}: {said}">
+            <Icon svg={ui.history} size={12} /><span aria-hidden="true">{said}</span>
+          </p>
+        {/if}
       </div>
     </div>
   {/if}
@@ -297,19 +298,22 @@
     color: var(--text);
   }
 
-  /* Small and grey with a clock, apart from the note above it */
+  /* Small and grey with a clock, at the foot's right. A long one wraps, kept to the right, the
+     clock just before its first word */
   .last {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 6px 4px;
+    min-width: 0;
+    margin: 0 4px 0 auto;
+    padding-left: 12px;
     color: var(--muted);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
+    text-align: right;
+    text-wrap: balance;
   }
 
-  .last :global(svg) {
-    flex: none;
+  .last :global(.glyph) {
+    margin-right: 5px;
+    vertical-align: -1px;
   }
 
   .sets {
@@ -329,6 +333,7 @@
 
   /* A pill (.action, app.css), as the buttons in Dumb Tasks' menus */
   .add-set {
+    flex: none;
     display: inline-flex;
     align-items: center;
     gap: 5px;
