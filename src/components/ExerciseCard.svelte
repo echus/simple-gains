@@ -173,15 +173,18 @@
           ><Icon svg={ui.plus} size={12} />Add set</button
         >
         {#if last && best}
+          <!-- The best set, and under it the switch for last time's sets -->
           <div class="history">
+            <span class="best" title="On {formatDate(last.best.date)}"
+              ><span class="best-label">Best</span><span class="num">{best.reps}</span> × <span class="num"
+                >{best.weight}</span
+              ></span
+            >
             <button
               class="toggle"
               aria-expanded={lastTimeShown.open}
               aria-controls="last-{item.id}"
               onclick={() => (lastTimeShown.open = !lastTimeShown.open)}>Last time</button
-            >
-            <span class="best" title="On {formatDate(last.best.date)}"
-              >Best <span class="num">{best.reps}</span> × <span class="num">{best.weight}</span></span
             >
           </div>
         {/if}
@@ -322,11 +325,12 @@
     color: var(--text);
   }
 
-  /* At the foot's right, small and grey: the Last time switch, then the best set */
+  /* At the foot's right, small and grey: the best set, and the Last time switch under it */
   .history {
     display: flex;
-    align-items: baseline;
-    gap: 14px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
     margin: 0 4px 0 auto;
     padding-left: 12px;
     color: var(--muted);
@@ -354,6 +358,11 @@
 
   .num {
     color: var(--text);
+  }
+
+  /* Room between the word and the set */
+  .best-label {
+    margin-right: 8px;
   }
 
   /* Last time's sets under the foot, at the right: reps right aligned, the ×, then the weight,

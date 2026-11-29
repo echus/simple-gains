@@ -522,7 +522,7 @@ test('shows last time for an exercise, and a new one starts from it', async ({ p
   await addExercise(page, 'squat');
   const card = exercise(page, 'squat');
   // The best set shows; last time's sets only once asked for
-  await expect(card.locator('.best')).toHaveText(/^Best\s+8\s+×\s+60 kg$/);
+  await expect(card.locator('.best')).toHaveText(/^Best\s*8\s+×\s+60 kg$/);
   await expect(card.locator('.last')).toHaveCount(0);
   await card.getByRole('button', { name: 'Last time' }).click();
   await expect(card.locator('.last')).toHaveText(/^\s*2 sets of 8\s*×\s*60 kg\s*$/);

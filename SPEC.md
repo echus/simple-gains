@@ -317,8 +317,8 @@ undo, from a tick to a note.
 src/lib/workouts/last-time.ts   the lookup and the hint's wording
 ```
 
-At the right of each card's foot, beside "Add set", a small grey "Last time" switch and the best
-set on one line - "Last time   Best 6 × 70 kg". Last time is the latest earlier workout where
+At the right of each card's foot, beside "Add set", small and grey - the best set ("Best  6 × 70
+kg"), and under it a "Last time" switch. Last time is the latest earlier workout where
 the exercise has a done working set. It goes by `exerciseId` - the name typed there does not
 matter.
 
