@@ -368,18 +368,28 @@ test('renames an exercise when the field is left', async ({ page }) => {
   await expect(page.getByLabel('Exercise name')).toHaveValue('Back squat');
 });
 
-test('lists workouts by month, name first, with in progress marked', async ({ page }) => {
+test("lists the month's workouts under a calendar, name first, with in progress marked", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
   await startWorkout(page);
   await page.getByLabel('Workout name').fill('Upper A');
   await addExercise(page, 'Bench press');
   await page.goto('/#/');
-  await expect(page.getByRole('heading', { name: 'November' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show every workout in November' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
   const row = page.getByRole('list', { name: 'Workouts' }).getByRole('link');
   await expect(row).toContainText('Upper A');
-  await expect(row).toContainText('26');
   await expect(row).toContainText('Bench press');
   await expect(row).toContainText('In progress');
+
+  // A day on the calendar lists that day; the month pill, the whole month again
+  await page.getByRole('button', { name: /^1 workout on Thursday, November 26/ }).click();
+  await expect(page.getByRole('heading', { name: '1 workout on Thursday, November 26' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show every workout in November' }).click();
+  await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
+
+  // Nothing before the first workout's month, or after this one
+  await expect(page.getByRole('button', { name: 'Previous month' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Next month' })).toBeHidden();
 });
 
 test('opens back into a workout that is going', async ({ page }) => {
@@ -394,7 +404,7 @@ test('opens back into a workout that is going', async ({ page }) => {
 test('drops a workout left with nothing in it', async ({ page }) => {
   await startWorkout(page);
   await page.goBack(); // the browser's back, as there is no back link
-  await expect(page.getByText('No workouts yet.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '0 workouts in' })).toBeVisible();
 });
 
 test('fits a set row on a 360 px wide phone', async ({ page }) => {

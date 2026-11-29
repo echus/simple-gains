@@ -30,7 +30,7 @@ src/
   App.svelte                routes between the screens
   app.css                   global styles and theme colours
   screens/
-    WorkoutList.svelte      workouts by date, new and repeat, menu with export and import
+    WorkoutList.svelte      a month's calendar and its workouts, new and repeat, export and import
     Workout.svelte          one workout - logging and editing a past one use this screen
     ExerciseHistory.svelte  every session of one exercise and its chart
     Import.svelte           CSV review and summary
@@ -503,18 +503,29 @@ Starting thresholds, tuned against `name-examples.ts`:
 ## History
 
 ```
-src/screens/WorkoutList.svelte       workouts newest first
+src/screens/WorkoutList.svelte       the month's calendar and its workouts, newest first
+src/components/MonthCalendar.svelte  a month of days, the ones with a workout filled in
+src/lib/workouts/calendar.ts         months and weeks for the calendar
 src/screens/ExerciseHistory.svelte   sessions of one exercise and the chart
 src/components/Chart.svelte          SVG line chart
 src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
 ```
 
-- Workout list - newest first under a heading for each month ("November", with the year when it
-  is not this one). Each entry leads with its name, its day in a small calendar block at the left
-  ("Thu" over "26"), its exercises under the name and its length at the right, e.g. "52 min"
-- A workout that has not ended shows a green dot that breathes and "In progress" in place of
-  its length
-- "New workout" is a pill above the list, as Add exercise
+- Home - "New workout", a pill, then a month's calendar and that month's workouts under it,
+  newest first. As the done history in Dumb Tasks
+- The calendar opens on this month. ‹ and › step back to the first workout's month and on to
+  this one. The month and its count sit between them as a pill, raised while the whole month is
+  listed
+- Days with a workout are filled with the faint done green, today has a dot under its date and
+  days still to come are fainter. A tap on a workout day lists only that day, ringed in green -
+  the month pill or the same day again lists the whole month. The month shown is kept while the
+  app is open
+- Over the list a line says how many and when, e.g. "10 workouts in November" or "1 workout on
+  Wednesday, November 25"
+- Each entry leads with its name, its day in a small calendar block at the left ("Thu" over
+  "26"), its exercises under the name and its length at the right, e.g. "52 min"
+- A workout that has not ended shows a green dot that breathes and "In progress" in place of its
+  length
 - A past workout opens in the same screen as logging - editing it works the same
 - Exercise history opens from the exercise card. It lists every workout with that
   `exerciseId` newest first with the date, typed name and sets of each

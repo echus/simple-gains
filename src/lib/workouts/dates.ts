@@ -48,14 +48,6 @@ const asLocal = (date: string) => {
   return new Date(y, m - 1, d);
 };
 
-/** A stored YYYY-MM-DD's month, e.g. "November", with the year when it isn't this one. */
-export function formatMonth(date: string, now = new Date()): string {
-  const day = asLocal(date);
-  return day.toLocaleDateString(undefined, {
-    month: 'long',
-    ...(day.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
-  });
-}
 
 /** A stored YYYY-MM-DD's short weekday and day of the month, e.g. "Thu" and "26". */
 export function dayParts(date: string): { weekday: string; day: string } {

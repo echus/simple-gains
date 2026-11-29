@@ -1,6 +1,8 @@
 // Icons for the app's own controls (Phosphor, bold)
 export { default as arrowLeft } from '@phosphor-icons/core/assets/bold/arrow-left-bold.svg?raw';
 export { default as caretDown } from '@phosphor-icons/core/assets/bold/caret-down-bold.svg?raw';
+export { default as caretLeft } from '@phosphor-icons/core/assets/bold/caret-left-bold.svg?raw';
+export { default as caretRight } from '@phosphor-icons/core/assets/bold/caret-right-bold.svg?raw';
 export { default as check } from '@phosphor-icons/core/assets/bold/check-bold.svg?raw';
 export { default as trash } from '@phosphor-icons/core/assets/bold/trash-bold.svg?raw';
 export { default as undo } from '@phosphor-icons/core/assets/bold/arrow-u-up-left-bold.svg?raw';

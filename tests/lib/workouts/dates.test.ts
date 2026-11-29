@@ -36,14 +36,6 @@ describe('localDate and localTime', () => {
 });
 
 describe('list dates', () => {
-  it('names the month, with the year only when it is not this one', async () => {
-    const { formatMonth } = await import('$lib/workouts/dates');
-    const now = new Date(2026, 10, 29);
-    const month = (date: Date, opts: Intl.DateTimeFormatOptions) => date.toLocaleDateString(undefined, opts);
-    expect(formatMonth('2026-11-26', now)).toBe(month(new Date(2026, 10, 26), { month: 'long' }));
-    expect(formatMonth('2025-12-01', now)).toBe(month(new Date(2025, 11, 1), { month: 'long', year: 'numeric' }));
-  });
-
   it('splits a day into weekday and day of the month', async () => {
     const { dayParts } = await import('$lib/workouts/dates');
     expect(dayParts('2026-11-26').day).toBe('26');

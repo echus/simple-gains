@@ -1,14 +1,18 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
-  import { dayParts, formatDuration, formatMonth } from '$lib/workouts/dates';
+  import MonthCalendar from '../components/MonthCalendar.svelte';
+  import { monthLabel, monthOf } from '$lib/workouts/calendar';
+  import { dayParts, formatDuration, localDate } from '$lib/workouts/dates';
   import { listWorkouts, newWorkout, workoutLength, workoutState, type WorkoutSummary } from '$lib/workouts/workouts';
   import { watch } from '$lib/ui/live';
+  import { shown } from '$lib/ui/calendar.svelte';
   import { go, workoutPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // Every workout, newest first, grouped by month. Each shows its name first, its day in a small
-  // calendar block at the left, its exercises under the name, and its length - or, while it
-  // hasn't ended, a green dot that it's in progress
+  // A month's calendar, and under it that month's workouts, newest first - or one day's, picked
+  // on the calendar. Each shows its name first, its day in a small calendar block at the left,
+  // its exercises under the name, and its length - or, while it hasn't ended, a green dot that
+  // it's in progress
 
   // Undefined until the first read
   let workouts = $state.raw<WorkoutSummary[] | undefined>(undefined);
@@ -21,15 +25,33 @@
     return () => clearInterval(timer);
   });
 
-  // Newest first already, so each month's workouts follow on from each other
-  const months = $derived.by(() => {
-    const out: { month: string; workouts: WorkoutSummary[] }[] = [];
-    for (const summary of workouts ?? []) {
-      const month = formatMonth(summary.workout.date);
-      if (out.at(-1)?.month === month) out.at(-1)!.workouts.push(summary);
-      else out.push({ month, workouts: [summary] });
-    }
+  const today = $derived(localDate(new Date(now)));
+  const month = $derived(shown.month ?? monthOf(today));
+  const inMonth = $derived((workouts ?? []).filter((w) => monthOf(w.workout.date) === month));
+  const listed = $derived(shown.day ? inMonth.filter((w) => w.workout.date === shown.day) : inMonth);
+
+  // Workouts on each day of the month, for the calendar
+  const counts = $derived.by(() => {
+    const out = new Map<string, number>();
+    for (const { workout } of inMonth) out.set(workout.date, (out.get(workout.date) ?? 0) + 1);
     return out;
+  });
+
+  // Back as far as the first workout (newest first, so the last one)
+  const first = $derived(workouts?.length ? monthOf(workouts.at(-1)!.workout.date) : monthOf(today));
+
+  function show(m: string, day: string | null) {
+    shown.month = m === monthOf(today) ? null : m;
+    shown.day = day;
+  }
+
+  // "13 workouts in November", "1 workout on Thursday, November 26"
+  const heading = $derived.by(() => {
+    const n = listed.length;
+    const what = n === 1 ? 'workout' : 'workouts';
+    if (!shown.day) return { n, words: `${what} in ${monthLabel(month)}` };
+    const day = new Date(`${shown.day}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    return { n, words: `${what} on ${day}` };
   });
 
   async function start() {
@@ -42,11 +64,14 @@
     <button class="action new" onclick={start}><Icon svg={ui.plus} size={12} />New workout</button>
   </div>
 
-  {#each months as { month, workouts: inMonth } (month)}
-    <section aria-label={month}>
-      <h2>{month}</h2>
+  {#if workouts}
+    <MonthCalendar {month} picked={shown.day} {counts} {first} {today} total={inMonth.length} {show} />
+
+    <!-- The eye goes to the number; the words after are quieter -->
+    <h2 id="listed"><span class="n">{heading.n}</span> {heading.words}</h2>
+    {#if listed.length}
       <ul class="sheet" aria-label="Workouts">
-        {#each inMonth as { workout, exerciseNames } (workout.id)}
+        {#each listed as { workout, exerciseNames } (workout.id)}
           {@const day = dayParts(workout.date)}
           {@const going = workoutState(workout, now) !== 'ended'}
           <li>
@@ -72,12 +97,9 @@
           </li>
         {/each}
       </ul>
-    </section>
-  {/each}
-
-  {#if workouts?.length === 0}
-    <p class="empty">No workouts yet.</p>
+    {/if}
   {/if}
+
 </main>
 
 <style>
@@ -98,19 +120,19 @@
     gap: 5px;
   }
 
-  section + section {
-    margin-top: 20px;
-  }
-
-  /* The month, plain above its sheet, as the bucket names in Dumb Tasks */
+  /* Over the list: how many, and when. Plain above its sheet, as the bucket names in Dumb Tasks */
   h2 {
     margin: 0;
-    padding: 0 2px 8px;
+    padding: 20px 2px 8px;
     color: var(--muted);
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 0.95rem;
     font-weight: 500;
+  }
+
+  .n {
+    color: var(--text);
   }
 
   /* A white sheet with a thin border, as the workout screen's */
@@ -233,8 +255,4 @@
     white-space: nowrap;
   }
 
-  .empty {
-    margin: 0 2px;
-    color: var(--muted);
-  }
 </style>
