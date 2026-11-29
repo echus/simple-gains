@@ -236,6 +236,13 @@
     padding-bottom: 4px;
   }
 
+  /* More room at the sides on a wider screen, so the content isn't pressed to the left */
+  @media (min-width: 480px) {
+    .card {
+      padding-inline: 16px;
+    }
+  }
+
   /* A mouse gets the × on each set, where there's room for it */
   @media (hover: hover) and (min-width: 420px) {
     .card {
@@ -337,20 +344,20 @@
   .chips {
     display: flex;
     gap: 4px;
-    margin: 0 2px 0 auto;
-    padding-left: 6px;
+    margin: 0 0 0 auto;
+    padding-left: 4px;
   }
 
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 4px 9px;
+    padding: 4px 8px;
     border: none;
     border-radius: 999px;
     background: var(--fill-quiet);
     color: var(--text);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -437,11 +444,13 @@
   }
 
   /* A pill (.action, app.css), as the buttons in Dumb Tasks' menus */
+  /* A little narrower than other pills, so the chips fit beside it on a 360 px phone */
   .add-set {
     flex: none;
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    padding-inline: 12px;
   }
 
   .more {

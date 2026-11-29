@@ -134,6 +134,13 @@
     padding: 16px 12px 18px;
   }
 
+  /* In line with the exercises' wider padding on a wider screen (ExerciseCard) */
+  @media (min-width: 480px) {
+    .head {
+      padding-inline: 20px;
+    }
+  }
+
   .head :global(.workout-name) {
     padding: 0;
     font-family: var(--font-title);

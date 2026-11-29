@@ -219,6 +219,8 @@ src/lib/workouts/order.ts            fractional index order
 - The workout's details sit straight on the page, as the calendar. Each exercise is a white
   panel of its own with a little room between, as the workouts in the list. A folded exercise
   is just its name row
+- From 480 px wide the panels and the details get more room at the sides - on a computer the
+  column is 528 px and the content would sit hard against its left edge
 - The details are in two rows. The name on
   the left, a field to change it, and on the right the date and start time, e.g.
   "Thu, Nov 26 · 6:05 PM" in the browser's own time format. Smaller than the "simple gains" text
@@ -326,7 +328,8 @@ Last time is the latest earlier workout where the exercise has a done working se
   once they have changed. A tap on the chip opens a tinted box under the foot, headed with the
   day - "Last time · Mon, Nov 23". Another tap shuts it
 - One switch for every exercise, kept while the app is open (`ui/last-time.svelte.ts`)
-- On a screen too narrow for both, the chips go under Add set
+- They fit beside Add set on a 360 px phone with weights up to 4 figures. Wider than that, they
+  go under it
 - A row for each set. Reps first, then the weight with its unit - the first number is always
   reps. The rows line up on the ×
 - A run of the same weight and reps is one row - "3 sets of 8". The day of that workout shows on
