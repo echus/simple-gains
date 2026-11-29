@@ -2,7 +2,7 @@ import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
 import { addItem, renameItem } from '$lib/workouts/items';
-import { estimatedMax, lastTime, lastTimeRows } from '$lib/workouts/last-time';
+import { cardioRows, cardioTotals, estimatedMax, lastTime, lastTimeRows } from '$lib/workouts/last-time';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
 import { newWorkout } from '$lib/workouts/workouts';
@@ -111,5 +111,69 @@ describe('naming a new exercise', () => {
     await updateSet(set.id, { weight: 100 });
     await renameItem(item, 'Squat');
     expect(await db.sets.get(set.id)).toMatchObject({ weight: 100, reps: null });
+  });
+});
+
+/** Cardio parts as [seconds, metres, easy, done]. */
+const parts = (list: [number | null, number | null, boolean, boolean?][]): WorkoutSet[] =>
+  list.map(([seconds, distance, isWarmup, done = true], i) => ({
+    id: `c${i}`,
+    itemId: 'i',
+    position: `a${i}`,
+    weight: null,
+    reps: null,
+    seconds,
+    distance,
+    isWarmup,
+    done,
+  }));
+
+describe('cardioRows', () => {
+  const rows = (list: [number | null, number | null, boolean][]) => cardioRows(parts(list), 'kg').map((r) => `${r.count}|${r.text}`);
+
+  it('makes a run of the same hard and easy parts one row, as intervals are', () => {
+    const intervals = Array.from({ length: 8 }, () => [[60, null, false], [90, null, true]] as [number, null, boolean][]).flat();
+    expect(rows([[300, 1000, true], ...intervals, [300, null, true]])).toEqual(['|easy 5:00 · 1 km', '8|1:00, easy 1:30', '|easy 5:00']);
+  });
+
+  it('makes a run of the same part one row, and leaves a steady run as it is', () => {
+    expect(rows([[1200, 5000, false]])).toEqual(['|20:00 · 5 km']);
+    expect(rows([[60, null, false], [60, null, false], [60, null, false]])).toEqual(['3|1:00']);
+  });
+
+  it('reads distance in miles when imperial is picked', () => {
+    expect(cardioRows(parts([[null, 1609.344, false]]), 'lb')[0].text).toBe('1 mi');
+  });
+});
+
+describe('cardioTotals', () => {
+  it('adds up the done parts, counting the hard ones as intervals', () => {
+    expect(cardioTotals(parts([[60, 200, false], [90, null, true], [60, 250, false], [60, null, false, false]]), 'kg')).toBe('2 intervals · 3:30 · 0.45 km');
+    expect(cardioTotals(parts([[1200, null, false]]), 'kg')).toBe('20:00');
+    expect(cardioTotals(parts([[60, null, false, false]]), 'kg')).toBe('');
+  });
+});
+
+describe('lastTime for cardio', () => {
+  it('has the done parts, easy ones too, and no best', async () => {
+    const earlier = await newWorkout(new Date(2026, 10, 20, 18, 0));
+    const item = await addItem(earlier);
+    await renameItem(item, 'Treadmill', { exerciseId: 'treadmill' }); // as the card matches it
+    await addSet(item);
+    const [hard, easy] = (await db.sets.where('itemId').equals(item).toArray()).sort(byPosition);
+    await updateSet(hard.id, { seconds: 60, done: true });
+    await updateSet(easy.id, { seconds: 90, isWarmup: true, done: true });
+    const now = await newWorkout(new Date(2026, 10, 23, 18, 0));
+    const last = await lastTime('treadmill', now);
+    expect(last?.sets.map((s) => [s.seconds, s.isWarmup])).toEqual([[60, false], [90, true]]);
+    expect(last?.best).toBeNull();
+
+    // A new treadmill starts from them
+    const next = await addItem(now);
+    await renameItem(next, 'Treadmill', { exerciseId: 'treadmill' });
+    expect((await db.sets.where('itemId').equals(next).toArray()).sort(byPosition).map((s) => [s.seconds, s.isWarmup, s.done])).toEqual([
+      [60, false, false],
+      [90, true, false],
+    ]);
   });
 });

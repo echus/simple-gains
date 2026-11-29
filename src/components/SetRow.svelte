@@ -3,85 +3,159 @@
   import { cubicOut } from 'svelte/easing';
   import { swipeToDelete } from '$lib/ui/gestures/swipe-delete';
   import { units } from '$lib/unit-setting.svelte';
-  import { fromShown, toShown } from '$lib/units';
+  import { distanceShown, distanceStored, distanceUnit, fromShown, toShown } from '$lib/units';
   import Icon from './Icon.svelte';
   import { endTyping } from '$lib/workouts/undo.svelte';
-  import { deleteSet, formatNumber, parseReps, parseWeight, startTyping, updateSet, updateSetAndBelow } from '$lib/workouts/sets';
+  import {
+    deleteSet,
+    formatNumber,
+    formatTime,
+    parseDistance,
+    parseReps,
+    parseTime,
+    parseWeight,
+    startTyping,
+    updateSet,
+    updateSetAndBelow,
+    type SetField,
+  } from '$lib/workouts/sets';
   import type { WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
-  // One set: its number (tap for warm-up), weight, reps and done. A done set shows its weight
-  // and reps as plain text: a double-click (or double tap) makes them fields again, until Enter
-  // or a tap elsewhere
+  // One set: its number (tap for warm-up), weight, reps and done. For cardio, time and distance
+  // in place of weight and reps, and a tap on the number marks an easy part. A done set shows
+  // its values as plain text: a double-click (or double tap) makes them fields again, until
+  // Enter or a tap elsewhere
   interface Props {
     set: WorkoutSet;
     label: string;
     exercise: string;
+    cardio?: boolean;
     /** Runs a change through the workout's undo history (see ExerciseCard). */
     change: (action: () => Promise<unknown>, typing?: string | null) => Promise<unknown>;
   }
 
-  let { set, label, exercise, change }: Props = $props();
+  let { set, label, exercise, cardio = false, change }: Props = $props();
 
-  const name = $derived(label === 'W' ? 'Warm-up' : `Set ${label}`);
+  const easyName = $derived(cardio ? 'Easy' : 'Warm-up');
+  const name = $derived(label === 'W' ? easyName : `Set ${label}`);
   // Spelled out, to read at a glance
-  const shownLabel = $derived(label === 'W' ? 'Warm up' : `Set ${label}`);
+  const shownLabel = $derived(label === 'W' ? (cardio ? 'Easy' : 'Warm up') : `Set ${label}`);
+
+  // Weights are kept in kg and distances in metres, and shown and typed in the units picked in
+  // the menu (units.ts)
+  const unit = $derived(units.value);
+
+  /** One of the row's two fields: how it's typed, kept and shown. */
+  interface Field {
+    key: SetField;
+    aria: string;
+    suffix: string;
+    placeholder: string;
+    inputmode: 'decimal' | 'numeric';
+    parse: (text: string) => number | null | undefined; // as typed, in the unit shown
+    keep: (typed: number | null) => number | null; // as stored
+    shown: (set: WorkoutSet) => string;
+    format: (typed: number) => string; // a typed value as it will show
+  }
+
+  const fields = $derived<[Field, Field]>(
+    cardio
+      ? [
+          {
+            key: 'seconds',
+            aria: 'time',
+            suffix: '',
+            placeholder: '0:00',
+            inputmode: 'numeric',
+            parse: parseTime,
+            keep: (n) => n,
+            shown: (s) => formatTime(s.seconds),
+            format: formatTime,
+          },
+          {
+            key: 'distance',
+            aria: `distance in ${distanceUnit(unit)}`,
+            suffix: distanceUnit(unit),
+            placeholder: '–',
+            inputmode: 'decimal',
+            parse: parseDistance,
+            keep: (n) => distanceStored(n, unit),
+            shown: (s) => formatNumber(distanceShown(s.distance, unit)),
+            format: formatNumber,
+          },
+        ]
+      : [
+          {
+            key: 'weight',
+            aria: `weight in ${unit}`,
+            suffix: unit,
+            placeholder: '–',
+            inputmode: 'decimal',
+            parse: parseWeight,
+            keep: (n) => fromShown(n, unit),
+            shown: (s) => formatNumber(toShown(s.weight, unit)),
+            format: formatNumber,
+          },
+          {
+            key: 'reps',
+            aria: 'reps',
+            suffix: 'reps',
+            placeholder: '–',
+            inputmode: 'numeric',
+            parse: parseReps,
+            keep: (n) => n,
+            shown: (s) => formatNumber(s.reps),
+            format: formatNumber,
+          },
+        ],
+  );
 
   // What's typed in each field while it has focus. The database's copy shows otherwise: a
   // write that lands after the next key press would undo that key, and "62." would read back
   // as "62"
-  let weightDraft = $state<string | null>(null);
-  let repsDraft = $state<string | null>(null);
+  let drafts = $state<Partial<Record<SetField, string | null>>>({});
 
-  // The weight is kept in kg, and shown and typed in the unit picked in the menu (units.ts)
-  const unit = $derived(units.value);
-  const shownWeight = $derived(formatNumber(toShown(set.weight, unit)));
-
-  function typeWeight(e: Event) {
-    weightDraft = (e.currentTarget as HTMLInputElement).value;
-    const typed = parseWeight(weightDraft);
+  function type(f: Field, e: Event) {
+    drafts[f.key] = (e.currentTarget as HTMLInputElement).value;
+    const typed = f.parse(drafts[f.key]!);
     if (typed !== undefined) {
-      const weight = fromShown(typed, unit);
-      change(() => updateSetAndBelow(set.id, { weight }), `sets:${set.id}:weight`);
+      const value = f.keep(typed);
+      change(() => updateSetAndBelow(set.id, { [f.key]: value }), `sets:${set.id}:${f.key}`);
     }
-  }
-
-  function typeReps(e: Event) {
-    repsDraft = (e.currentTarget as HTMLInputElement).value;
-    const reps = parseReps(repsDraft);
-    if (reps !== undefined) change(() => updateSetAndBelow(set.id, { reps }), `sets:${set.id}:reps`);
   }
 
   // Leaving a field keeps what was typed until the database has it - edits wait their turn (see
   // undo.svelte.ts). Dropped at once, the field would flick back to the old value, and a tick
   // pressed straight after typing would turn disabled under the finger. It goes once the stored
   // value changes (the write, or an undo) or already matches, and after a second at most
-  let focused = $state<'weight' | 'reps' | null>(null);
-  let leftAt: { weight: number | null; reps: number | null } = { weight: null, reps: null };
+  let focused = $state<SetField | null>(null);
+  let leftAt: Partial<Record<SetField, number | null | undefined>> = {};
   $effect(() => {
-    if (focused !== 'weight' && weightDraft !== null) {
-      const typed = parseWeight(weightDraft);
-      if (typed === undefined || set.weight !== leftAt.weight || formatNumber(typed) === shownWeight) weightDraft = null;
-    }
-    if (focused !== 'reps' && repsDraft !== null) {
-      const typed = parseReps(repsDraft);
-      if (typed === undefined || set.reps !== leftAt.reps || typed === set.reps) repsDraft = null;
+    for (const f of fields) {
+      const draft = drafts[f.key];
+      if (focused === f.key || draft == null) continue;
+      const typed = f.parse(draft);
+      if (typed === undefined || set[f.key] !== leftAt[f.key] || (typed !== null && f.format(typed) === f.shown(set)) || (typed === null && f.shown(set) === ''))
+        drafts[f.key] = null;
     }
   });
 
   function leave() {
     focused = null;
-    leftAt = { weight: set.weight, reps: set.reps };
+    leftAt = Object.fromEntries(fields.map((f) => [f.key, set[f.key]]));
     setTimeout(() => {
-      if (focused !== 'weight') weightDraft = null;
-      if (focused !== 'reps') repsDraft = null;
+      for (const f of fields) if (focused !== f.key) drafts[f.key] = null;
     }, 1_000);
   }
 
-  // A set can be ticked once it has a weight and reps: as typed, while the write is on its way
-  const typed = (draft: string | null, stored: number | null, parse: (t: string) => number | null | undefined) =>
-    draft === null ? stored !== null : parse(draft) != null;
-  const canTick = $derived(set.done || (typed(weightDraft, set.weight, parseWeight) && typed(repsDraft, set.reps, parseReps)));
+  // A set can be ticked once it has a weight and reps - or for cardio a time or a distance: as
+  // typed, while the write is on its way
+  const has = (f: Field) => {
+    const draft = drafts[f.key];
+    return draft == null ? set[f.key] != null : f.parse(draft) != null;
+  };
+  const canTick = $derived(set.done || (cardio ? has(fields[0]) || has(fields[1]) : has(fields[0]) && has(fields[1])));
 
   // Ticking it done pops the tick, as ticking a task off in Dumb Tasks
   let popping = $state(false);
@@ -99,20 +173,20 @@
   const showFields = $derived(!set.done || editing);
   let row = $state<HTMLLIElement>();
 
-  async function editFrom(field: 'weight' | 'reps') {
+  async function editFrom(key: SetField) {
     editing = true;
     await tick();
-    row?.querySelector<HTMLInputElement>(`input.${field}`)?.focus();
+    row?.querySelector<HTMLInputElement>(`input.${key}`)?.focus();
   }
 
   // Two taps or clicks close together. Counted here, as Safari on iPhone may send no dblclick
   // for plain text
   let lastTap = 0;
-  function tapped(field: 'weight' | 'reps') {
+  function tapped(key: SetField) {
     const now = Date.now();
     if (now - lastTap < 350) {
       lastTap = 0;
-      editFrom(field);
+      editFrom(key);
     } else lastTap = now;
   }
 
@@ -120,9 +194,8 @@
     if (editing && !row?.contains(e.relatedTarget as Node | null)) editing = false;
   }
 
-  // What each field shows, and a width that fits it: the number sits right by its unit
-  const weightText = $derived(weightDraft ?? shownWeight);
-  const repsText = $derived(repsDraft ?? formatNumber(set.reps));
+  // What a field shows, and a width that fits it: the number sits right by its unit
+  const textOf = (f: Field) => drafts[f.key] ?? f.shown(set);
   const fit = (text: string) => `${Math.max(text.length, 1) + 0.6}ch`;
 
   // Swiped away: the row slides off, then the gap it leaves closes (see swipe-delete.ts).
@@ -135,13 +208,13 @@
     return { duration: 200, easing: cubicOut, css: (t: number) => `height: ${t * height}px; opacity: ${t}; overflow: hidden` };
   }
 
-  // Enter moves on to the reps, and from the reps closes the keypad. In a done set being
+  // Enter moves on to the second field, and from there closes the keypad. In a done set being
   // changed it's finished at once
   function next(e: KeyboardEvent) {
     if (e.key !== 'Enter') return;
     const input = e.currentTarget as HTMLInputElement;
-    const reps = row?.querySelector<HTMLInputElement>('input.reps');
-    if (reps && reps !== input && !editing) reps.focus();
+    const second = row?.querySelector<HTMLInputElement>(`input.${fields[1].key}`);
+    if (second && second !== input && !editing) second.focus();
     else input.blur();
   }
 </script>
@@ -161,8 +234,20 @@
   <div class="row">
     <button
       class="label"
-      aria-label="{name} of {exercise}. {set.isWarmup ? 'Make it a working set' : 'Make it a warm-up'}"
-      title={set.isWarmup ? 'Warm-up: tap for a working set' : 'Tap for a warm-up'}
+      aria-label="{name} of {exercise}. {cardio
+        ? set.isWarmup
+          ? 'Make it a harder part'
+          : 'Make it an easy part'
+        : set.isWarmup
+          ? 'Make it a working set'
+          : 'Make it a warm-up'}"
+      title={cardio
+        ? set.isWarmup
+          ? 'Easy: tap for a harder part'
+          : 'Tap for an easy part'
+        : set.isWarmup
+          ? 'Warm-up: tap for a working set'
+          : 'Tap for a warm-up'}
       onclick={() => {
         const isWarmup = !set.isWarmup; // as on the click
         change(() => updateSet(set.id, { isWarmup }));
@@ -171,62 +256,48 @@
 
     <!-- Fields and done text share one layout: the number centred in a box and the unit just
          outside it, so nothing moves when a set is ticked -->
-    {#if showFields}
-      <label class="field for-weight">
-        <input
-          class="weight"
-          aria-label="{name} weight in {unit}"
-          placeholder="–"
-          inputmode="decimal"
-          autocomplete="off"
-          enterkeyhint="next"
-          value={weightText}
-          style:width={fit(weightText)}
-          oninput={typeWeight}
-          onfocus={() => {
-            endTyping();
-            focused = 'weight';
-            weightDraft = shownWeight;
-            startTyping(set.id, 'weight');
-          }}
-          onblur={leave}
-          onkeydown={next}
-        />
-        <span class="suffix" aria-hidden="true">{unit}</span>
-      </label>
-
-      <label class="field for-reps">
-        <input
-          class="reps"
-          aria-label="{name} reps"
-          placeholder="–"
-          inputmode="numeric"
-          autocomplete="off"
-          enterkeyhint="done"
-          value={repsText}
-          style:width={fit(repsText)}
-          oninput={typeReps}
-          onfocus={() => {
-            endTyping();
-            focused = 'reps';
-            repsDraft = formatNumber(set.reps);
-            startTyping(set.id, 'reps');
-          }}
-          onblur={leave}
-          onkeydown={next}
-        />
-        <span class="suffix" aria-hidden="true">reps</span>
-      </label>
-    {:else}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <span class="field for-weight shown" class:fresh={popping} aria-label="{name} weight" title="Double-click to change" onpointerup={() => tapped('weight')}
-        ><span class="number" style:width={fit(shownWeight || '–')}>{shownWeight || '–'}</span> <span class="suffix">{unit}</span></span
-      >
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <span class="field for-reps shown" class:fresh={popping} aria-label="{name} reps" title="Double-click to change" onpointerup={() => tapped('reps')}
-        ><span class="number" style:width={fit(formatNumber(set.reps) || '–')}>{formatNumber(set.reps) || '–'}</span> <span class="suffix">reps</span></span
-      >
-    {/if}
+    {#each fields as f, i (f.key)}
+      {#if showFields}
+        <label class="field" class:first={i === 0} class:second={i === 1}>
+          <input
+            class={f.key}
+            aria-label="{name} {f.aria}"
+            placeholder={f.placeholder}
+            inputmode={f.inputmode}
+            autocomplete="off"
+            enterkeyhint={i === 0 ? 'next' : 'done'}
+            value={textOf(f)}
+            style:width={fit(textOf(f) || f.placeholder)}
+            oninput={(e) => type(f, e)}
+            onfocus={(e) => {
+              endTyping();
+              focused = f.key;
+              drafts[f.key] = f.shown(set);
+              startTyping(set.id, f.key);
+              // A time is typed afresh: its digits fill from the right (see parseTime)
+              if (f.key === 'seconds') e.currentTarget.select();
+            }}
+            onblur={leave}
+            onkeydown={next}
+          />
+          {#if f.suffix}<span class="suffix" aria-hidden="true">{f.suffix}</span>{/if}
+        </label>
+      {:else}
+        {@const text = f.shown(set) || '–'}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <span
+          class="field shown"
+          class:first={i === 0}
+          class:second={i === 1}
+          class:fresh={popping}
+          aria-label="{name} {f.aria.split(' ')[0]}"
+          title="Double-click to change"
+          onpointerup={() => tapped(f.key)}
+          ><span class="number" style:width={fit(text)}>{text}</span>
+          {#if f.suffix}<span class="suffix">{f.suffix}</span>{/if}</span
+        >
+      {/if}
+    {/each}
 
     <!-- A mouse deletes with this, just left of the tick. A finger swipes the row away -->
     <button class="delete" aria-label="Delete {name.toLowerCase()} of {exercise}" onclick={remove}
@@ -238,7 +309,7 @@
       aria-label="{name} done"
       aria-pressed={set.done}
       disabled={!canTick}
-      title={canTick ? undefined : 'Enter the weight and reps first'}
+      title={canTick ? undefined : cardio ? 'Enter the time or distance first' : 'Enter the weight and reps first'}
       class:popping
       onanimationend={() => (popping = false)}
       onclick={toggleDone}><Icon svg={ui.check} size={14} /></button
@@ -385,12 +456,12 @@
     text-align: left;
   }
 
-  /* More room between the weight and the reps */
-  .for-weight {
+  /* More room between the two fields */
+  .first {
     margin-right: 4px;
   }
 
-  .for-reps {
+  .second {
     margin-left: 4px;
   }
 

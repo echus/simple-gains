@@ -109,3 +109,43 @@ export function cardioText(set: Pick<WorkoutSet, 'seconds' | 'distance'>, unit: 
   const distance = set.distance == null ? '' : `${formatNumber(distanceShown(set.distance, unit))} ${distanceUnit(unit)}`;
   return [formatTime(set.seconds), distance].filter(Boolean).join(' · ');
 }
+
+/** One row of cardio's last time: a part, or a run of the same - "8" × "1:00, easy 1:30". */
+export interface CardioRow {
+  count: string; // '' for once
+  text: string;
+}
+
+/**
+ * Cardio's last time as rows: a run of the same part is one row, and so is a run of the same
+ * hard and easy parts, as intervals are - "8 × 1:00, easy 1:30".
+ */
+export function cardioRows(sets: WorkoutSet[], unit: Unit): CardioRow[] {
+  const parts = sets.map((s) => (s.isWarmup ? `easy ${cardioText(s, unit)}` : cardioText(s, unit)));
+  const rows: CardioRow[] = [];
+  let i = 0;
+  while (i < parts.length) {
+    // The same pair over and over, or the same part
+    let pairs = 0;
+    while (parts[i + 1] !== undefined && parts[i] !== parts[i + 1] && parts[i + 2 * pairs] === parts[i] && parts[i + 2 * pairs + 1] === parts[i + 1]) pairs++;
+    if (pairs > 1) {
+      rows.push({ count: String(pairs), text: `${parts[i]}, ${parts[i + 1]}` });
+      i += 2 * pairs;
+      continue;
+    }
+    let same = 1;
+    while (parts[i + same] === parts[i]) same++;
+    rows.push({ count: same > 1 ? String(same) : '', text: parts[i] });
+    i += same;
+  }
+  return rows;
+}
+
+/** A cardio exercise's done parts added up: "8 intervals · 16:00 · 2.4 km". Empty with none done. */
+export function cardioTotals(sets: WorkoutSet[], unit: Unit): string {
+  const done = sets.filter((s) => s.done);
+  if (!done.length) return '';
+  const hard = done.filter((s) => !s.isWarmup).length;
+  const sum = (field: 'seconds' | 'distance') => (done.some((s) => s[field] != null) ? done.reduce((t, s) => t + (s[field] ?? 0), 0) : null);
+  return [hard > 1 ? `${hard} intervals` : '', cardioText({ seconds: sum('seconds'), distance: sum('distance') }, unit)].filter(Boolean).join(' · ');
+}

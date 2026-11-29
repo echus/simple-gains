@@ -133,6 +133,14 @@ const ROWS: Row[] = [
   // Carries
   ['farmers_walk', "Farmer's walk", 'carry', 'dumbbell', ['forearms', 'traps'], ['farmers carry', 'farmer carry']],
   ['suitcase_carry', 'Suitcase carry', 'carry', 'dumbbell', ['abdominals', 'forearms']],
+
+  // Cardio: logged with time and distance, not weight and reps
+  ['running', 'Running', 'cardio', 'bodyweight', [], ['run', 'jog', 'jogging', 'outdoor run']],
+  ['treadmill', 'Treadmill', 'cardio', 'machine', [], ['treadmill run', 'treadmill walk', 'incline walk']],
+  ['stationary_bike', 'Stationary bike', 'cardio', 'machine', [], ['exercise bike', 'bike', 'spin bike']],
+  ['rowing_machine', 'Rowing machine', 'cardio', 'machine', [], ['rower', 'erg', 'rowing', 'row erg']],
+  ['elliptical', 'Elliptical', 'cardio', 'machine', [], ['cross trainer', 'elliptical trainer']],
+  ['stair_climber', 'Stair climber', 'cardio', 'machine', [], ['stairmaster', 'stair master', 'stepmill']],
 ];
 
 export const BUILT_IN: BuiltInExercise[] = ROWS.map(([id, displayName, movement, equipment, primaryMuscles, aliases = [], extra = {}]) => ({

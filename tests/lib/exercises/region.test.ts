@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN, builtInById } from '$lib/exercises/built-in';
-import { guessRegion, regionOf } from '$lib/exercises/region';
+import { guessRegion, isCardio, regionOf } from '$lib/exercises/region';
 
 describe('regionOf', () => {
   it('places every built-in exercise', () => {
@@ -15,6 +15,7 @@ describe('regionOf', () => {
     ['farmers_walk', 'upper'],
     ['suitcase_carry', 'core'],
     ['plank', 'core'],
+    ['rowing_machine', 'cardio'],
   ])('%s is %s', (id, region) => {
     expect(regionOf(builtInById.get(id)!)).toBe(region);
   });
@@ -29,7 +30,16 @@ describe('guessRegion', () => {
     ['press', null], // Leg press and Bench press alike
     ['nordic curl', null], // nothing close
     ['woodchop', null],
+    ['landmine row', 'upper'], // a lift, though "row" starts "rowing"
+    ['row', 'upper'],
+    ['spin class', null], // a custom exercise is never cardio
   ])('%s is %s', (name, region) => {
     expect(guessRegion(name)).toBe(region);
+  });
+});
+
+describe('isCardio', () => {
+  it('is the built-in cardio only', () => {
+    expect(['treadmill', 'running', 'barbell_row', 'custom_spin_class', ''].map(isCardio)).toEqual([true, true, false, false, false]);
   });
 });

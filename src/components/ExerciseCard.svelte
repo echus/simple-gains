@@ -4,13 +4,14 @@
   import SetRow from './SetRow.svelte';
   import TextField from './TextField.svelte';
   import { questionFor, resolveName } from '$lib/exercises/match';
+  import { isCardio } from '$lib/exercises/region';
   import { deleteItem, renameItem, tidyName, updateItemNotes } from '$lib/workouts/items';
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
   import { addSet, moveSet, setLabels } from '$lib/workouts/sets';
   import { sortable } from '$lib/ui/gestures/drag-and-drop';
   import { watch } from '$lib/ui/live';
   import { formatDate } from '$lib/workouts/dates';
-  import { lastTime, lastTimeRows, setRow, type LastTime } from '$lib/workouts/last-time';
+  import { cardioRows, cardioTotals, lastTime, lastTimeRows, setRow, type LastTime } from '$lib/workouts/last-time';
   import { lastTimeShown } from '$lib/ui/last-time.svelte';
   import { exercisePath } from '$lib/ui/routes.svelte';
   import { units } from '$lib/unit-setting.svelte';
@@ -28,6 +29,11 @@
 
   const labels = $derived(setLabels(sets));
 
+  // Cardio is logged with time and distance, its easy parts marked as a lift's warm-ups are, and
+  // added up under its sets (see last-time.ts)
+  const cardio = $derived(isCardio(item.exerciseId));
+  const totals = $derived(cardio ? cardioTotals(sets, units.value) : '');
+
   // What it was done with the last time before this workout (see last-time.ts). Read again when
   // the exercise changes, or a set in another workout is ticked
   let last = $state.raw<LastTime | null>(null);
@@ -38,7 +44,9 @@
 
   // At the foot: the best set before this workout on one line, always. Last time's sets behind
   // a tap, a row each - the sets start from them, so they're for looking back
-  const lastRows = $derived(last ? lastTimeRows(last.sets, units.value) : []);
+  const lastRows = $derived(
+    !last ? [] : cardio ? cardioRows(last.sets, units.value).map((r) => ({ reps: r.count, weight: r.text })) : lastTimeRows(last.sets, units.value),
+  );
   const best = $derived(last?.best ? setRow(last.best.set, units.value) : null);
 
   // The name saves when the field is left or on Enter, not on each key press: each name
@@ -219,23 +227,30 @@
         use:sortable={{ handle: 'li > .row', move: (moved, before) => change(() => moveSet(moved, before)) }}
       >
         {#each sets as set, i (set.id)}
-          <SetRow {set} label={labels[i]} exercise={called} {change} />
+          <SetRow {set} label={labels[i]} exercise={called} {cardio} {change} />
         {/each}
       </ul>
+
+      {#if totals}
+        <p class="totals" aria-label="Done of {called}">{totals}</p>
+      {/if}
 
       <!-- Add set at the left, a copy of the last set. Last time at the right, out of the way of the sets: the sets
            start from it, so it's for looking back once they've changed -->
       <div class="foot">
-        <button class="action add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id))}
+        <button class="action add-set" aria-label="Add set to {called}" onclick={() => change(() => addSet(item.id, cardio))}
           ><Icon svg={ui.plus} size={12} />Add set</button
         >
-        {#if last && best}
-          <!-- Two soft chips at the right: the best set, and the switch for last time's sets -->
+        {#if last}
+          <!-- Two soft chips at the right: the best set, and the switch for last time's sets.
+               Cardio has no best -->
           <div class="chips">
             <!-- Opens the exercise's history -->
-            <a class="chip best" href={exercisePath(item.exerciseId)} title="On {formatDate(last.best!.date)} - see history"
-              ><span class="chip-label">Best</span>{best.reps} × {best.weight}</a
-            >
+            {#if best}
+              <a class="chip best" href={exercisePath(item.exerciseId)} title="On {formatDate(last.best!.date)} - see history"
+                ><span class="chip-label">Best</span>{best.reps} × {best.weight}</a
+              >
+            {/if}
             <button
               class="chip toggle"
               aria-expanded={!!lastTimeShown[item.id]}
@@ -255,7 +270,7 @@
           <div class="last">
             {#each lastRows as row, i (i)}
               <span class="reps" style:grid-row={i + 1}>{row.reps}</span>
-              <span class="times" style:grid-row={i + 1}>×</span>
+              <span class="times" style:grid-row={i + 1}>{row.reps ? '×' : ''}</span>
               <span class="weight" style:grid-row={i + 1}>{row.weight}</span>
             {/each}
           </div>
@@ -531,6 +546,15 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  /* Cardio's done parts added up, quiet under its sets, in line with their labels */
+  .totals {
+    margin: 6px 0 0;
+    padding: 0 16px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Add set at the left, in line with the name */
