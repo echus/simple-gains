@@ -392,7 +392,7 @@
 
   @media (min-width: 480px) {
     .past {
-      padding-left: 24px;
+      padding-left: 18px;
     }
   }
 
