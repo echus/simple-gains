@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-  <!-- The "g" of "gains" (Inter Display, opsz 32, weight 600) on a rounded white tile, the same
-       in light and dark. Centred up and down a little below the letter's edges - the descender
-       is light -->
-  <rect width="16" height="16" rx="3.5" fill="#fff"/>
+  <!-- The "g" of "gains" (Inter Display, opsz 32, weight 600) on a rounded white tile with a
+       faint edge, the same in light and dark. Centred up and down a little below the letter's
+       edges - the descender is light -->
+  <rect x="0.25" y="0.25" width="15.5" height="15.5" rx="3.25" fill="#fff" stroke="#000" stroke-opacity="0.15" stroke-width="0.5"/>
   <path fill="#1b1c1f" transform="translate(8 8) scale(0.007606 -0.007606) translate(-576 -400)" d="M591 -432Q452 -432 350 -391Q249 -351 189 -276Q129 -201 115 -98H362Q374 -143 406 -174Q438 -205 485 -221Q532 -237 591 -237Q709 -237 775 -173Q840 -109 840 12V173H839Q805 111 757 71Q709 31 649 12Q590 -7 520 -7Q383 -7 279 62Q176 131 119 253Q63 375 63 533Q63 694 120 816Q177 939 280 1008Q383 1077 518 1077Q587 1077 647 1058Q707 1039 756 1000Q806 960 840 899H841V1056H1090V27Q1090 -136 1025 -237Q960 -338 847 -385Q734 -432 591 -432ZM579 201Q662 201 723 242Q784 284 818 359Q852 435 852 536Q852 638 818 713Q784 788 723 829Q662 871 579 871Q502 871 443 832Q384 793 351 719Q318 644 318 536Q318 429 351 354Q384 279 443 240Q502 201 579 201Z"/>
 </svg>
