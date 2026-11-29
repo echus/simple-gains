@@ -161,6 +161,11 @@
     >
   {/if}
 
+  <!-- A mouse deletes with this, just left of the tick; touch gets swipe in build step 2 -->
+  <button class="delete" aria-label="Delete {name.toLowerCase()} of {exercise}" onclick={() => change(() => deleteSet(set.id))}
+    ><Icon svg={ui.x} size={12} /></button
+  >
+
   <button
     class="tick"
     aria-label="{name} done"
@@ -169,12 +174,7 @@
     title={canTick ? undefined : 'Enter the weight and reps first'}
     class:popping
     onanimationend={() => (popping = false)}
-    onclick={toggleDone}><Icon svg={ui.check} size={12} /></button
-  >
-
-  <!-- A mouse deletes with this; touch gets swipe in build step 2 -->
-  <button class="delete" aria-label="Delete {name.toLowerCase()} of {exercise}" onclick={() => change(() => deleteSet(set.id))}
-    ><Icon svg={ui.x} size={12} /></button
+    onclick={toggleDone}><Icon svg={ui.check} size={14} /></button
   >
 </li>
 
@@ -195,12 +195,12 @@
   }
 
   .label {
-    height: 36px;
-    padding: 0 4px; /* clear of the hover fill's edges */
+    height: 32px;
+    padding: 0 8px; /* clear of the hover pill's round ends */
     text-align: center;
     white-space: nowrap;
     border: none;
-    border-radius: var(--radius);
+    border-radius: 999px; /* a pill, as the done row it may sit on */
     background: none;
     color: var(--text);
     font-weight: 500;
@@ -208,8 +208,9 @@
     cursor: pointer;
   }
 
+  /* A light tint over whatever is behind, the done green too, not a grey box */
   .label:hover {
-    background: var(--fill-quiet);
+    background: var(--tint-focus);
   }
 
   /* The number and its unit side by side, centred together in the column. The field is as wide
@@ -281,13 +282,15 @@
     user-select: none;
   }
 
-  /* An empty ring; filled in ink with the tick once done */
+  /* An empty ring, filled green with the tick once done. Right at the row's end, so it sits in
+     the round end of a done set's pill */
   .tick {
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
-    margin: auto;
+    justify-self: end;
+    width: 32px;
+    height: 32px;
+    margin-right: 4px;
     padding: 0;
     border: none;
     border-radius: 50%;

@@ -150,16 +150,16 @@
     padding: 4px 8px 16px; /* room at the foot, so one exercise stands apart from the next */
     border-top: 1px solid var(--hairline);
 
-    /* The set row's columns: handle (build step 2), set number,
-       weight, reps, done, and on a computer the delete × */
-    --cols: 4px 68px minmax(0, 1fr) minmax(0, 1fr) 36px;
+    /* The set row's columns: handle (build step 2), set number, weight, reps, on a computer
+       the delete ×, and done */
+    --cols: 4px 76px minmax(0, 1fr) minmax(0, 1fr) 36px;
     --col-gap: 4px;
   }
 
   /* A mouse gets the × on each set, where there's room for it */
   @media (hover: hover) and (min-width: 420px) {
     .card {
-      --cols: 4px 68px minmax(0, 1fr) minmax(0, 1fr) 36px 24px;
+      --cols: 4px 76px minmax(0, 1fr) minmax(0, 1fr) 24px 36px;
     }
   }
 

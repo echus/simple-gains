@@ -244,7 +244,7 @@ src/lib/workouts/order.ts            fractional index order
 - Each number sits right by its unit ("kg", "reps"), the two centred together in their column.
   The whole column is the field's label, so a tap anywhere in it lands in the field
 - A done set shows its weight and reps as text in place of the fields, laid out the same so
-  nothing moves. Its row is a pill of the done green. A double-click or double tap makes them fields
+  nothing moves. Its row is a pill of the done green, the tick right in its round end. A double-click or double tap makes them fields
   again - Enter or leaving the row puts the text back. The set stays done throughout
 - Only the "simple gains" text mark is lower case, as in Dumb Tasks. Everything else is in
   normal case. The mark is two-tone - "simple" in grey, "gains" in ink
@@ -252,6 +252,7 @@ src/lib/workouts/order.ts            fractional index order
   time are larger
 - No column headings - the units in the fields say what each one is
 - Set labels and numbers are in ink. Only the units ("kg", "reps") and a blank field's "–" are grey
+- Tapping the set label shows a pill of light tint under it, as the done row it may sit on
 - The fields have no fill or border, even while typing - the caret shows which one it is. A blank
   one shows a faint "–". The numbers are not bold
 - The Options menu (the gear) has a Metric/Imperial switch. New exercises use its unit, and so do
@@ -323,7 +324,7 @@ typed there does not matter.
 | Press and move on the handle | Set row, card header | Drag - picks up at once with no hold |
 | Swipe left | Set row | Delete - undo brings it back |
 | Tap | Fields, ✓, set number | Edit, done, warm-up |
-| Mouse | × on a set row on hover (windows 420px and wider), the exercise's ⋮ menu | Delete |
+| Mouse | × on a set row on hover, just left of the tick (windows 420px and wider), the exercise's ⋮ menu | Delete |
 
 - Long press is not used - it would clash with text selection in the number fields and with
   the browser's own menus
