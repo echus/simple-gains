@@ -67,7 +67,7 @@
 
 <main>
   <div class="top">
-    <button class="action new" onclick={start}><Icon svg={ui.plus} size={12} />New workout</button>
+    <button class="action new" onclick={start}><Icon svg={ui.plus} size={14} />New workout</button>
   </div>
 
   {#if workouts}
@@ -117,16 +117,20 @@
     padding: 8px 0 64px;
   }
 
+  /* The one thing to do here, so it stands on its own in the middle, with room round it */
   .top {
     display: flex;
-    margin-bottom: 20px;
+    justify-content: center;
+    margin: 16px 0 32px;
   }
 
-  /* A pill (.action, app.css), as Add exercise */
+  /* A pill (.action, app.css), as Add exercise, a size up */
   .new {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 7px;
+    padding: 11px 24px;
+    font-size: 1rem;
   }
 
   /* Over the list: how many, and when. Plain above its sheet, as the bucket names in Dumb Tasks */

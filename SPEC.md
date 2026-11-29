@@ -512,7 +512,7 @@ src/components/Chart.svelte          SVG line chart
 src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
 ```
 
-- Home - "New workout", a pill, then a month's calendar and that month's workouts under it,
+- Home - "New workout", a larger pill in the middle with room round it, then a month's calendar and that month's workouts under it,
   newest first. As the done history in Dumb Tasks
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at
