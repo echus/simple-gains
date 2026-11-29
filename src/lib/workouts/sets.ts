@@ -44,26 +44,39 @@ export async function updateSet(
   await db.sets.update(id, changes);
 }
 
+/** The sets that follow a set's field: the working sets below it, not done, blank or the same. */
+function followersOf(set: WorkoutSet, below: WorkoutSet[], field: 'weight' | 'reps'): string[] {
+  if (set.isWarmup) return [];
+  return below.filter((s) => !s.done && !s.isWarmup && (s[field] === null || s[field] === set[field])).map((s) => s.id);
+}
+
+// The followers of the field being typed in, found at its first key press: found again on each
+// one, a half-typed value could pick up a set that only matched it by chance, as 10 on the way
+// from 100 to 1. Cleared as a field gets focus (startTyping)
+const typing = new Map<string, string[]>();
+
+/** A set's field gets focus: the next key press finds which sets below follow it. */
+export function startTyping(id: string, field: 'weight' | 'reps') {
+  typing.delete(`${id}:${field}`);
+}
+
 /**
  * Changes a set's weight or reps, and the sets below it follow: each later working set that
- * isn't done takes the new value while it's blank or still has the old one. A set given a value
- * of its own keeps it. Warm-ups neither lead nor follow.
+ * isn't done takes the new value while it's blank or still had the value it had when typing
+ * began. A set given a value of its own keeps it. Warm-ups neither lead nor follow.
  */
 export async function updateSetAndBelow(id: string, changes: Partial<Pick<WorkoutSet, 'weight' | 'reps'>>): Promise<void> {
   await db.transaction('rw', db.sets, async () => {
     const set = await db.sets.get(id);
     if (!set) return;
+    const below = (await db.sets.where('itemId').equals(set.itemId).toArray()).filter((s) => s.position > set.position);
     await db.sets.update(id, changes);
-    if (set.isWarmup) return;
-    const below = (await db.sets.where('itemId').equals(set.itemId).toArray())
-      .filter((s) => s.position > set.position && !s.done && !s.isWarmup);
-    for (const later of below) {
-      const follow: Partial<WorkoutSet> = {};
-      for (const field of ['weight', 'reps'] as const) {
-        if (!(field in changes)) continue;
-        if (later[field] === null || later[field] === set[field]) follow[field] = changes[field];
-      }
-      if (Object.keys(follow).length) await db.sets.update(later.id, follow);
+    for (const field of ['weight', 'reps'] as const) {
+      if (!(field in changes)) continue;
+      const key = `${id}:${field}`;
+      if (!typing.has(key)) typing.set(key, followersOf(set, below, field));
+      const ids = new Set(typing.get(key));
+      for (const later of below) if (ids.has(later.id) && !later.done && !later.isWarmup) await db.sets.update(later.id, { [field]: changes[field] });
     }
   });
 }

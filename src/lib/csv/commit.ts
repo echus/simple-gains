@@ -1,5 +1,6 @@
 import { generateKeyBetween } from 'fractional-indexing';
 import { ulid } from 'ulid';
+import { isSample } from '../workouts/samples';
 import { db } from '../db';
 import { saveAlias } from '../exercises/aliases';
 import { exerciseForName } from '../exercises/custom';
@@ -89,8 +90,9 @@ async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
 
   for (const pw of plan.workouts) {
     const name = pw.name || defaultName(pw.date);
-    // Same date and name, and time when both have one: the same workout
-    const sameDay = await db.workouts.where('date').equals(pw.date).toArray();
+    // Same date and name, and time when both have one: the same workout. Never a planned or
+    // sample one - neither is a workout the user did
+    const sameDay = (await db.workouts.where('date').equals(pw.date).toArray()).filter((w) => !w.planned && !isSample(w));
     let workout = sameDay.find((w) => w.name === name && (!w.time || !pw.time || w.time === pw.time));
     if (workout) outcome.workoutsJoined++;
     else {

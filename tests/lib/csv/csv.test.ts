@@ -8,7 +8,7 @@ import { planImport } from '$lib/csv/plan';
 import { addItem } from '$lib/workouts/items';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
-import { newWorkout, updateWorkout } from '$lib/workouts/workouts';
+import { newWorkout, planWorkout, updateWorkout } from '$lib/workouts/workouts';
 
 const ok = (p: Parsed) => {
   if (!p.ok) throw new Error(p.message);
@@ -96,6 +96,15 @@ describe('import', () => {
     await importText(csv);
     expect(await importText(csv)).toEqual({ workoutsAdded: 0, workoutsJoined: 1, setsAdded: 0, duplicates: 2 });
     expect(await db.sets.count()).toBe(2);
+  });
+
+  it('never joins a planned workout, and leaves planned ones out of the export', async () => {
+    const id = await planWorkout('2026-12-01');
+    await updateWorkout(id, { name: 'Upper' });
+    await addItem(id, 'Bench press');
+    expect(await buildCsv('kg')).not.toContain('2026-12-01');
+    const outcome = await importText('date,workout,exercise,weight,reps\n2026-12-01,Upper,Bench press,60,8\n');
+    expect(outcome).toMatchObject({ workoutsAdded: 1, workoutsJoined: 0, setsAdded: 1 });
   });
 
   it('writes nothing in a preview', async () => {

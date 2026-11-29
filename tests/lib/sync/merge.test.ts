@@ -8,31 +8,50 @@ import { updateSet } from '$lib/workouts/sets';
 import { deleteWorkout, newWorkout, updateWorkout } from '$lib/workouts/workouts';
 
 const T = (m: number) => new Date(Date.UTC(2026, 10, 29, 10, m)).toISOString();
-const entry = (row: Record<string, unknown> | null, at: Record<string, string>, deletedAt: string | null = null): Entry => ({ id: 'x', row, at, deletedAt });
+const entry = (row: Record<string, unknown>, at: Record<string, string>, deletedAt: string | null = null, deleted = deletedAt !== null): Entry => ({
+  id: 'x',
+  row: { id: 'x', ...row },
+  at,
+  deleted,
+  deletedAt,
+});
+const same = (a: Entry, b: Entry) => expect(stableStringify(a)).toBe(stableStringify(b));
 
 describe('mergeEntry', () => {
-  const cases: [string, Entry, Entry][] = [
-    ['two edits', entry({ id: 'x', a: 1, b: 1 }, { a: T(1), b: T(5) }), entry({ id: 'x', a: 2, b: 2 }, { a: T(3), b: T(2) })],
-    ['a tie', entry({ id: 'x', a: 1 }, { a: T(1) }), entry({ id: 'x', a: 2 }, { a: T(1) })],
-    ['a delete after an edit', entry({ id: 'x', a: 1 }, { a: T(1) }), entry(null, { a: T(0) }, T(2))],
-    ['an edit after a delete', entry({ id: 'x', a: 1 }, { a: T(3) }), entry(null, { a: T(0) }, T(2))],
-    ['two deletes', entry(null, { a: T(1) }, T(2)), entry(null, { a: T(3) }, T(4))],
-    ['a row from before sync', entry({ id: 'x', a: 1 }, {}), entry({ id: 'x', a: 2 }, { a: T(1) })],
-  ];
-  it.each(cases)('is the same either way round, and merging again changes nothing: %s', (_, a, b) => {
-    const ab = mergeEntry(a, b);
-    expect(stableStringify(ab)).toBe(stableStringify(mergeEntry(b, a)));
-    expect(stableStringify(mergeEntry(ab, ab))).toBe(stableStringify(ab));
-    expect(stableStringify(mergeEntry(ab, a))).toBe(stableStringify(ab));
-  });
-
   it('takes the newer value of each field', () => {
-    expect(mergeEntry(cases[0][1], cases[0][2]).row).toEqual({ id: 'x', a: 2, b: 1 });
+    expect(mergeEntry(entry({ a: 1, b: 1 }, { a: T(1), b: T(5) }), entry({ a: 2, b: 2 }, { a: T(3), b: T(2) })).row).toEqual({ id: 'x', a: 2, b: 1 });
   });
 
-  it('keeps a delete over an older edit, and an edit over an older delete', () => {
-    expect(mergeEntry(cases[2][1], cases[2][2]).row).toBeNull();
-    expect(mergeEntry(cases[3][1], cases[3][2]).row).toEqual({ id: 'x', a: 1 });
+  it('keeps a delete over edits made before or after it elsewhere, as Dumb Tasks', () => {
+    const deleted = entry({ a: 1 }, { a: T(1) }, T(2));
+    expect(mergeEntry(entry({ a: 5 }, { a: T(3) }), deleted).deleted).toBe(true);
+    expect(mergeEntry(deleted, entry({ a: 5 }, { a: T(3) })).row.a).toBe(5); // its values still merge
+  });
+
+  it('brings a row back that was added again after the delete', () => {
+    const deleted = entry({ a: 1 }, { a: T(1) }, T(2));
+    const back = entry({ a: 1 }, { a: T(3) }, T(3), false);
+    expect(mergeEntry(deleted, back).deleted).toBe(false);
+  });
+
+  it('is the same in any order and grouping, and merging again changes nothing', () => {
+    // Every mix of three copies of one row: values, times, deletes and add-backs
+    let seed = 7;
+    const rand = (n: number) => ((seed = (seed * 48271) % 2147483647) % n);
+    const copy = (): Entry => {
+      const at: Record<string, string> = {};
+      const row: Record<string, unknown> = {};
+      for (const f of ['a', 'b']) if (rand(3)) (row[f] = rand(3)), (at[f] = T(rand(5)));
+      const deletedAt = rand(2) ? T(rand(5)) : null;
+      return entry(row, at, deletedAt, deletedAt !== null && rand(3) > 0);
+    };
+    for (let i = 0; i < 500; i++) {
+      const [a, b, c] = [copy(), copy(), copy()];
+      const ab = mergeEntry(a, b);
+      same(ab, mergeEntry(b, a));
+      same(mergeEntry(ab, c), mergeEntry(a, mergeEntry(b, c)));
+      same(mergeEntry(ab, ab), ab);
+    }
   });
 });
 

@@ -12,6 +12,7 @@ import {
   setLabels,
   updateSet,
   updateSetAndBelow,
+  startTyping,
 } from '$lib/workouts/sets';
 import { newWorkout } from '$lib/workouts/workouts';
 
@@ -121,6 +122,16 @@ describe('updateSetAndBelow', () => {
     const sets = await fourSets();
     for (const weight of [1, 10, 102.5]) await updateSetAndBelow(sets[0].id, { weight });
     expect((await values(sets)).map(([w]) => w)).toEqual([102.5, 102.5, 102.5, 102.5]);
+  });
+
+  it('keeps the followers found as typing began, so a half-typed value picks up no other set', async () => {
+    const sets = await fourSets();
+    await updateSet(sets[0].id, { weight: 100 });
+    await updateSet(sets[1].id, { weight: 10 });
+    startTyping(sets[0].id, 'weight');
+    // 100 rubbed out to 1 on the way through 10, then 120 typed
+    for (const weight of [10, 1, 12, 120]) await updateSetAndBelow(sets[0].id, { weight });
+    expect((await values(sets)).map(([w]) => w)).toEqual([120, 10, 120, 120]);
   });
 
   it('leaves sets above, done sets and warm-ups alone, and a warm-up leads nothing', async () => {

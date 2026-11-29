@@ -79,3 +79,15 @@ describe('history', () => {
     expect((await exerciseHistory(item.exerciseId)).sessions.map((s) => s.workout.id)).toEqual([from]);
   });
 });
+
+describe('saving again', () => {
+  it('leaves planned workouts the block still wants as they are', async () => {
+    const from = await upperA();
+    const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
+    const before = await db.changes.toArray();
+    await saveBlock({ id, name: 'Renamed', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, new Date(2026, 10, 29, 21, 0));
+    const after = await db.changes.toArray();
+    // Only the block itself changed
+    expect(after.filter((c) => !before.some((b) => JSON.stringify(b) === JSON.stringify(c))).map((c) => c.table)).toEqual(['blocks']);
+  });
+});

@@ -1,10 +1,10 @@
 import type { DBCore, DBCoreMutateRequest, DBCoreTable, DBCoreTransaction, Middleware } from 'dexie';
 
-// What sync needs to know about each row: when each field last changed, and when the row was
-// deleted. Kept in the `changes` table, one record for each row of the synced tables, and
-// written by a Dexie middleware on every write - so no other code has to know about sync, and
-// a write can't be missed. The synced tables keep their own shape and hard deletes, and an
-// undo, which writes rows back, counts as a new edit (see SPEC "Sync").
+// What sync needs to know about each row: when each field last changed, and whether and when
+// it was deleted. Kept in the `changes` table, one record for each row of the synced tables, and
+// written by a Dexie middleware on every write - so no other code has to know about sync, and a
+// write can't be missed. The synced tables keep their own shape and hard deletes, and an undo,
+// which writes rows back, counts as a new edit (see SPEC "Sync").
 
 /** The tables that sync. `settings` stays on this device. */
 export const SYNCED = ['exercises', 'aliases', 'workouts', 'items', 'sets', 'blocks'] as const;
@@ -15,10 +15,13 @@ export interface Change {
   table: SyncedTable;
   id: string;
   at: Record<string, string>; // field → when it last changed, ISO time
-  deletedAt: string | null; // when the row was deleted. A later field change brings it back
+  // Merged as one more field: a delete, or the row added back after one, is a change like an edit
+  deleted: boolean;
+  deletedAt: string | null; // when `deleted` last changed
+  row?: Record<string, unknown>; // a deleted row's last values, so a merge still has them
 }
 
-export const CHANGES = 'changes';
+const CHANGES = 'changes';
 export const changeKey = (table: string, id: string) => `${table}/${id}`;
 
 const isSynced = (table: string): table is SyncedTable => (SYNCED as readonly string[]).includes(table);
@@ -49,19 +52,26 @@ export function stampAfter(previous: string, now = new Date()): string {
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 /** The change record after a row went from `old` to `value` (undefined: added or deleted). */
-export function nextChange(table: SyncedTable, id: string, had: Change | undefined, old: object | undefined, value: object | undefined, now = new Date()): Change {
-  const change: Change = had ? { ...had, at: { ...had.at } } : { key: changeKey(table, id), table, id, at: {}, deletedAt: null };
+function nextChange(table: SyncedTable, id: string, had: Change | undefined, old: object | undefined, value: object | undefined, now: Date): Change {
+  const change: Change = had ? { ...had, at: { ...had.at } } : { key: changeKey(table, id), table, id, at: {}, deleted: false, deletedAt: null };
+  const after = (t: string | undefined) => stampAfter(newest([t ?? '', change.deletedAt ?? '']), now);
   if (!value) {
-    if (old) change.deletedAt = stampAfter(newest(Object.values(change.at)), now);
+    if (!old) return change;
+    change.deleted = true;
+    change.deletedAt = stampAfter(newest([...Object.values(change.at), change.deletedAt ?? '']), now);
+    change.row = old as Record<string, unknown>;
     return change;
   }
-  // Every field that differs, both ways: one taken away changes too. A row added again after a
-  // delete gets all its fields stamped, so it wins over the delete
+  if (change.deleted) {
+    // Added back, by undo or a plan made again: back from now on
+    change.deleted = false;
+    change.deletedAt = after(undefined);
+    delete change.row;
+  }
+  // Every field that differs, both ways: one taken away changes too. A row added is all new
   const o = (old ?? {}) as Record<string, unknown>;
   const v = value as Record<string, unknown>;
-  const fields = new Set([...Object.keys(o), ...Object.keys(v)]);
-  for (const field of fields)
-    if (!old || !same(o[field], v[field])) change.at[field] = stampAfter(newest([change.at[field] ?? '', change.deletedAt ?? '']), now);
+  for (const field of new Set([...Object.keys(o), ...Object.keys(v)])) if (!old || !same(o[field], v[field])) change.at[field] = after(change.at[field]);
   return change;
 }
 

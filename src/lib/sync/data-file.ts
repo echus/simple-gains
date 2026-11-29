@@ -1,7 +1,7 @@
 import Dexie from 'dexie';
 import { db } from '../db';
 import { changeKey, markFromSync, SYNCED, type Change, type SyncedTable } from './changes';
-import { alive, mergeEntry, stableStringify, type Entry } from './merge';
+import { mergeEntry, stableStringify, type Entry } from './merge';
 
 // The file each device syncs, and the backup made from Options: every row of the synced
 // tables with the times of its changes, and the rows deleted. Not settings, which stay on the
@@ -57,10 +57,11 @@ export async function exportData(now = new Date()): Promise<DataFile> {
         const id = String(row[PRIMARY_KEY[name]]);
         const change = changes.get(changeKey(name, id));
         seen.add(id);
-        entries.push({ id, row, at: change?.at ?? {}, deletedAt: change?.deletedAt ?? null });
+        entries.push({ id, row, at: change?.at ?? {}, deleted: false, deletedAt: change?.deletedAt ?? null });
       }
+      // Deleted rows, with their last values
       for (const c of changes.values())
-        if (c.table === name && !seen.has(c.id) && c.deletedAt) entries.push({ id: c.id, row: null, at: c.at, deletedAt: c.deletedAt });
+        if (c.table === name && !seen.has(c.id) && c.deleted) entries.push({ id: c.id, row: c.row ?? {}, at: c.at, deleted: true, deletedAt: c.deletedAt });
       tables[name] = entries.sort(byEntryId);
     }
     return { app: 'simple-gains', schemaVersion: SCHEMA_VERSION, exportedAt: now.toISOString(), tables };
@@ -85,10 +86,11 @@ const ROW_CHECKS: Record<SyncedTable, (r: any) => boolean> = {
 
 function isEntry(name: SyncedTable, e: any): e is Entry {
   if (!e || typeof e !== 'object' || !isText(e.id) || e.id === '') return false;
-  if (!(e.deletedAt === null || isTime(e.deletedAt))) return false;
+  if (typeof e.deleted !== 'boolean' || !(e.deletedAt === null || isTime(e.deletedAt))) return false;
   if (!e.at || typeof e.at !== 'object' || !Object.values(e.at).every(isTime)) return false;
-  if (e.row === null) return true;
-  return typeof e.row === 'object' && ROW_CHECKS[name](e.row) && String(e.row[PRIMARY_KEY[name]]) === e.id;
+  if (!e.row || typeof e.row !== 'object') return false;
+  // A deleted row is never shown, so only its id has to be right
+  return e.deleted || (ROW_CHECKS[name](e.row) && String(e.row[PRIMARY_KEY[name]]) === e.id);
 }
 
 /** Reads a backup or synced file, upgraded to this version's shape. */
@@ -137,8 +139,8 @@ export interface Taken {
 
 /**
  * Merges a file into this device's data the same way sync does: the newest change of each
- * field wins, and a delete wins over changes made before it. A backup is taken in the same
- * way, so it never deletes anything changed since it was made.
+ * field wins, and of deleting and adding back. A backup is taken in the same way, so it never
+ * undoes anything changed since it was made.
  */
 export async function importData(file: DataFile, now = new Date()): Promise<Taken> {
   const taken: Taken = { added: 0, changed: 0, removed: 0 };
@@ -153,19 +155,27 @@ export async function importData(file: DataFile, now = new Date()): Promise<Take
       const putChanges: Change[] = [];
       for (const incoming of file.tables[name]) {
         const change = changes.get(changeKey(name, incoming.id));
-        const row = rows.get(incoming.id) ?? null;
-        const local: Entry = { id: incoming.id, row, at: change?.at ?? {}, deletedAt: change?.deletedAt ?? null };
-        const merged = row || change ? mergeEntry(local, incoming) : incoming;
+        const row = rows.get(incoming.id);
+        if (!row && !change) {
+          // New here: taken as it is
+          if (!incoming.deleted) putRows.push(incoming.row), taken.added++;
+          putChanges.push(record(name, incoming));
+          continue;
+        }
+        const local: Entry = row
+          ? { id: incoming.id, row, at: change?.at ?? {}, deleted: false, deletedAt: change?.deletedAt ?? null }
+          : { id: incoming.id, row: change!.row ?? {}, at: change!.at, deleted: change!.deleted, deletedAt: change!.deletedAt };
+        const merged = mergeEntry(local, incoming);
         if (stableStringify(merged) === stableStringify(local)) continue;
-        if (alive(merged)) {
-          putRows.push(merged.row!);
+        if (!merged.deleted) {
+          putRows.push(merged.row);
           if (row) taken.changed++;
           else taken.added++;
         } else if (row) {
           deleteIds.push(incoming.id);
           taken.removed++;
         }
-        putChanges.push({ key: changeKey(name, incoming.id), table: name, id: incoming.id, at: merged.at, deletedAt: merged.deletedAt });
+        putChanges.push(record(name, merged));
       }
       await table.bulkPut(putRows);
       await table.bulkDelete(deleteIds);
@@ -175,6 +185,13 @@ export async function importData(file: DataFile, now = new Date()): Promise<Take
   });
   await dropOrphans();
   return taken;
+}
+
+/** The change record for a row as merged. */
+function record(table: SyncedTable, e: Entry): Change {
+  const change: Change = { key: changeKey(table, e.id), table, id: e.id, at: e.at, deleted: e.deleted, deletedAt: e.deletedAt };
+  if (e.deleted) change.row = e.row;
+  return change;
 }
 
 /**
@@ -193,9 +210,9 @@ async function dropOrphans() {
 }
 
 /** Deletes the records of rows deleted more than KEEP_DAYS ago: by then every device has it. */
-export async function dropOldRecords(now = new Date()) {
+async function dropOldRecords(now: Date) {
   const cutoff = new Date(now.getTime() - KEEP_DAYS * DAY).toISOString();
-  await db.changes.filter((c) => c.deletedAt !== null && c.deletedAt < cutoff && !Object.values(c.at).some((t) => t > c.deletedAt!)).delete();
+  await db.changes.filter((c) => c.deleted && c.deletedAt! < cutoff).delete();
 }
 
 /** A backup: the same file sync writes, to keep or take to another device. */

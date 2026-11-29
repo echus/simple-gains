@@ -98,22 +98,33 @@ function diff(
  * typed in (e.g. "sets:<id>:weight"): key presses in it join the step before, until endTyping.
  * The action runs inside a database transaction, so it may only wait on the database.
  */
-export async function edit<T>(workoutId: string, action: () => Promise<T>, typing: string | null = null): Promise<T> {
+export function edit<T>(workoutId: string, action: () => Promise<T>, typing: string | null = null): Promise<T> {
   const typedIn = visit;
-  // All in one transaction, so a change made meanwhile in another tab isn't taken for this one
-  const { result, changes } = await db.transaction(
-    'rw',
-    [db.workouts, db.items, db.sets, db.exercises, db.aliases, db.settings],
-    async () => {
-      const before = await snapshot(workoutId);
-      const result = await action();
-      const changes = diff(before, await snapshot(workoutId));
-      if (changes.length) await markActivity(workoutId); // the workout's last activity, while it hasn't ended
-      return { result, changes };
-    },
-  );
-  if (changes.length) push({ changes, typing, visit: typedIn });
-  return result;
+  return inTurn(async () => {
+    // All in one transaction, so a change made meanwhile in another tab isn't taken for this one
+    const { result, changes } = await db.transaction(
+      'rw',
+      [db.workouts, db.items, db.sets, db.exercises, db.aliases, db.settings],
+      async () => {
+        const before = await snapshot(workoutId);
+        const result = await action();
+        const changes = diff(before, await snapshot(workoutId));
+        if (changes.length) await markActivity(workoutId); // the workout's last activity, while it hasn't ended
+        return { result, changes };
+      },
+    );
+    if (changes.length) push({ changes, typing, visit: typedIn });
+    return result;
+  });
+}
+
+// Edits, undo and redo run one after another: an undo pressed while a key press is still being
+// written waits for it, so it undoes that key press, and the two stacks stay true to the data
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(fn: () => Promise<T>): Promise<T> {
+  const next = turn.then(fn, fn);
+  turn = next.catch(() => {});
+  return next;
 }
 
 function push(step: Step) {
@@ -174,22 +185,24 @@ export function isLeavingForUndo(): boolean {
   return applying;
 }
 
-export async function undo() {
-  const step = undoStack.pop();
-  if (!step) return;
-  leaveField();
-  visit++;
-  await apply(step.changes, 'before');
-  redoStack.push(step);
-  refresh();
-}
+export const undo = () => step(undoStack, redoStack, 'before');
+export const redo = () => step(redoStack, undoStack, 'after');
 
-export async function redo() {
-  const step = redoStack.pop();
-  if (!step) return;
+/** Takes the top step off one stack, writes it back, and puts it on the other. */
+function step(from: Step[], to: Step[], side: 'before' | 'after'): Promise<void> {
   leaveField();
-  visit++;
-  await apply(step.changes, 'after');
-  undoStack.push(step);
-  refresh();
+  return inTurn(async () => {
+    const step = from.pop();
+    if (!step) return;
+    visit++;
+    try {
+      await apply(step.changes, side);
+      to.push(step);
+    } catch (e) {
+      from.push(step); // nothing was written: the step stays where it was
+      console.error(e);
+    } finally {
+      refresh();
+    }
+  });
 }

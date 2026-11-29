@@ -187,14 +187,19 @@ export function syncNow(): Promise<void> {
     return running;
   }
   running = (async () => {
-    do {
-      again = false;
-      await oneAtATime(async () => {
-        await catchUp();
-        await runOnce();
-      });
-    } while (again);
-    running = null;
+    try {
+      do {
+        again = false;
+        // runOnce handles its own errors. One here (the database closed, say) is shown, and the
+        // next sync starts afresh
+        await oneAtATime(async () => {
+          await catchUp();
+          await runOnce();
+        }).catch((e) => (sync.error = (e as Error).message));
+      } while (again);
+    } finally {
+      running = null;
+    }
   })();
   return running;
 }

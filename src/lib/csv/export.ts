@@ -1,26 +1,21 @@
 import Papa from 'papaparse';
 import { db } from '../db';
-import type { Unit, Workout } from '../types';
+import type { Unit } from '../types';
 import { toShown } from '../units';
 import { localDate } from '../workouts/dates';
 import { byPosition } from '../workouts/order';
+import { byNewest } from '../workouts/workouts';
 import { formatNumber } from '../workouts/sets';
 import { COLUMNS } from './columns';
 
 // Every workout as one CSV file, one row per set (see SPEC "Export").
 
-/** Oldest first: by date, then time, then when it was made. */
-const byOldest = (a: Workout, b: Workout) => {
-  const ka = `${a.date} ${a.time ?? ''} ${a.createdAt}`;
-  const kb = `${b.date} ${b.time ?? ''} ${b.createdAt}`;
-  return ka < kb ? -1 : ka > kb ? 1 : 0;
-};
-
 /** The CSV text, weights in `unit`. Sets without a weight and reps, and unnamed exercises, are left out. */
 export async function buildCsv(unit: Unit): Promise<string> {
   const rows: string[][] = [];
   await db.transaction('r', db.workouts, db.items, db.sets, async () => {
-    const workouts = (await db.workouts.toArray()).sort(byOldest);
+    // Oldest first. Not planned ones: they haven't been done
+    const workouts = (await db.workouts.toArray()).filter((w) => !w.planned).sort((a, b) => byNewest(b, a));
     for (const w of workouts) {
       const items = (await db.items.where('workoutId').equals(w.id).toArray()).sort(byPosition);
       let firstOfWorkout = true;

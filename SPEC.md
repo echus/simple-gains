@@ -299,8 +299,10 @@ src/lib/workouts/order.ts            fractional index order
 ### Adding sets and exercises
 
 - Typing a working set's weight or reps fills the sets below it that are not done - each takes
-  the new value while it is blank or still has the old one. A set given a value of its own keeps
-  it. Warm-ups neither lead nor follow. One undo step takes it all back
+  the new value while it is blank or still has the old one. Which sets follow is settled at the
+  first key press after the field gets focus - a half-typed value, such as 10 on the way from 100 to 1, picks up no other
+  set. A set given a value of its own keeps it. Warm-ups neither lead nor follow. One undo step
+  takes it all back
 - "Add set", a pill at the left of a row under the sets, adds a set. It copies the last set's weight,
   reps and warm-up and starts not done
 - "Add exercise", a pill at the left under the exercises, adds an empty exercise and puts the caret in
@@ -419,6 +421,9 @@ Save
 - A copy has the workout's name, its exercises with their notes, and every set with its weight,
   reps and warm-up, none done. Not the workout's own note - that was about its day
 - A copy is a planned workout like any other (see Planned workouts) with `Workout.blockId` set
+- Saving writes only what changed - a planned copy the block still wants stays as it is, as
+  another device may have started it. Its id comes from the block, the day and the workout it
+  repeats, so a day changed to another workout gets a new copy
 - Workouts started or done stay as they are when the block changes or is deleted
 - Deleting a block takes its planned workouts with it. Delete asks once on the same button
 - No progression - the weights stay as copied until changed by hand
@@ -868,15 +873,16 @@ The synced tables keep their shape and their hard deletes. A Dexie middleware wr
 for each row in the `changes` table instead, in the same transaction as the write.
 
 ```
-Change   { key: "<table>/<id>", table, id, at: { field: time }, deletedAt }
+Change   { key: "<table>/<id>", table, id, at: { field: time }, deleted, deletedAt, row? }
 ```
 
 - Every write to `exercises`, `aliases`, `workouts`, `items`, `sets` or `blocks` goes through
   it - no other code knows about sync
 - A field gets a new time only when its value changes
-- A delete sets `deletedAt`. The row's times stay
-- A row added again after a delete (undo, a planned workout planned again) has every field
-  stamped, so it wins over the delete
+- `deleted` is merged as one more field, with `deletedAt` as its time - as `deletedAt` in Dumb
+  Tasks. A deleted row keeps its last values in `row`, so a merge always has every value
+- A row added again after a delete (undo, a planned workout planned again) sets `deleted` back
+  with a new time and has every field stamped
 - Device clock behind - the time is set just after the one it replaces so the edit still wins
 - The middleware adds `changes` to every write transaction on a synced table - the code names
   only the tables it uses
@@ -889,13 +895,14 @@ Change   { key: "<table>/<id>", table, id, at: { field: time }, deletedAt }
 | Case | Result |
 | --- | --- |
 | Two edits of one row | The newer time wins for each field. Equal times - the larger value |
-| Delete after an edit | Deleted |
-| Edit after a delete | Back, with that device's fields |
+| Delete and an edit elsewhere | Deleted, whichever came first - an edit does not undelete |
+| Delete, then added back (undo) | Back - the add-back is the later change to `deleted` |
 | Set added to a workout deleted elsewhere | Dropped after the merge, as a normal delete |
-| Same block saved on two devices | One copy - planned workouts get ids from the block and day |
+| Same block saved on two devices | One copy - planned workouts get ids from the block, day and source workout |
 | Same custom exercise on two devices | One - `custom_<slug>` ids match |
 
-- The merge of two rows is the same in either order, and merging again changes nothing
+- Each field and `deleted` are decided on their own, so the merge is the same in any order or
+  grouping of copies, and merging again changes nothing
 - Records of rows deleted over 90 days ago are removed
 - A backup restore uses the same merge, so it never deletes or undoes a later change
 

@@ -74,7 +74,8 @@
   // goes here. The saved alias keeps it gone
   function answer(exerciseId: string) {
     question = null;
-    change(() => renameItem(item.id, item.nameAsTyped, { exerciseId, alias: item.nameAsTyped }));
+    const name = item.nameAsTyped; // as on the click
+    change(() => renameItem(item.id, name, { exerciseId, alias: name }));
   }
 
   // Folded: kept while the workout is open, not saved

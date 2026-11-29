@@ -40,8 +40,7 @@ export default {
     if (!url.pathname.startsWith('/auth/')) return env.ASSETS.fetch(request);
     // Only the app's own pages may call these. Hosts, not origins: through a tunnel to a local
     // preview the page is https but the Worker sees http.
-    const origin = request.headers.get('Origin');
-    if (request.method !== 'POST' || !origin || new URL(origin).host !== url.host) {
+    if (request.method !== 'POST' || hostOf(request.headers.get('Origin')) !== url.host) {
       return new Response('Forbidden', { status: 403 });
     }
     const res = await auth(request, env, url);
@@ -51,6 +50,15 @@ export default {
     return res;
   },
 } satisfies ExportedHandler<Env>;
+
+/** The host of an Origin header. None for a missing one, or "null" from a sandboxed page. */
+function hostOf(origin: string | null): string | null {
+  try {
+    return origin ? new URL(origin).host : null;
+  } catch {
+    return null;
+  }
+}
 
 async function auth(request: Request, env: Env, url: URL): Promise<Response> {
   if (!CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return new Response('Sync is not set up', { status: 501 });

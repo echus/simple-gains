@@ -6,7 +6,7 @@
   import { fromShown, toShown } from '$lib/units';
   import Icon from './Icon.svelte';
   import { endTyping } from '$lib/workouts/undo.svelte';
-  import { deleteSet, formatNumber, parseReps, parseWeight, updateSet, updateSetAndBelow } from '$lib/workouts/sets';
+  import { deleteSet, formatNumber, parseReps, parseWeight, startTyping, updateSet, updateSetAndBelow } from '$lib/workouts/sets';
   import type { WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
@@ -52,6 +52,32 @@
     if (reps !== undefined) change(() => updateSetAndBelow(set.id, { reps }), `sets:${set.id}:reps`);
   }
 
+  // Leaving a field keeps what was typed until the database has it - edits wait their turn (see
+  // undo.svelte.ts). Dropped at once, the field would flick back to the old value, and a tick
+  // pressed straight after typing would turn disabled under the finger. It goes once the stored
+  // value changes (the write, or an undo) or already matches, and after a second at most
+  let focused = $state<'weight' | 'reps' | null>(null);
+  let leftAt: { weight: number | null; reps: number | null } = { weight: null, reps: null };
+  $effect(() => {
+    if (focused !== 'weight' && weightDraft !== null) {
+      const typed = parseWeight(weightDraft);
+      if (typed === undefined || set.weight !== leftAt.weight || formatNumber(typed) === shownWeight) weightDraft = null;
+    }
+    if (focused !== 'reps' && repsDraft !== null) {
+      const typed = parseReps(repsDraft);
+      if (typed === undefined || set.reps !== leftAt.reps || typed === set.reps) repsDraft = null;
+    }
+  });
+
+  function leave() {
+    focused = null;
+    leftAt = { weight: set.weight, reps: set.reps };
+    setTimeout(() => {
+      if (focused !== 'weight') weightDraft = null;
+      if (focused !== 'reps') repsDraft = null;
+    }, 1_000);
+  }
+
   // A set can be ticked once it has a weight and reps: as typed, while the write is on its way
   const typed = (draft: string | null, stored: number | null, parse: (t: string) => number | null | undefined) =>
     draft === null ? stored !== null : parse(draft) != null;
@@ -61,9 +87,11 @@
   let popping = $state(false);
 
   function toggleDone() {
-    popping = !set.done;
+    // As it is on the click: edits wait their turn (see undo.svelte.ts), and by then it may differ
+    const done = !set.done;
+    popping = done;
     editing = false;
-    change(() => updateSet(set.id, { done: !set.done }));
+    change(() => updateSet(set.id, { done }));
   }
 
   // A done set being changed: it stays done, with its fields back until focus leaves the row
@@ -136,7 +164,10 @@
       class="label"
       aria-label="{name} of {exercise}. {set.isWarmup ? 'Make it a working set' : 'Make it a warm-up'}"
       title={set.isWarmup ? 'Warm-up: tap for a working set' : 'Tap for a warm-up'}
-      onclick={() => change(() => updateSet(set.id, { isWarmup: !set.isWarmup }))}>{shownLabel}</button
+      onclick={() => {
+        const isWarmup = !set.isWarmup; // as on the click
+        change(() => updateSet(set.id, { isWarmup }));
+      }}>{shownLabel}</button
     >
 
     <!-- Fields and done text share one layout: the number centred in a box and the unit just
@@ -155,9 +186,11 @@
           oninput={typeWeight}
           onfocus={() => {
             endTyping();
+            focused = 'weight';
             weightDraft = shownWeight;
+            startTyping(set.id, 'weight');
           }}
-          onblur={() => (weightDraft = null)}
+          onblur={leave}
           onkeydown={next}
         />
         <span class="suffix" aria-hidden="true">{unit}</span>
@@ -176,9 +209,11 @@
           oninput={typeReps}
           onfocus={() => {
             endTyping();
+            focused = 'reps';
             repsDraft = formatNumber(set.reps);
+            startTyping(set.id, 'reps');
           }}
-          onblur={() => (repsDraft = null)}
+          onblur={leave}
           onkeydown={next}
         />
         <span class="suffix" aria-hidden="true">reps</span>
