@@ -483,3 +483,18 @@ test('leaves pinch zoom alone elsewhere', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('meta[name=viewport]')).not.toHaveAttribute('content', /maximum-scale/);
 });
+
+test('washes an exercise green once every set is done', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const card = exercise(page, 'Squat');
+  await card.getByRole('button', { name: 'Add set to Squat' }).click();
+  await card.getByLabel('Set 1 weight in kg').fill('60');
+  await card.getByLabel('Set 1 reps').fill('8');
+  await card.getByRole('button', { name: 'Set 1 done' }).click();
+  await expect(card).not.toHaveClass(/\bcomplete\b/);
+  await card.getByRole('button', { name: 'Set 2 done' }).click();
+  await expect(card).toHaveClass(/\bcomplete\b/);
+  await card.getByRole('button', { name: 'Add set to Squat' }).click();
+  await expect(card).not.toHaveClass(/\bcomplete\b/);
+});

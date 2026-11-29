@@ -58,6 +58,8 @@
   --on-done: #0d1117;
   --done-ink: var(--green);
   --fill-done: color-mix(in srgb, var(--green) 16%, var(--surface));
+  /* An exercise with every set done: a lighter wash behind its done pills */
+  --fill-complete: color-mix(in srgb, var(--green) 7%, var(--surface));
   --fill-day: color-mix(in srgb, var(--green) 20%, var(--surface));
 
   /* Corners are only just softened */
@@ -82,6 +84,7 @@
     --on-accent: #ffffff;
     --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
     --fill-done: color-mix(in srgb, var(--green) 24%, var(--surface));
+    --fill-complete: color-mix(in srgb, var(--green) 9%, var(--surface));
     --fill-day: color-mix(in srgb, var(--green) 34%, var(--bg)); /* stronger: on the grey page */
     --done-ink: color-mix(in srgb, var(--green) 55%, black);
     --glow-ring: rgb(0 0 0 / 0.1);
@@ -103,6 +106,7 @@
   --on-accent: #ffffff;
   --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
   --fill-done: color-mix(in srgb, var(--green) 24%, var(--surface));
+  --fill-complete: color-mix(in srgb, var(--green) 9%, var(--surface));
   --fill-day: color-mix(in srgb, var(--green) 34%, var(--bg));
   --done-ink: color-mix(in srgb, var(--green) 55%, black);
   --glow-ring: rgb(0 0 0 / 0.1);
@@ -311,8 +315,8 @@ textarea:focus-visible {
 
 /* Holding a handle shades the row as it's about to lift. Delayed, so a quick tap doesn't flash */
 li.pressing {
-  background-color: var(--tint-focus);
-  transition: background-color 150ms ease 80ms;
+  box-shadow: inset 0 0 0 100vmax var(--tint-focus); /* over a row's own colour too */
+  transition: box-shadow 150ms ease 80ms;
 }
 
 /* The copy that follows the pointer is shaded from the start, not after the delay above */

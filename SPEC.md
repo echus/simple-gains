@@ -227,6 +227,8 @@ src/lib/workouts/order.ts            fractional index order
 - The workout note is always there. It shows "Add a workout note" in grey while empty and runs
   under the date too, clear of the timer
 - No back link - the "simple gains" text mark and the browser's back both go to the list
+- An exercise with every set done takes a light wash of the done green - lighter than the done
+  sets' pills, so they still show
 - Each exercise has its place in the workout before its name - "1.", "2." in grey. It is not
   edited and follows the order as exercises move
 - Repeat - from any earlier workout in the list. Copies the name, the exercises with their

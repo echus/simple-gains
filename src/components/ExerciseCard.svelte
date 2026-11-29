@@ -37,6 +37,8 @@
   // Every card folds while an exercise is dragged, and opens again after, unless folded before
   const folded = $derived(collapsed || exerciseDrag.folding);
   const doneCount = $derived(sets.filter((s) => s.done).length);
+  // Every set done: the card takes a light wash of the done green
+  const complete = $derived(sets.length > 0 && doneCount === sets.length);
   const MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150;
 
   // The ⋮ menu: shut by a click outside it or Escape, and when the exercise folds
@@ -60,7 +62,7 @@
 
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
-<li class="card" aria-label={called} data-item={item.id} data-id={item.id}>
+<li class="card" class:complete aria-label={called} data-item={item.id} data-id={item.id}>
   <div class="head">
     <div class="title">
       <!-- Its place in the workout: shown, not edited. A handle too, as the name -->
@@ -167,6 +169,15 @@
        the delete ×, and done */
     --cols: 4px 76px minmax(0, 1fr) minmax(0, 1fr) 36px;
     --col-gap: 4px;
+  }
+
+  /* Every set done: a lighter green than the done pills, fading in as the last is ticked */
+  .card {
+    transition: background-color 250ms ease;
+  }
+
+  .card.complete {
+    background: var(--fill-complete);
   }
 
   /* A mouse gets the × on each set, where there's room for it */
