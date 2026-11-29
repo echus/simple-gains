@@ -2,19 +2,18 @@ import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
 import { addItem, renameItem } from '$lib/workouts/items';
-import { formatLastTime, inUnit, lastTime } from '$lib/workouts/last-time';
+import { formatLastTime, lastTime } from '$lib/workouts/last-time';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
 import { newWorkout } from '$lib/workouts/workouts';
-import type { Unit, WorkoutSet } from '$lib/types';
+import type { WorkoutSet } from '$lib/types';
 
-const sets = (list: [number, number, Unit?][]): WorkoutSet[] =>
-  list.map(([weight, reps, unit = 'kg'], i) => ({
+const sets = (list: [number, number][]): WorkoutSet[] =>
+  list.map(([weight, reps], i) => ({
     id: `s${i}`,
     itemId: 'i',
     position: `a${i}`,
     weight,
-    unit,
     reps,
     isWarmup: false,
     done: true,
@@ -27,13 +26,12 @@ describe('formatLastTime', () => {
     [[[60, 8], [62.5, 6], [62.5, 5]], '60×8, 62.5×6, 62.5×5 kg'],
     [[[-20, 8], [-20, 8]], '2×8 @ −20 kg'],
     [[[60, 8]], '60 kg × 8'],
-    [[[60, 8], [135, 5, 'lb']], '60 kg×8, 135 lb×5'],
-  ] as [[number, number, Unit?][], string][])('%j as "%s"', (list, hint) => {
-    expect(formatLastTime(sets(list))).toBe(hint);
+  ] as [[number, number][], string][])('%j as "%s"', (list, hint) => {
+    expect(formatLastTime(sets(list), 'kg')).toBe(hint);
   });
 
-  it('reads in the unit set in the menu once converted', () => {
-    expect(formatLastTime(inUnit(sets([[135, 5, 'lb'], [135, 5, 'lb']]), 'kg'))).toBe('2×5 @ 61.25 kg');
+  it('reads in lb when imperial is picked', () => {
+    expect(formatLastTime(sets([[61.235, 5], [61.235, 5]]), 'lb')).toBe('2×5 @ 135 lb');
   });
 });
 
@@ -76,22 +74,11 @@ describe('naming a new exercise', () => {
     const item = await addItem(workout);
     await renameItem(item, 'Squat');
     const rows = (await db.sets.where('itemId').equals(item).toArray()).sort(byPosition);
-    expect(rows.map((s) => [s.weight, s.reps, s.isWarmup, s.done, s.unit])).toEqual([
-      [40, 5, true, false, 'kg'],
-      [60, 8, false, false, 'kg'],
-      [65, 6, false, false, 'kg'],
+    expect(rows.map((s) => [s.weight, s.reps, s.isWarmup, s.done])).toEqual([
+      [40, 5, true, false],
+      [60, 8, false, false],
+      [65, 6, false, false],
     ]);
-  });
-
-  it('converts sets done in the other unit to the one set in the menu', async () => {
-    const { item: before } = await workoutWith(23, 'Squat', [[135, 5, true]]);
-    const [set] = await db.sets.where('itemId').equals(before).toArray();
-    await updateSet(set.id, { unit: 'lb' });
-    const workout = await newWorkout(new Date(2026, 10, 26, 18, 0));
-    const item = await addItem(workout);
-    await renameItem(item, 'Squat');
-    const [first] = await db.sets.where('itemId').equals(item).toArray();
-    expect(first).toMatchObject({ weight: 61.25, reps: 5, unit: 'kg' });
   });
 
   it('leaves sets already typed in', async () => {

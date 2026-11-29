@@ -1,7 +1,8 @@
 import { db } from '../db';
 import type { Unit, WorkoutSet } from '../types';
+import { toShown } from '../units';
 import { byPosition } from './order';
-import { convertWeight, formatNumber } from './sets';
+import { formatNumber } from './sets';
 import { byNewest } from './workouts';
 
 /** What an exercise was done with in an earlier workout: its done working sets, in order. */
@@ -39,24 +40,15 @@ export async function lastTime(exerciseId: string, workoutId: string): Promise<L
   });
 }
 
-/** Sets in one unit, converted where they were in the other (see convertWeight). */
-export function inUnit(sets: WorkoutSet[], unit: Unit): WorkoutSet[] {
-  return sets.map((s) => ({ ...s, weight: convertWeight(s.weight, s.unit, unit), unit }));
-}
-
-/** A weight for reading: a true minus sign for assistance. */
-const weight = (s: WorkoutSet) => formatNumber(s.weight).replace('-', '−');
-
 /**
- * The sets in short, after "Last time: ". The same weight and reps throughout: "3×8 @ 60 kg".
- * The same weight: "60 kg × 8, 8, 6". Weights that change: "60×8, 62.5×6 kg". Sets in two
- * units each carry their own: "60 kg×8, 135 lb×5".
+ * The sets in short, after "Last time: ", in `unit`. The same weight and reps throughout:
+ * "3×8 @ 60 kg". The same weight: "60 kg × 8, 8, 6". Weights that change: "60×8, 62.5×6 kg".
  */
-export function formatLastTime(sets: WorkoutSet[]): string {
-  if (new Set(sets.map((s) => s.unit)).size > 1) return sets.map((s) => `${weight(s)} ${s.unit}×${s.reps}`).join(', ');
-  const unit = sets[0].unit;
-  if (new Set(sets.map(weight)).size > 1) return `${sets.map((s) => `${weight(s)}×${s.reps}`).join(', ')} ${unit}`;
-  const reps = sets.map((s) => s.reps);
-  if (sets.length > 1 && new Set(reps).size === 1) return `${sets.length}×${reps[0]} @ ${weight(sets[0])} ${unit}`;
-  return `${weight(sets[0])} ${unit} × ${reps.join(', ')}`;
+export function formatLastTime(sets: WorkoutSet[], unit: Unit): string {
+  // A true minus sign for assistance
+  const shown = sets.map((s) => ({ weight: formatNumber(toShown(s.weight, unit)).replace('-', '−'), reps: s.reps }));
+  if (new Set(shown.map((s) => s.weight)).size > 1) return `${shown.map((s) => `${s.weight}×${s.reps}`).join(', ')} ${unit}`;
+  const reps = shown.map((s) => s.reps);
+  if (sets.length > 1 && new Set(reps).size === 1) return `${sets.length}×${reps[0]} @ ${shown[0].weight} ${unit}`;
+  return `${shown[0].weight} ${unit} × ${reps.join(', ')}`;
 }

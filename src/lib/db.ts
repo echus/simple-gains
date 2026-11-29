@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { Alias, Exercise, Setting, Workout, WorkoutItem, WorkoutSet } from './types';
+import { KG_PER_LB } from './units';
 
 // `exercises` holds custom exercises only: built-in ones ship in the code.
 // `settings` is device-only and never exported or synced.
@@ -23,6 +24,20 @@ db.version(1).stores({
   sets: 'id, itemId',
   settings: 'key',
 });
+
+// Version 2: weights are kept in kg, and the unit picked in the menu is how they're shown. A
+// set had a unit of its own before: one in lb has its weight converted, and the unit goes
+db.version(2)
+  .stores({})
+  .upgrade((tx) =>
+    tx
+      .table('sets')
+      .toCollection()
+      .modify((set: WorkoutSet & { unit?: string }) => {
+        if (set.unit === 'lb' && set.weight !== null) set.weight *= KG_PER_LB;
+        delete set.unit;
+      }),
+  );
 
 /** How long the database gets to answer before the app says it can't read the workouts. */
 export const ANSWER_TIME = 10_000;

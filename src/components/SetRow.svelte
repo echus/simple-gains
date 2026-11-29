@@ -2,6 +2,8 @@
   import { tick } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import { swipeToDelete } from '$lib/ui/swipe-delete';
+  import { units } from '$lib/settings.svelte';
+  import { fromShown, toShown } from '$lib/units';
   import Icon from './Icon.svelte';
   import { endTyping } from '$lib/workouts/undo.svelte';
   import { deleteSet, formatNumber, parseReps, parseWeight, updateSet, updateSetAndBelow } from '$lib/workouts/sets';
@@ -31,10 +33,17 @@
   let weightDraft = $state<string | null>(null);
   let repsDraft = $state<string | null>(null);
 
+  // The weight is kept in kg, and shown and typed in the unit picked in the menu (units.ts)
+  const unit = $derived(units.value);
+  const shownWeight = $derived(formatNumber(toShown(set.weight, unit)));
+
   function typeWeight(e: Event) {
     weightDraft = (e.currentTarget as HTMLInputElement).value;
-    const weight = parseWeight(weightDraft);
-    if (weight !== undefined) change(() => updateSetAndBelow(set.id, { weight }), `sets:${set.id}:weight`);
+    const typed = parseWeight(weightDraft);
+    if (typed !== undefined) {
+      const weight = fromShown(typed, unit);
+      change(() => updateSetAndBelow(set.id, { weight }), `sets:${set.id}:weight`);
+    }
   }
 
   function typeReps(e: Event) {
@@ -84,7 +93,7 @@
   }
 
   // What each field shows, and a width that fits it: the number sits right by its unit
-  const weightText = $derived(weightDraft ?? formatNumber(set.weight));
+  const weightText = $derived(weightDraft ?? shownWeight);
   const repsText = $derived(repsDraft ?? formatNumber(set.reps));
   const fit = (text: string) => `${Math.max(text.length, 1) + 0.6}ch`;
 
@@ -136,7 +145,7 @@
       <label class="field for-weight">
         <input
           class="weight"
-          aria-label="{name} weight in {set.unit}"
+          aria-label="{name} weight in {unit}"
           placeholder="–"
           inputmode="decimal"
           autocomplete="off"
@@ -146,12 +155,12 @@
           oninput={typeWeight}
           onfocus={() => {
             endTyping();
-            weightDraft = formatNumber(set.weight);
+            weightDraft = shownWeight;
           }}
           onblur={() => (weightDraft = null)}
           onkeydown={next}
         />
-        <span class="suffix" aria-hidden="true">{set.unit}</span>
+        <span class="suffix" aria-hidden="true">{unit}</span>
       </label>
 
       <label class="field for-reps">
@@ -177,7 +186,7 @@
     {:else}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <span class="field for-weight shown" class:fresh={popping} aria-label="{name} weight" title="Double-click to change" onpointerup={() => tapped('weight')}
-        ><span class="number" style:width={fit(formatNumber(set.weight) || '–')}>{formatNumber(set.weight) || '–'}</span> <span class="suffix">{set.unit}</span></span
+        ><span class="number" style:width={fit(shownWeight || '–')}>{shownWeight || '–'}</span> <span class="suffix">{unit}</span></span
       >
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <span class="field for-reps shown" class:fresh={popping} aria-label="{name} reps" title="Double-click to change" onpointerup={() => tapped('reps')}

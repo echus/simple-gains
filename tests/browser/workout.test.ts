@@ -146,30 +146,36 @@ test('adds a set as a copy of the last, and numbers warm-ups apart', async ({ pa
   await expect(page.getByLabel('Set 1 reps')).toHaveValue('5');
 });
 
-test('switches to imperial from the app menu: new and blank sets, not ones with a weight', async ({ page }) => {
+test('switches every weight to imperial from the app menu, kept in kg underneath', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Leg press');
   await page.getByLabel('Set 1 weight in kg').fill('100');
+  await page.getByLabel('Set 1 reps').fill('10');
+  await page.getByRole('button', { name: 'Set 1 done' }).click();
   await page.getByRole('button', { name: 'Add set to Leg press' }).click();
-  await addExercise(page, 'Leg curl');
 
   await page.getByRole('button', { name: 'Options' }).click();
   const units = page.getByRole('group', { name: 'Units' });
   await expect(units.getByRole('button', { name: 'Metric' })).toHaveAttribute('aria-pressed', 'true');
   await units.getByRole('button', { name: 'Imperial' }).click();
   await expect(units.getByRole('button', { name: 'Imperial' })).toHaveAttribute('aria-pressed', 'true');
-
-  // Leg press keeps kg - its sets have a weight. Leg curl's blank set and a new exercise are lb
-  await expect(exercise(page, 'Leg press').getByLabel('Set 2 weight in kg')).toHaveValue('100');
-  await expect(exercise(page, 'Leg curl').getByLabel('Set 1 weight in lb')).toBeVisible();
   await page.keyboard.press('Escape');
-  await addExercise(page, 'Calf raise');
-  await expect(exercise(page, 'Calf raise').getByLabel('Set 1 weight in lb')).toBeVisible();
+
+  // Every weight shows in lb, done or not
+  const press = exercise(page, 'Leg press');
+  await expect(press.getByLabel('Set 2 weight in lb')).toHaveValue('220.5');
+  await expect(press.getByLabel('Set 1 weight')).toHaveText(/220\.5\s*lb/);
+  // A weight typed in lb reads back as typed, and is kg once switched back
+  await press.getByLabel('Set 2 weight in lb').fill('135');
+  await press.getByLabel('Set 2 weight in lb').blur();
+  await expect(press.getByLabel('Set 2 weight in lb')).toHaveValue('135');
 
   // And it stays
   await page.reload();
+  await expect(exercise(page, 'Leg press').getByLabel('Set 2 weight in lb')).toHaveValue('135');
   await page.getByRole('button', { name: 'Options' }).click();
-  await expect(page.getByRole('group', { name: 'Units' }).getByRole('button', { name: 'Imperial' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('group', { name: 'Units' }).getByRole('button', { name: 'Metric' }).click();
+  await expect(exercise(page, 'Leg press').getByLabel('Set 2 weight in kg')).toHaveValue('61.23');
 });
 
 test('shows a name from the day, the date and start time, and a running timer', async ({ page }) => {

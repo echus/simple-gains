@@ -27,6 +27,38 @@ describe('isDatabaseNewer', () => {
   });
 });
 
+describe('version 2', () => {
+  it('converts sets kept in lb to kg and drops the unit', async () => {
+    db.close();
+    await Dexie.delete('simple-gains');
+    const old = new Dexie('simple-gains');
+    old.version(1).stores({
+      exercises: 'id',
+      aliases: 'name, exerciseId',
+      workouts: 'id, date',
+      items: 'id, workoutId, exerciseId',
+      sets: 'id, itemId',
+      settings: 'key',
+    });
+    await old.open();
+    await old.table('sets').bulkAdd([
+      { id: 'a', itemId: 'i', position: 'a0', weight: 135, unit: 'lb', reps: 5, isWarmup: false, done: true },
+      { id: 'b', itemId: 'i', position: 'a1', weight: 60, unit: 'kg', reps: 8, isWarmup: false, done: true },
+      { id: 'c', itemId: 'i', position: 'a2', weight: null, unit: 'lb', reps: null, isWarmup: false, done: false },
+    ]);
+    old.close();
+
+    await db.open();
+    const sets = await db.sets.toArray();
+    expect(sets.map((s) => [s.id, s.weight])).toEqual([
+      ['a', 135 * 0.45359237],
+      ['b', 60],
+      ['c', null],
+    ]);
+    expect(sets.some((s) => 'unit' in s)).toBe(false);
+  });
+});
+
 describe('inTime', () => {
   afterEach(() => vi.useRealTimers());
 

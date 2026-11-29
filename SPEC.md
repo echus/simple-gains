@@ -47,6 +47,7 @@ src/
     types.ts                data model
     db.ts                   IndexedDB tables
     settings.svelte.ts      metric or imperial
+    units.ts                weights kept in kg, shown in kg or lb
     startup.ts              persistent storage request
     workouts/               workout, item and set operations, undo, order, dates, repeat, last time, history
     exercises/              built-in list, normalising, matching, aliases
@@ -131,7 +132,7 @@ Exercise     { id, displayName, movement, equipment, grip, angle, primaryMuscles
 Alias        { name, exerciseId }
 Workout      { id, date, time, name, notes, createdAt, lastActivityAt, updatedAt }
 WorkoutItem  { id, workoutId, exerciseId, nameAsTyped, position, notes }
-Set          { id, itemId, position, weight, unit, reps, isWarmup, done }
+Set          { id, itemId, position, weight, reps, isWarmup, done }
 ```
 
 `Set` is `WorkoutSet` in the code - JavaScript has its own `Set`.
@@ -143,7 +144,7 @@ Set          { id, itemId, position, weight, unit, reps, isWarmup, done }
 | `workouts` | `id, date` | |
 | `items` | `id, workoutId, exerciseId` | One exercise in one workout |
 | `sets` | `id, itemId` | |
-| `settings` | `key` | Metric or imperial (`unit`), later the AI toggle |
+| `settings` | `key` | Metric or imperial (`unit`) for showing weights, later the AI toggle |
 
 ### Fields
 
@@ -156,9 +157,8 @@ Set          { id, itemId, position, weight, unit, reps, isWarmup, done }
 | `Workout.createdAt` | The start - the timer counts from here |
 | `Workout.lastActivityAt` | The last change while the workout had not ended (see Ending) |
 | `position` | Fractional index (fractional-indexing) within the workout or the item |
-| `Set.weight` | As typed in `unit`. Per hand for dumbbells. 0 or the added load for bodyweight. Negative for assistance. Null until typed |
+| `Set.weight` | Always kg, whatever unit it is shown in. Per hand for dumbbells. 0 or the added load for bodyweight. Negative for assistance. Null until typed |
 | `Set.reps` | Null until typed |
-| `Set.unit` | `kg` or `lb` on each set - one gym can have both |
 | `Set.done` | False until ticked. Imported sets are done unless the file says otherwise |
 
 ### Storage
@@ -233,7 +233,7 @@ src/lib/workouts/order.ts            fractional index order
 - Each exercise has its place in the workout before its name - "1.", "2." in grey. It is not
   edited and follows the order as exercises move
 - Repeat - from any earlier workout in the list. Copies the name, the exercises with their
-  typed names and notes and the sets with weight, unit, reps and warm-up
+  typed names and notes and the sets with weight, reps and warm-up
 - Repeated sets start not done. Workout notes are not copied - they are about that day
 - A workout left with no exercise, no note and its first name is deleted - stray taps on New do
   not fill the list
@@ -262,11 +262,11 @@ src/lib/workouts/order.ts            fractional index order
 - Tapping the set label shows a pill of light tint under it, as the done row it may sit on
 - The fields have no fill or border, even while typing - the caret shows which one it is. A blank
   one shows a faint "–". The numbers are not bold
-- The Options menu (the gear) has a Metric/Imperial switch. New sets use its unit, and so do
-  sets with no weight yet. A set with a weight keeps its unit - relabelling its number would make
-  it wrong. The unit after each weight is plain text
-- A weight copied into a new set from one in the other unit is converted and rounded to what
-  can be loaded - 0.25 kg or 0.5 lb, e.g. 135 lb → 61.25 kg
+- The Options menu (the gear) has a Metric/Imperial switch for the whole app. Weights are kept
+  in kg and only shown and typed in the unit picked - switching shows every weight in the other
+  at once. The unit after each weight is plain text
+- Shown in kg to 0.01 and in lb to 0.1 - a weight typed in lb reads back as typed (`units.ts`)
+- The database before version 2 had a unit on each set. The upgrade converts sets in lb to kg
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number
   as negative - the iOS decimal keypad has no minus key
 - Every change writes on input - leaving the app mid-edit loses nothing
@@ -573,7 +573,7 @@ src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
 - Custom SVG - one line chart does not need a library
 - Counts done working sets only
 - Estimated 1RM by Epley - weight × (1 + reps / 30). A set of 1 rep counts as its weight
-- Sets in lb are converted to the default unit (1 lb = 0.45359237 kg)
+- In the unit picked in the menu - weights are kept in kg
 - Assisted exercises show best set only - less assistance shows as a rising line and 1RM means
   nothing for a negative weight
 - Fewer than 2 sessions - no chart
@@ -608,7 +608,7 @@ date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,wor
 | `canonical_id` | No | Matched by name | Exercise id |
 | `set` | No | Row order in the exercise | Order of the set with warm-ups included |
 | `weight` | Yes | | Per hand for dumbbells. Negative for assistance |
-| `unit` | No | `kg` | `kg` or `lb` |
+| `unit` | No | `kg` | `kg` or `lb`. Weights in lb are converted to kg on import. Export writes the unit picked in the menu |
 | `reps` | Yes | | |
 | `is_warmup` | No | `false` | `true` or `false` |
 | `notes` | No | Blank | Exercise note |

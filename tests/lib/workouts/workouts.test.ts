@@ -148,7 +148,7 @@ describe('addItem', () => {
     expect(loaded!.items.map(({ item }) => item.nameAsTyped)).toEqual(['Bench press', 'Lat pulldown']);
     expect(loaded!.items[0].item.exerciseId).toBe('custom_bench_press');
     expect(loaded!.items[0].sets).toHaveLength(1);
-    expect(loaded!.items[0].sets[0]).toMatchObject({ weight: null, reps: null, unit: 'kg', done: false });
+    expect(loaded!.items[0].sets[0]).toMatchObject({ weight: null, reps: null, done: false });
   });
 
   it('adds one with no name and no exercise yet, which a name then picks', async () => {

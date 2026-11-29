@@ -1,42 +1,23 @@
 import { generateKeyBetween } from 'fractional-indexing';
 import { ulid } from 'ulid';
 import { db } from '../db';
-import { defaultUnit } from '../settings.svelte';
-import type { Unit, WorkoutSet } from '../types';
+import type { WorkoutSet } from '../types';
 import { byPosition, positionAtEnd, positionBefore } from './order';
 
 export function firstPosition(): string {
   return generateKeyBetween(null, null);
 }
 
-const KG_PER_LB = 0.45359237;
-
-/**
- * A weight in another unit, rounded to what can be loaded: to 0.25 kg or 0.5 lb. The same
- * weight in the same unit.
- */
-export function convertWeight(weight: number | null, from: Unit, to: Unit): number | null {
-  if (weight === null || from === to) return weight;
-  const step = to === 'kg' ? 0.25 : 0.5;
-  const converted = to === 'kg' ? weight * KG_PER_LB : weight / KG_PER_LB;
-  return Math.round(converted / step) * step;
-}
-
-/**
- * Adds a set at the end of an exercise: a copy of the last one, not done, in the unit set in
- * the menu - converted if the last one is in the other. Returns its id.
- */
+/** Adds a set at the end of an exercise: a copy of the last one, not done. Returns its id. */
 export async function addSet(itemId: string): Promise<string> {
-  return db.transaction('rw', db.sets, db.settings, async () => {
+  return db.transaction('rw', db.sets, async () => {
     const sets = (await db.sets.where('itemId').equals(itemId).toArray()).sort(byPosition);
     const last = sets.at(-1);
-    const unit = await defaultUnit();
     const set: WorkoutSet = {
       id: ulid(),
       itemId,
       position: positionAtEnd(sets),
-      weight: last ? convertWeight(last.weight, last.unit, unit) : null,
-      unit,
+      weight: last?.weight ?? null,
       reps: last?.reps ?? null,
       isWarmup: last?.isWarmup ?? false,
       done: false,
@@ -58,7 +39,7 @@ export async function moveSet(id: string, beforeId: string | null): Promise<void
 
 export async function updateSet(
   id: string,
-  changes: Partial<Pick<WorkoutSet, 'weight' | 'reps' | 'unit' | 'isWarmup' | 'done'>>,
+  changes: Partial<Pick<WorkoutSet, 'weight' | 'reps' | 'isWarmup' | 'done'>>,
 ): Promise<void> {
   await db.sets.update(id, changes);
 }

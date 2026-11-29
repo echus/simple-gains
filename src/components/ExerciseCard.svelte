@@ -9,7 +9,7 @@
   import { sortable } from '$lib/ui/drag-and-drop';
   import { watch } from '$lib/ui/live';
   import { formatDate } from '$lib/workouts/dates';
-  import { formatLastTime, inUnit, lastTime, type LastTime } from '$lib/workouts/last-time';
+  import { formatLastTime, lastTime, type LastTime } from '$lib/workouts/last-time';
   import { units } from '$lib/settings.svelte';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
@@ -151,7 +151,7 @@
       <!-- Over the sets, so it's read before typing them -->
       {#if last}
         <p class="last" title="On {formatDate(last.date)}">
-          <Icon svg={ui.history} size={12} /><span>Last time: {formatLastTime(inUnit(last.sets, units.value))}</span>
+          <Icon svg={ui.history} size={12} /><span>Last time: {formatLastTime(last.sets, units.value)}</span>
         </p>
       {/if}
 

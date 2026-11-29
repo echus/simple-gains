@@ -60,8 +60,7 @@ export interface WorkoutSet {
   id: string; // ULID
   itemId: string;
   position: string; // fractional index within the item
-  weight: number | null; // as typed in `unit`. Per hand for dumbbells. Negative for assistance. Null until typed
-  unit: Unit;
+  weight: number | null; // kg, whatever unit it's shown in. Per hand for dumbbells. Negative for assistance. Null until typed
   reps: number | null; // null until typed
   isWarmup: boolean;
   done: boolean;

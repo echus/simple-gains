@@ -2,10 +2,9 @@ import { generateKeyBetween } from 'fractional-indexing';
 import { ulid } from 'ulid';
 import { db } from '../db';
 import { exerciseForName } from '../exercises/custom';
-import { defaultUnit } from '../settings.svelte';
 import type { WorkoutItem, WorkoutSet } from '../types';
 import { positionAtEnd, positionBefore } from './order';
-import { inUnit, lastTime } from './last-time';
+import { lastTime } from './last-time';
 import { firstPosition } from './sets';
 
 /**
@@ -14,7 +13,7 @@ import { firstPosition } from './sets';
  */
 export async function addItem(workoutId: string, name = ''): Promise<string> {
   const typed = name.trim().replace(/\s+/g, ' ');
-  return db.transaction('rw', [db.exercises, db.items, db.sets, db.settings], async () => {
+  return db.transaction('rw', [db.exercises, db.items, db.sets], async () => {
     const exercise = typed ? await exerciseForName(typed) : null;
     const siblings = await db.items.where('workoutId').equals(workoutId).toArray();
     const item: WorkoutItem = {
@@ -30,7 +29,6 @@ export async function addItem(workoutId: string, name = ''): Promise<string> {
       itemId: item.id,
       position: firstPosition(),
       weight: null,
-      unit: await defaultUnit(),
       reps: null,
       isWarmup: false,
       done: false,
@@ -70,7 +68,7 @@ export async function deleteItem(id: string): Promise<void> {
 export async function renameItem(id: string, name: string): Promise<void> {
   const typed = name.trim().replace(/\s+/g, ' ');
   if (!typed) throw new Error('An exercise needs a name.');
-  await db.transaction('rw', [db.exercises, db.items, db.sets, db.workouts, db.settings], async () => {
+  await db.transaction('rw', [db.exercises, db.items, db.sets, db.workouts], async () => {
     const item = await db.items.get(id);
     if (!item) return;
     const exercise = await exerciseForName(typed);
@@ -81,7 +79,7 @@ export async function renameItem(id: string, name: string): Promise<void> {
 
 /**
  * An exercise still on its one blank set starts from last time: a set for each done set there,
- * warm-ups too, with its weight and reps. Not done, and in the unit set in the menu.
+ * warm-ups too, with its weight and reps. Not done.
  */
 async function startFromLastTime(itemId: string, exerciseId: string, workoutId: string): Promise<void> {
   const sets = await db.sets.where('itemId').equals(itemId).toArray();
@@ -89,10 +87,9 @@ async function startFromLastTime(itemId: string, exerciseId: string, workoutId: 
   if (sets.length !== 1 || blank.weight !== null || blank.reps !== null || blank.done) return;
   const last = await lastTime(exerciseId, workoutId);
   if (!last) return;
-  const unit = await defaultUnit();
   let position = blank.position;
-  for (const [i, from] of inUnit(last.withWarmups, unit).entries()) {
-    const values = { weight: from.weight, unit, reps: from.reps, isWarmup: from.isWarmup };
+  for (const [i, from] of last.withWarmups.entries()) {
+    const values = { weight: from.weight, reps: from.reps, isWarmup: from.isWarmup };
     if (i === 0) await db.sets.update(blank.id, values);
     else {
       position = generateKeyBetween(position, null);
