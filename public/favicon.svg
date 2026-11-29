@@ -5,7 +5,6 @@
       * { stroke: #e3e4e6; }
     }
   </style>
-  <!-- An outline, as the Dumb Tasks logo: a barbell in a circle -->
-  <circle cx="8" cy="8" r="7.25" fill="none" stroke-width="1.5"/>
-  <path d="M4.5 8h7M6 5.75v4.5M10 5.75v4.5" fill="none" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- An outline, as the Dumb Tasks logo: a barbell, its bar and two plates on each side -->
+  <path d="M1 8h14M3.5 6v4M5.5 3.5v9M10.5 3.5v9M12.5 6v4" fill="none" stroke-width="1.5" stroke-linecap="round"/>
 </svg>
