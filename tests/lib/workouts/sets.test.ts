@@ -83,7 +83,7 @@ describe('parseTime', () => {
 
   it('is null for a blank field and undefined for anything else', () => {
     expect(parseTime('')).toBeNull();
-    for (const text of ['1:', '1.5', 'abc', '1:2:3:4']) expect(parseTime(text)).toBeUndefined();
+    for (const text of ['1:', '1.5', 'abc', '1:2:3:4', '1:0130', '1:75', '1:60:00']) expect(parseTime(text)).toBeUndefined();
   });
 });
 

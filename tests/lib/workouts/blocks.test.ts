@@ -4,7 +4,8 @@ import { db } from '$lib/db';
 import { blockEnd, blockWeek, deleteBlock, saveBlock } from '$lib/workouts/blocks';
 import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
-import { updateSet } from '$lib/workouts/sets';
+import { byPosition } from '$lib/workouts/order';
+import { addSet, updateSet } from '$lib/workouts/sets';
 import { markActivity, newWorkout, updateWorkout } from '$lib/workouts/workouts';
 
 async function upperA() {
@@ -42,6 +43,24 @@ describe('saveBlock', () => {
     const [source] = await db.items.where('workoutId').equals(from).toArray();
     expect(item).toMatchObject({ nameAsTyped: 'Bench press', exerciseId: source.exerciseId });
     expect(await db.sets.where('itemId').equals(item.id).toArray()).toMatchObject([{ weight: 60, reps: 8, done: false }]);
+  });
+
+  it('plans intervals with their times, distances and easy parts', async () => {
+    const from = await newWorkout(new Date(2026, 10, 23, 18, 0));
+    const item = await addItem(from);
+    await db.items.update(item, { nameAsTyped: 'Treadmill', exerciseId: 'treadmill' });
+    await addSet(item);
+    const [hard, easy] = (await db.sets.where('itemId').equals(item).toArray()).sort(byPosition);
+    await updateSet(hard.id, { seconds: 60, distance: 250, done: true });
+    await updateSet(easy.id, { seconds: 90, isWarmup: true, done: true });
+    const id = await saveBlock({ name: 'Intervals', start: '2026-11-30', weeks: 1, days: [{ weekday: 2, from }] }, NOW);
+    const w = (await db.workouts.toArray()).find((x) => x.blockId === id)!;
+    const [copy] = await db.items.where('workoutId').equals(w.id).toArray();
+    const sets = (await db.sets.where('itemId').equals(copy.id).toArray()).sort(byPosition);
+    expect(sets.map((s) => [s.seconds, s.distance ?? null, s.isWarmup, s.done])).toEqual([
+      [60, 250, false, false],
+      [90, null, true, false],
+    ]);
   });
 
   it('plans nothing before today', async () => {

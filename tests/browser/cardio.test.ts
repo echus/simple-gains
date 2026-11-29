@@ -68,3 +68,26 @@ test('charts total time or distance, and lists cardio on its own tab with no bes
   await expect(page.getByRole('img', { name: /^Total distance each session/ })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Sessions' }).getByRole('listitem').first()).toContainText('25:00 · 3 km');
 });
+
+test('types a new time over one already filled in', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Treadmill');
+  const card = exercise(page, 'Treadmill');
+  await card.getByLabel('Set 1 time').fill('100');
+  await card.getByRole('button', { name: 'Add set to Treadmill' }).click();
+  const time = card.getByLabel('Set 2 time');
+  await expect(time).toHaveValue('1:00');
+  // It empties as it gets focus, its time grey behind, so the digits make a new time
+  await time.click();
+  await expect(time).toHaveValue('');
+  await expect(time).toHaveAttribute('placeholder', '1:00');
+  await expect(card.getByRole('button', { name: 'Set 2 done' })).toBeEnabled();
+  await time.pressSequentially('130');
+  await time.press('Enter');
+  await expect(time).toHaveValue('1:30');
+
+  // Left without a key pressed, it keeps its time
+  await time.click();
+  await card.getByLabel('Set 2 distance in km').click();
+  await expect(time).toHaveValue('1:30');
+});

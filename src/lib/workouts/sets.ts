@@ -161,8 +161,11 @@ export function parseTime(text: string): number | null | undefined {
   if (/^\d+$/.test(t)) {
     const d = t.padStart(6, '0');
     parts = [Number(d.slice(0, -4)), Number(d.slice(-4, -2)), Number(d.slice(-2))];
-  } else if (/^(\d*:)?\d*:\d+$/.test(t)) parts = t.split(':').map(Number);
-  else return undefined;
+  } else if (/^(\d*:)?\d*:\d{2}$/.test(t)) {
+    parts = t.split(':').map(Number);
+    // With a colon each part after the first is under 60: "1:0130" is a slip, not 3:10
+    if (parts.slice(1).some((n) => n >= 60)) return undefined;
+  } else return undefined;
   return parts.reduce((total, n) => total * 60 + n, 0);
 }
 

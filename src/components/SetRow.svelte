@@ -116,7 +116,12 @@
   // as "62"
   let drafts = $state<Partial<Record<SetField, string | null>>>({});
 
+  // A time field empties as it gets focus, its time grey behind: its digits fill from the right
+  // (see parseTime), so a time is typed afresh. Left without a key pressed, it keeps its time
+  let typedIn = $state(false);
+
   function type(f: Field, e: Event) {
+    typedIn = true;
     drafts[f.key] = (e.currentTarget as HTMLInputElement).value;
     const typed = f.parse(drafts[f.key]!);
     if (typed !== undefined) {
@@ -142,6 +147,7 @@
   });
 
   function leave() {
+    if (!typedIn && drafts.seconds === '') drafts.seconds = null;
     focused = null;
     leftAt = Object.fromEntries(fields.map((f) => [f.key, set[f.key]]));
     setTimeout(() => {
@@ -153,7 +159,8 @@
   // typed, while the write is on its way
   const has = (f: Field) => {
     const draft = drafts[f.key];
-    return draft == null ? set[f.key] != null : f.parse(draft) != null;
+    const untouched = draft == null || (f.key === 'seconds' && draft === '' && !typedIn);
+    return untouched ? set[f.key] != null : f.parse(draft) != null;
   };
   const canTick = $derived(set.done || (cardio ? has(fields[0]) || has(fields[1]) : has(fields[0]) && has(fields[1])));
 
@@ -262,20 +269,19 @@
           <input
             class={f.key}
             aria-label="{name} {f.aria}"
-            placeholder={f.placeholder}
+            placeholder={f.key === 'seconds' && focused === 'seconds' ? f.shown(set) || f.placeholder : f.placeholder}
             inputmode={f.inputmode}
             autocomplete="off"
             enterkeyhint={i === 0 ? 'next' : 'done'}
             value={textOf(f)}
-            style:width={fit(textOf(f) || f.placeholder)}
+            style:width={fit(textOf(f) || f.shown(set) || f.placeholder)}
             oninput={(e) => type(f, e)}
             onfocus={(e) => {
               endTyping();
               focused = f.key;
-              drafts[f.key] = f.shown(set);
+              typedIn = false;
+              drafts[f.key] = f.key === 'seconds' ? '' : f.shown(set);
               startTyping(set.id, f.key);
-              // A time is typed afresh: its digits fill from the right (see parseTime)
-              if (f.key === 'seconds') e.currentTarget.select();
             }}
             onblur={leave}
             onkeydown={next}
