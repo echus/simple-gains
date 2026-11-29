@@ -160,18 +160,26 @@ export async function loadCatalog(): Promise<Catalog> {
  * What a typed name is, decided without asking:
  *   exercise - a known one: a saved alias, a name word for word, or a strong match
  *   own      - an exercise of its own, by that name
- *   ask      - an exercise of its own for now, but it looks like one or more exercises the user
- *              has logged: the user says if it's one of them. History never decides alone - a
- *              name may mean another lift than the one logged so far ("shoulder press" for the
- *              machine, when only the dumbbell one has been logged)
+ *   ask      - an exercise of its own for now, but it may be a logged exercise whose name has
+ *              every typed word and more ("shoulder press": Dumbbell shoulder press): the user
+ *              says if it's one of them. A word in common ("press": Leg press) is not enough.
+ *              History never decides alone - "shoulder press" may mean the machine when only
+ *              the dumbbell one has been logged
  */
 export type Resolution = { kind: 'exercise'; exerciseId: string } | { kind: 'own' } | { kind: 'ask'; options: Exercise[] };
+
+/** True when a name has every typed word and more: a more exact name for the same lift. */
+function narrows(typed: string[], key: string): boolean {
+  const words = key.split(' ');
+  return words.length > typed.length && typed.every((t) => words.some((w) => wholeMatch(t, w)));
+}
 
 /** Resolves a name against a catalog, `logged` being the exercises in the user's other workouts. */
 export function resolveIn(name: string, catalog: Catalog, logged: Set<string>): Resolution {
   const { candidates, strong } = matchIn(name, catalog);
   if (strong) return { kind: 'exercise', exerciseId: strong.exercise.id };
-  const known = candidates.filter((c) => c.score >= LISTED && logged.has(c.exercise.id));
+  const words = normalise(name).split(' ');
+  const known = candidates.filter((c) => logged.has(c.exercise.id) && narrows(words, normalise(c.exercise.displayName)));
   return known.length ? { kind: 'ask', options: known.map((c) => c.exercise) } : { kind: 'own' };
 }
 

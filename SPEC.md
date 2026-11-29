@@ -286,8 +286,8 @@ src/lib/workouts/order.ts            fractional index order
   unnamed
 - Matching is silent - there is nothing to pick. The card always shows the name as typed. The
   name saves on Enter or when the field is left (see Matching)
-- Asked only when an unclear name looks like an exercise already logged - a tinted box under
-  the name. One: 'Is "shoulder press" the same exercise as Dumbbell shoulder press?' with Yes and
+- Asked only when a logged exercise's name has every word of an unclear name and more - a more
+  exact name for the same lift (see Matching). A tinted box under the name. One: 'Is "shoulder press" the same exercise as Dumbbell shoulder press?' with Yes and
   "No, it's its own". More: '"shoulder press" could be either of two exercises you've logged.
   Which is it?' with a pill for each and "Neither, it's its own"
 - Sets go on being logged meanwhile, under an exercise of its own. The answer is saved as the
@@ -523,13 +523,16 @@ fuzzy score             against every alias and display name, best score for eac
 strong match            that exercise
   |
   v
-history                 the likely ones (0.5 or more) the user has logged in other workouts:
+history                 logged exercises whose name has every typed word and more - a more
+                        exact name for it ("shoulder press": Dumbbell shoulder press):
                         any - an exercise of its own for now, and the card asks
                         none - an exercise of its own
 ```
 
 - An exercise of its own takes the typed name. The same name again finds it, so its history
   builds up - for one person a name nearly always means the same lift
+- A word in common is not enough to ask - "shoulder press" and Leg press share "press". Nor is
+  an alias - only the exercise's own name counts
 - History never links a name by itself - "shoulder press" may mean the machine when only the
   dumbbell one has been logged. It only decides whether to ask
 - A wrong silent merge would mix two lifts' numbers unseen. Two names for one lift only split
@@ -553,7 +556,7 @@ Starting thresholds, tuned against `name-examples.ts`:
 | --- | --- | --- |
 | A saved alias, or one exercise's name or alias word for word | That exercise | Matched with no review |
 | 0.85 or more on whole words and 0.15 ahead of the next exercise | That exercise | Matched with no review |
-| 0.5 to 0.85 | See history above | Review with the best one picked |
+| 0.5 to 0.85 | Its own, asked about only as in history above | Review with the best one picked |
 | Below 0.5 | An exercise of its own | Review with nothing picked |
 
 - `name-examples.ts` pairs typed names with the right exercise id or "ask"

@@ -94,6 +94,13 @@ describe('resolveIn', () => {
     expect(resolve('shoulder press', ['barbell_back_squat'])).toEqual({ kind: 'own' });
   });
 
+  it("doesn't ask about exercises that only share a word, or an alias", () => {
+    // Overhead press has the alias "barbell shoulder press"; the others share "press"
+    const logged = ['overhead_press', 'leg_press', 'barbell_bench_press', 'push_press', 'machine_chest_press'];
+    expect(resolve('shoulder press', logged)).toEqual({ kind: 'own' });
+    expect(resolve('cable thing', ['seated_cable_row', 'cable_curl'])).toEqual({ kind: 'own' });
+  });
+
   it('asks, never decides, when a likely exercise has been logged - even only one', () => {
     const one = resolve('shoulder press', ['dumbbell_shoulder_press']);
     expect(one.kind === 'ask' && one.options.map((e) => e.id)).toEqual(['dumbbell_shoulder_press']);
