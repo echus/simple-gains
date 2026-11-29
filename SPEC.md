@@ -317,7 +317,7 @@ undo, from a tick to a note.
 src/lib/workouts/last-time.ts   the lookup and the hint's wording
 ```
 
-Small grey text with a clock at the right of each card's foot, beside "Add set", shows the
+Small grey text at the right of each card's foot, beside "Add set", shows the
 latest earlier workout where the exercise has a done working set. It is out of the way of the
 sets - they start from it, so it is for looking back once they have changed. It goes by `exerciseId` - the name typed there does not
 matter.
@@ -327,8 +327,7 @@ matter.
 - An exercise in that workout twice gives the sets of both
 - In the unit set in the menu - sets done in the other are converted
 - One set: "60 kg × 8"
-- No "Last time:" label - the clock says it, and screen readers hear the words. The day of
-  that workout shows on hover
+- It starts "Last time:", e.g. "Last time: 3×8 @ 60 kg". The day of that workout shows on hover
 - A long one wraps onto a second line, kept to the right
 
 | Sets last time | Hint |

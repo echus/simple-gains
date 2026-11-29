@@ -168,9 +168,7 @@
         >
         {#if last}
           {@const said = formatLastTime(last.sets, units.value)}
-          <p class="last" aria-label="Last time: {said}" title="Last time, on {formatDate(last.date)}: {said}">
-            <Icon svg={ui.history} size={12} /><span aria-hidden="true">{said}</span>
-          </p>
+          <p class="last" title="On {formatDate(last.date)}">Last time: {said}</p>
         {/if}
       </div>
     </div>
@@ -298,8 +296,7 @@
     color: var(--text);
   }
 
-  /* Small and grey with a clock, at the foot's right. A long one wraps, kept to the right, the
-     clock just before its first word */
+  /* Small and grey, at the foot's right. A long one wraps, kept to the right */
   .last {
     min-width: 0;
     margin: 0 4px 0 auto;
@@ -309,11 +306,6 @@
     font-variant-numeric: tabular-nums;
     text-align: right;
     text-wrap: balance;
-  }
-
-  .last :global(.glyph) {
-    margin-right: 5px;
-    vertical-align: -1px;
   }
 
   .sets {
