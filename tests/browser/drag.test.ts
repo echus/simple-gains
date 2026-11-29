@@ -25,7 +25,7 @@ async function drag(page: Page, pointer: Pointer, handle: Locator, target: () =>
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(from.x, from.y + 24, { steps: 4 }); // past the slop, and a text field's
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(300); // the cards folding
     const to = (await target().boundingBox())!.y + 6;
     await steps((x, y) => page.mouse.move(x, y), from.y + 24, to);
     await page.mouse.up();
@@ -35,7 +35,7 @@ async function drag(page: Page, pointer: Pointer, handle: Locator, target: () =>
       await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     };
     await touch('touchStart', from.x, from.y);
-    await page.waitForTimeout(350); // the hold, and the cards folding
+    await page.waitForTimeout(500); // the hold, and the cards folding
     const to = (await target().boundingBox())!.y + 6;
     await steps((x, y) => touch('touchMove', x, y), from.y, to);
     await touch('touchEnd', from.x, to);
@@ -76,6 +76,14 @@ for (const pointer of ['mouse', 'touch'] as const) {
       await expect(card.getByRole('button', { name: /^Warm-up/ })).toHaveCount(0);
     });
 
+    test('moves a set held anywhere on its row, a weight field too', async ({ page }) => {
+      await startWorkout(page);
+      const card = await squatSets(page);
+      await page.getByRole('button', { name: 'Undo' }).focus(); // no field has the caret
+      await drag(page, pointer, card.getByLabel('Set 1 weight in kg'), () => card.getByLabel('Set 3 weight in kg'));
+      await expect.poll(() => weights(card)).toEqual(['70', '60', '80']);
+    });
+
     test('moves an exercise by its name, and undo puts it back', async ({ page }) => {
       await startWorkout(page);
       for (const name of ['Squat', 'Bench press', 'Row']) await addExercise(page, name);
@@ -89,11 +97,15 @@ for (const pointer of ['mouse', 'touch'] as const) {
   });
 }
 
-test('a quick tap on a set label still makes it a warm-up', async ({ page }) => {
+test('a quick tap on a set still makes it a warm-up, or lands in a field', async ({ page, hasTouch }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');
-  await exercise(page, 'Squat').getByRole('button', { name: /^Set 1 of Squat/ }).click();
-  await expect(exercise(page, 'Squat').getByRole('button', { name: /^Warm-up of Squat/ })).toBeVisible();
+  const card = exercise(page, 'Squat');
+  const tap = (el: Locator) => (hasTouch ? el.tap() : el.click());
+  await tap(card.getByRole('button', { name: /^Set 1 of Squat/ }));
+  await expect(card.getByRole('button', { name: /^Warm-up of Squat/ })).toBeVisible();
+  await tap(card.getByLabel('Warm-up reps'));
+  await expect(card.getByLabel('Warm-up reps')).toBeFocused();
 });
 
 test.describe('swiping a set', () => {

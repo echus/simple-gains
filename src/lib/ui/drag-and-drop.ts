@@ -18,7 +18,10 @@ export interface SortableOptions {
   handle: string;
   /** Writes the move: the row's id, and the id of the row it lands before (null: the end). */
   move: (id: string, beforeId: string | null) => Promise<unknown>;
-  /** Runs once a row is picked up, before anything is measured: to fold the cards, say. */
+  /**
+   * Runs once a row is picked up, before anything is measured: to fold the cards, say. Till
+   * it resolves the page scrolls to keep the row where it was on screen.
+   */
   lift?: () => Promise<void>;
   /** Runs once the row has landed. */
   drop?: () => void;
@@ -56,6 +59,7 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
   let lifting = false; // ...and still folding or measuring
   let preview: DragPreview | null = null;
   let grabY = 0; // how far down the row the pointer is
+  let pressedAt = 0; // ...as it was pressed, before any cards folded
   let pitch = 0; // the row's height and the gap after it
   let slot = 0;
 
@@ -72,7 +76,8 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     if (!row) return;
     active = lifting = busy = true;
     if (!mouse) navigator.vibrate?.(10);
-    row.classList.remove('pressing');
+    row.classList.add('pressing');
+    pressedAt = startY - row.getBoundingClientRect().top;
     document.documentElement.classList.add('dragging-row');
     if (opts.lift) {
       // Keep the row where it was on screen as the rows above it change size. The page keeps
@@ -80,7 +85,16 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
       const page = document.documentElement;
       page.style.minHeight = `${page.scrollHeight}px`;
       const before = row.getBoundingClientRect().top;
+      const held = row;
+      let anchoring = true;
+      const anchor = () => {
+        if (!anchoring) return;
+        window.scrollBy(0, held.getBoundingClientRect().top - before);
+        requestAnimationFrame(anchor);
+      };
+      requestAnimationFrame(anchor);
       await opts.lift();
+      anchoring = false;
       if (!active) return;
       window.scrollBy(0, row.getBoundingClientRect().top - before);
     }
@@ -92,14 +106,16 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
 
   /** A copy of the row lifts off the list and follows the pointer. */
   function lift() {
+    row!.classList.remove('pressing'); // shaded till now, while the cards fold
     const box = row!.getBoundingClientRect();
-    // Where the pointer was in the row. The row may sit away from it once the cards have
-    // folded (the page can't always scroll that far): the copy then stays on the row and
-    // follows the pointer from there
-    grabY = startY - box.top;
+    // Held where it was pressed, within the row as it is now
+    grabY = Math.min(Math.max(pressedAt, 8), box.height - 8);
     pitch = pitchOf(ul, row!);
     slot = rowsIn(ul).indexOf(row!);
-    preview = new DragPreview(row!, startX - box.left, grabY, lastX, lastY);
+    // The copy lifts off the row where it is. Once cards have folded that may be away from the
+    // pointer (the page can't always scroll that far), and the copy glides to it
+    preview = new DragPreview(row!, startX - box.left, grabY, startX, box.top + grabY);
+    preview.glideTo(lastX, lastY);
     // The row itself stays behind, empty, as the gap
     row!.classList.add('drag-source');
   }

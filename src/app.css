@@ -299,6 +299,11 @@ textarea:focus-visible {
     0 8px 24px rgb(0 0 0 / 0.25);
 }
 
+/* Lifted off a folded card away from the pointer: it glides over to it */
+.drag-preview.gliding {
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
 /* Dropped: it glides into its gap */
 .drag-preview.settling {
   transition: transform 180ms ease;
@@ -315,8 +320,9 @@ li.drag-source {
   visibility: hidden;
 }
 
+/* ...gliding out of its way, with a soft stop */
 .dragging-row li[data-id] {
-  transition: transform 150ms ease;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* A mouse shows it's holding something, over the buttons and text it passes too */

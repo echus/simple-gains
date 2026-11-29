@@ -237,7 +237,7 @@ src/lib/workouts/order.ts            fractional index order
 
 | Part | Tap | Other |
 | --- | --- | --- |
-| Set label | Toggles warm-up - also the handle to drag the set (see Gestures) | Spelled out - "Warm up", then "Set 1", "Set 2" for working sets without the warm-ups. Same size and weight as the set numbers |
+| Set label | Toggles warm-up | Spelled out - "Warm up", then "Set 1", "Set 2" for working sets without the warm-ups. Same size and weight as the set numbers |
 | Weight | Decimal keypad (`inputmode="decimal"`) | |
 | Reps | Number keypad (`inputmode="numeric"`) | |
 | ✓ | Toggles done | Only once the set has a weight and reps - 0 kg counts. The tick pops in, filled green |
@@ -323,17 +323,17 @@ typed there does not matter.
 
 | Gesture | On | Does |
 | --- | --- | --- |
-| Hold, then move | Set label, exercise name | Drag by finger - as tasks in Dumb Tasks |
-| Press and move | Set label, exercise name | Drag by mouse |
+| Hold, then move | Set row anywhere, exercise name | Drag by finger - as tasks in Dumb Tasks |
+| Press and move | Set row anywhere, exercise name | Drag by mouse |
 | Swipe left | Set row | Delete - undo brings it back |
 | Tap | Fields, ✓, set label | Edit, done, warm-up |
 | Mouse | × on a set row on hover, just left of the tick (windows 420px and wider), the exercise's ⋮ menu | Delete |
 
-- A finger picks up after a 200 ms hold. Moving first scrolls the page - the handles are big
-  and a finger scrolling often lands on them
+- A finger picks up after a 200 ms hold. Moving first scrolls the page - the set rows fill the
+  screen and a finger scrolling lands on them. A quick tap still edits, ticks or toggles
 - A mouse picks up once it moves 8 px
-- A finger in a name being typed is for the text. A mouse there drags only on a clear move up
-  or down - sideways selects text
+- A finger in a field being typed in is for the text. A mouse in a field drags only on a clear
+  move up or down - sideways selects text
 - Only sets swipe away. Exercises and workouts are deleted from a menu - too much to lose to a
   stray swipe
 - A move of more than 8 px that is at least 1.5 times more sideways than up or down becomes a
@@ -390,7 +390,7 @@ The drag files start as copies of [`src/lib/ui/drag-*.ts`](https://github.com/ec
 
 | Dumb Tasks | Simple Gains |
 | --- | --- |
-| Long press anywhere on the row picks up | Long press on the handle - the set label or the exercise name |
+| Long press anywhere on the row picks up | The same for a set. An exercise by its name only |
 | Tasks, buckets and tabs in the code | Any list given to the action |
 | Moves between lists and onto tabs | No moves between lists |
 | One row height | Exercise drag collapses the cards first |
@@ -401,21 +401,23 @@ The drag files start as copies of [`src/lib/ui/drag-*.ts`](https://github.com/ec
 A card with many sets can be taller than the screen. So an exercise drag goes like this:
 
 ```
-pick up by the exercise name
+pick up by the exercise name - the card shades
   |
   v
-every card collapses to its header, with no animation. The page scrolls so the picked card
-stays under the finger, as far as it can - past that, the copy stays on the card and follows
-the finger from there
+every card folds to its header in 200 ms. The page scrolls to keep the picked card where it
+was, as far as it can
   |
   v
-row heights are measured on the collapsed cards
+row heights are measured on the folded cards
   |
   v
-drag as in any list
+the copy lifts off the folded card and glides to the finger
   |
   v
-drop - the cards expand again, except those folded before
+drag as in any list - the other cards slide out of its way
+  |
+  v
+drop - the cards open again, except those folded before
 ```
 
 ## Exercise naming

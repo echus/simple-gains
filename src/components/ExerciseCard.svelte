@@ -7,7 +7,7 @@
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
   import { addSet, moveSet, setLabels } from '$lib/workouts/sets';
   import { sortable } from '$lib/ui/drag-and-drop';
-  import { exerciseDrag } from '$lib/ui/drag.svelte';
+  import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
@@ -118,8 +118,8 @@
   </div>
 
   {#if !folded}
-    <!-- No animation while an exercise is picked up: the rows are measured straight after -->
-    <div class="body" transition:slide={{ duration: exerciseDrag.folding ? 0 : MOTION }}>
+    <!-- Folding for an exercise drag takes as long as the drag waits for it (see Workout) -->
+    <div class="body" transition:slide={{ duration: exerciseDrag.folding ? FOLD_MS : MOTION }}>
       <!-- Always there: grey "Add note" until something is written -->
       <div class="note">
         <TextField
@@ -131,11 +131,11 @@
         />
       </div>
 
-      <!-- A set is dragged by its label, within its own exercise -->
+      <!-- A set is dragged from anywhere on its row, within its own exercise -->
       <ul
         class="sets"
         aria-label="Sets of {called}"
-        use:sortable={{ handle: '.label', move: (moved, before) => change(() => moveSet(moved, before)) }}
+        use:sortable={{ handle: 'li > .row', move: (moved, before) => change(() => moveSet(moved, before)) }}
       >
         {#each sets as set, i (set.id)}
           <SetRow {set} label={labels[i]} exercise={called} {change} />

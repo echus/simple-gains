@@ -15,7 +15,7 @@
   } from '$lib/workouts/workouts';
   import { watch } from '$lib/ui/live';
   import { sortable } from '$lib/ui/drag-and-drop';
-  import { exerciseDrag } from '$lib/ui/drag.svelte';
+  import { exerciseDrag, FOLD_MS } from '$lib/ui/drag.svelte';
   import { moveItem } from '$lib/workouts/items';
   import { tick } from 'svelte';
 
@@ -86,7 +86,8 @@
         </p>
       </header>
 
-      <!-- An exercise is dragged by its name. The cards fold first, so each is one row -->
+      <!-- An exercise is dragged by its name. The cards fold first, so each is one row, then
+           the picked card lifts off -->
       <ul
         class="items"
         aria-label="Exercises"
@@ -96,6 +97,7 @@
           lift: async () => {
             exerciseDrag.folding = true;
             await tick();
+            await new Promise((r) => setTimeout(r, FOLD_MS + 40)); // and the folded parts gone
           },
           drop: () => (exerciseDrag.folding = false),
         }}

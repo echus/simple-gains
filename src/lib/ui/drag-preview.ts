@@ -20,6 +20,8 @@ export class DragPreview {
     const copy = row.cloneNode(true) as HTMLElement;
     copy.style.listStyle = 'none';
     copy.style.transform = '';
+    // A part still animating (a card folding) would start its animation again in the copy
+    for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('[style*="animation"]')]) el.style.animation = '';
     // A clone has the fields' first values, not what they show now
     const fields = row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
     copy.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((f, i) => {
@@ -50,6 +52,15 @@ export class DragPreview {
 
   follow(x: number, y: number) {
     this.wrap.style.transform = `translate(${x - this.grabX}px, ${y - this.grabY}px)`;
+  }
+
+  /** Moves to the pointer with a short glide, for a copy that lifted off away from it. */
+  glideTo(x: number, y: number) {
+    const now = this.wrap.style.transform;
+    this.follow(x, y);
+    if (this.wrap.style.transform === now) return;
+    this.wrap.classList.add('gliding');
+    setTimeout(() => this.wrap.classList.remove('gliding'), 160);
   }
 
   /** Glides into the gap, whose top left is at (x, y). */
