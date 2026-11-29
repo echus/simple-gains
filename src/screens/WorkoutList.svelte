@@ -9,8 +9,8 @@
   import { go, workoutPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // A month's calendar, and under it that month's workouts, newest first - or one day's, picked
-  // on the calendar. Each shows its name first, its day in a small calendar block at the left,
+  // A month's calendar, and under it that month's workouts, newest first. A day on the calendar
+  // opens its workout - or, on a day with more than one, lists just that day. Each shows its name first, its day in a small calendar block at the left,
   // its exercises under the name, and its length - or, while it hasn't ended, a green dot that
   // it's in progress
 
@@ -40,9 +40,16 @@
   // Back as far as the first workout (newest first, so the last one)
   const first = $derived(workouts?.length ? monthOf(workouts.at(-1)!.workout.date) : monthOf(today));
 
-  function show(m: string, day: string | null) {
+  function show(m: string) {
     shown.month = m === monthOf(today) ? null : m;
-    shown.day = day;
+    shown.day = null;
+  }
+
+  // One workout that day: straight into it. More: list them, until the same day again
+  function openDay(day: string) {
+    const onDay = inMonth.filter((w) => w.workout.date === day);
+    if (onDay.length === 1) go(workoutPath(onDay[0].workout.id));
+    else shown.day = shown.day === day ? null : day;
   }
 
   // "13 workouts in November", "1 workout on Thursday, November 26"
@@ -65,10 +72,14 @@
   </div>
 
   {#if workouts}
-    <MonthCalendar {month} picked={shown.day} {counts} {first} {today} total={inMonth.length} {show} />
+    <MonthCalendar {month} picked={shown.day} {counts} {first} {today} total={inMonth.length} {show} open={openDay} />
 
     <!-- The eye goes to the number; the words after are quieter -->
-    <h2 id="listed"><span class="n">{heading.n}</span> {heading.words}</h2>
+    <h2 id="listed">
+      <span class="n">{heading.n}</span>
+      {heading.words}
+      {#if shown.day}<button class="whole" onclick={() => (shown.day = null)}>Whole month</button>{/if}
+    </h2>
     {#if listed.length}
       <ul class="sheet" aria-label="Workouts">
         {#each listed as { workout, exerciseNames } (workout.id)}
@@ -132,6 +143,23 @@
   }
 
   .n {
+    color: var(--text);
+  }
+
+  /* Back from one day to the month: quiet words, as "back to today" in Dumb Tasks */
+  .whole {
+    margin-left: 8px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .whole:hover {
     color: var(--text);
   }
 

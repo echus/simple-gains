@@ -4,41 +4,43 @@
   import * as ui from '$lib/ui/icons';
 
   // A month of days, as the done history in Dumb Tasks: the days with a workout filled in the
-  // done green, today marked with a dot. A day with a workout picks it; the month pill shows the
-  // whole month again. The arrows step back to the first month with a workout, and on to this one
+  // done green, today marked with a dot. A workout day opens its workout (see WorkoutList). At
+  // the end of each week, how many workouts it had. The arrows step back to the first month with
+  // a workout, and on to this one
   interface Props {
     month: string; // YYYY-MM
-    picked: string | null; // a day, or null for the whole month
+    picked: string | null; // a day with more than one workout, listed on its own
     counts: Map<string, number>; // workouts on each day
     first: string; // the first month to step back to
     today: string; // YYYY-MM-DD
     total: number; // workouts in the month
-    show: (month: string, day: string | null) => void;
+    show: (month: string) => void;
+    open: (day: string) => void;
   }
 
-  let { month, picked, counts, first, today, total, show }: Props = $props();
+  let { month, picked, counts, first, today, total, show, open }: Props = $props();
 
   const weekdays = weekdayLabels();
   const thisMonth = $derived(today.slice(0, 7));
   const dayLabel = (day: string) =>
     new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+  // The month in rows of seven, the last filled out with blanks
+  const weeks = $derived.by(() => {
+    const cells = monthCells(month);
+    while (cells.length % 7) cells.push(null);
+    return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+  });
+  const weekTotal = (week: (string | null)[]) => week.reduce((sum, day) => sum + (day ? (counts.get(day) ?? 0) : 0), 0);
 </script>
 
 <div class="calendar">
   <div class="nav">
-    <button class="arrow" aria-label="Previous month" disabled={month <= first} onclick={() => show(addMonths(month, -1), null)}>
+    <button class="arrow" aria-label="Previous month" disabled={month <= first} onclick={() => show(addMonths(month, -1))}>
       <Icon svg={ui.caretLeft} size={16} />
     </button>
-    <!-- The month, with its total, lists the whole month: raised like a switch's chosen option
-         while it's what shows -->
-    <button
-      class="month"
-      aria-pressed={picked === null}
-      aria-label="Show every workout in {monthLabel(month)}"
-      onclick={() => show(month, null)}
-      >{monthLabel(month)}<span class="sum">{total}</span></button
-    >
-    <button class="arrow" aria-label="Next month" disabled={month >= thisMonth} onclick={() => show(addMonths(month, 1), null)}>
+    <h2 class="month">{monthLabel(month)}<span class="sum">{total}</span></h2>
+    <button class="arrow" aria-label="Next month" disabled={month >= thisMonth} onclick={() => show(addMonths(month, 1))}>
       <Icon svg={ui.caretRight} size={16} />
     </button>
   </div>
@@ -47,22 +49,29 @@
     {#each weekdays as weekday, i (i)}
       <span class="weekday" aria-hidden="true">{weekday}</span>
     {/each}
-    {#each monthCells(month) as day, i (day ?? `blank-${i}`)}
-      {#if day === null}
-        <span></span>
-      {:else if counts.get(day)}
-        {@const n = counts.get(day)!}
-        <button
-          class="day worked"
-          class:today={day === today}
-          class:picked={day === picked}
-          aria-pressed={day === picked}
-          aria-label="{n} {n === 1 ? 'workout' : 'workouts'} on {dayLabel(day)}{day === today ? ', today' : ''}"
-          onclick={() => show(month, day === picked ? null : day)}>{Number(day.slice(8))}</button
-        >
-      {:else}
-        <span class="day" class:today={day === today} class:later={day > today}>{Number(day.slice(8))}</span>
-      {/if}
+    <span aria-hidden="true"></span>
+    {#each weeks as week, w (w)}
+      {#each week as day, i (day ?? `blank-${w}-${i}`)}
+        {#if day === null}
+          <span></span>
+        {:else if counts.get(day)}
+          {@const n = counts.get(day)!}
+          <button
+            class="day worked"
+            class:today={day === today}
+            class:picked={day === picked}
+            aria-label={n === 1
+              ? `Open the workout on ${dayLabel(day)}`
+              : `${n} workouts on ${dayLabel(day)}`}
+            onclick={() => open(day)}>{Number(day.slice(8))}</button
+          >
+        {:else}
+          <span class="day" class:today={day === today} class:later={day > today}>{Number(day.slice(8))}</span>
+        {/if}
+      {/each}
+      <!-- The week's workouts: there to read, not to tap -->
+      {@const n = weekTotal(week)}
+      <span class="week" aria-label="{n} {n === 1 ? 'workout' : 'workouts'} that week">{n || ''}</span>
     {/each}
   </div>
 </div>
@@ -104,34 +113,18 @@
     visibility: hidden;
   }
 
-  /* A pill, raised (as .action and the switch's chosen option, app.css) while the whole month
-     shows; flat once a day is picked */
+  /* The month and its count, between the arrows */
   .month {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    padding: 6px 14px;
-    border: none;
-    border-radius: 999px;
-    background: none;
+    margin: 0;
     color: var(--text);
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 0.95rem;
     font-weight: 500;
     white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .month:hover {
-    background: var(--tint-focus);
-  }
-
-  .month[aria-pressed='true'] {
-    background: var(--raised);
-    box-shadow:
-      0 0 0 1px var(--glow-ring),
-      0 1px 2px rgb(0 0 0 / 0.15);
   }
 
   .sum {
@@ -141,10 +134,20 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Seven days, then the week's count in a narrow column */
   .grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, 1fr) 22px;
     gap: 4px;
+  }
+
+  .week {
+    display: grid;
+    place-items: center;
+    color: var(--done);
+    font-size: 0.8rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 
   .weekday {
@@ -188,7 +191,7 @@
     }
   }
 
-  /* The day shown in the list: a ring in the tick's green */
+  /* A day with more than one workout, listed on its own: a ring in the tick's green */
   .picked {
     box-shadow: inset 0 0 0 2px var(--done);
   }

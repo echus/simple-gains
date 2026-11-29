@@ -374,22 +374,36 @@ test("lists the month's workouts under a calendar, name first, with in progress 
   await page.getByLabel('Workout name').fill('Upper A');
   await addExercise(page, 'Bench press');
   await page.goto('/#/');
-  await expect(page.getByRole('button', { name: 'Show every workout in November' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'November 1' })).toBeVisible(); // the month and its count
   await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
   const row = page.getByRole('list', { name: 'Workouts' }).getByRole('link');
   await expect(row).toContainText('Upper A');
   await expect(row).toContainText('Bench press');
   await expect(row).toContainText('In progress');
-
-  // A day on the calendar lists that day; the month pill, the whole month again
-  await page.getByRole('button', { name: /^1 workout on Thursday, November 26/ }).click();
-  await expect(page.getByRole('heading', { name: '1 workout on Thursday, November 26' })).toBeVisible();
-  await page.getByRole('button', { name: 'Show every workout in November' }).click();
-  await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
+  await expect(page.getByLabel('1 workout that week')).toBeVisible();
 
   // Nothing before the first workout's month, or after this one
   await expect(page.getByRole('button', { name: 'Previous month' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Next month' })).toBeHidden();
+
+  // A workout day opens its workout
+  await page.getByRole('button', { name: 'Open the workout on Thursday, November 26' }).click();
+  await expect(page.getByLabel('Workout name')).toHaveValue('Upper A');
+});
+
+test('lists a day with two workouts on its own, until the whole month again', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
+  for (const name of ['Morning', 'Evening']) {
+    await page.goto('/#/');
+    await page.getByRole('button', { name: 'New workout' }).click();
+    await page.getByLabel('Workout name').fill(name);
+    await addExercise(page, 'Squat');
+  }
+  await page.goto('/#/');
+  await page.getByRole('button', { name: '2 workouts on Thursday, November 26' }).click();
+  await expect(page.getByRole('heading', { name: /^2 workouts on Thursday, November 26/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Whole month' }).click();
+  await expect(page.getByRole('heading', { name: '2 workouts in November' })).toBeVisible();
 });
 
 test('opens back into a workout that is going', async ({ page }) => {

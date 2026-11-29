@@ -505,7 +505,7 @@ Starting thresholds, tuned against `name-examples.ts`:
 
 ```
 src/screens/WorkoutList.svelte       the month's calendar and its workouts, newest first
-src/components/MonthCalendar.svelte  a month of days, the ones with a workout filled in
+src/components/MonthCalendar.svelte  a month of days, the ones with a workout filled in, week counts
 src/lib/workouts/calendar.ts         months and weeks for the calendar
 src/screens/ExerciseHistory.svelte   sessions of one exercise and the chart
 src/components/Chart.svelte          SVG line chart
@@ -515,13 +515,14 @@ src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
 - Home - "New workout", a pill, then a month's calendar and that month's workouts under it,
   newest first. As the done history in Dumb Tasks
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
-  this one. The month and its count sit between them as a pill, raised while the whole month is
-  listed
+  this one, with the month's name and count between them
 - Days with a workout are filled with the faint done green, today has a dot under its date and
-  days still to come are fainter. A tap on a workout day lists only that day, ringed in green -
-  the month pill or the same day again lists the whole month. The month shown is kept while the
-  app is open
-- Over the list a line says how many and when, e.g. "10 workouts in November" or "1 workout on
+  days still to come are fainter. A tap on a workout day opens its workout. A day with more than
+  one lists just that day, ringed in green, with "Whole month" to go back. The month shown is kept
+  while the app is open
+- At the end of each week's row, in green, how many workouts that week had - to read, not to tap.
+  Weeks run from Monday
+- Over the list a line says how many and when, e.g. "10 workouts in November" or "2 workouts on
   Wednesday, November 25"
 - Each entry leads with its name, its day in a small calendar block at the left ("Thu" over
   "26"), its exercises under the name and its length at the right, e.g. "52 min"
