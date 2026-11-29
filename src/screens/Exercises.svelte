@@ -52,7 +52,9 @@
                 <span class="name">{e.name}</span>
                 {#if e.best}
                   {@const row = setRow(e.best, units.value)}
-                  <span class="best"><span class="label">Best</span>{row.reps} × {row.weight}</span>
+                  <span class="best"
+                    ><span class="label">Best</span><span class="reps">{row.reps}</span><span class="times">×</span><span>{row.weight}</span></span
+                  >
                 {/if}
               </span>
               <span class="detail">{plural(e.sessions, 'session')} · last on {formatDate(e.last)}</span>
@@ -138,16 +140,28 @@
     white-space: nowrap;
   }
 
-  /* As the Best chip on a workout's exercise, without the chip */
+  /* Columns of the same width on every card, so the bests line up as in a table: "Best", the
+     reps to the right, ×, then the weight to the left. Wider ones push their card's out */
   .best {
     flex: none;
+    display: grid;
+    grid-template-columns: auto minmax(2ch, auto) auto minmax(8ch, auto);
+    align-items: baseline;
     font-size: 0.9em;
     font-variant-numeric: tabular-nums;
   }
 
   .label {
-    margin-right: 5px;
+    margin-right: 8px;
     color: var(--muted);
+  }
+
+  .reps {
+    text-align: end;
+  }
+
+  .times {
+    padding: 0 0.35em;
   }
 
   .detail {

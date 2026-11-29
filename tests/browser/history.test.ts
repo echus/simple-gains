@@ -65,7 +65,7 @@ test('lists every exercise logged on a tab for its part of the body, each openin
   const upper = page.getByRole('list', { name: 'Upper' }).getByRole('link');
   await expect(upper).toHaveCount(1);
   await expect(upper).toContainText('Bench press');
-  await expect(upper).toContainText(/Best\s*8 × 62.5 kg/);
+  await expect(upper).toContainText(/Best\s*8\s*×\s*62.5 kg/); // in columns, so the spaces may not show in its text
   await expect(upper).toContainText('3 sessions · last on Mon, Nov 16');
 
   await page.getByRole('tab', { name: 'Lower' }).click();
