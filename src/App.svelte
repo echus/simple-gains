@@ -83,8 +83,9 @@
     text-decoration: none;
   }
 
+  /* A step quieter than the app's grey, so "gains" leads */
   .soft {
-    color: var(--muted);
+    color: color-mix(in srgb, var(--muted) 72%, var(--bg));
   }
 
   .loading {
