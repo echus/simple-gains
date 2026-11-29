@@ -51,6 +51,8 @@
   --done: #3fb950;
   --on-done: #0d1117;
   --fill-done: color-mix(in srgb, var(--done) 16%, var(--surface));
+  /* A calendar day with a workout, straight on the page */
+  --fill-day: var(--fill-done);
 
   /* Corners are only just softened */
   --radius: 4px;
@@ -74,6 +76,7 @@
     --on-accent: #ffffff;
     --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
     --fill-done: #e6f6ea;
+    --fill-day: color-mix(in srgb, #4ade80 34%, var(--bg)); /* stronger: on the grey page, not white */
     --glow-ring: rgb(0 0 0 / 0.1);
     --hairline: color-mix(in srgb, black 7%, var(--surface));
     --raised: var(--surface);
@@ -95,6 +98,7 @@
   --on-accent: #ffffff;
   --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
   --fill-done: #e6f6ea;
+  --fill-day: color-mix(in srgb, #4ade80 34%, var(--bg));
   --glow-ring: rgb(0 0 0 / 0.1);
   --hairline: color-mix(in srgb, black 7%, var(--surface));
   --raised: var(--surface);

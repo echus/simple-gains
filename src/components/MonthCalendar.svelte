@@ -163,7 +163,7 @@
 
   /* A day with a workout: the done green wash, the date in ink */
   .worked {
-    background: var(--fill-done);
+    background: var(--fill-day);
     color: var(--text);
     font-weight: 500;
     cursor: pointer;
