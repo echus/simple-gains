@@ -515,7 +515,8 @@ src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
 - Home - "New workout", a pill, then a month's calendar and that month's workouts under it,
   newest first. As the done history in Dumb Tasks
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
-  this one, with the month's name between them. Weeks run from Monday
+  this one, with the month's name between them. Weeks run from Monday. The days are squares, at
+  most 40px, with the month centred in its card
 - Days with a workout are filled with the faint done green, today has a dot under its date and
   days still to come are fainter. A tap on a workout day lists only that day, ringed in green.
   "Whole month" beside the line over the list, the month's name or the same day again lists

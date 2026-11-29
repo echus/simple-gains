@@ -66,9 +66,15 @@
 </div>
 
 <style>
-  /* On the sheet's own white, with its thin border */
+  /* On the sheet's own white, with its thin border. The month sits in the middle at its own
+     width, so the days stay square and close together on a wide screen */
   .calendar {
-    padding: 12px 12px 14px;
+    --cell: 40px;
+    --gap: 4px;
+    display: grid;
+    justify-content: center;
+    grid-template-columns: min(100%, calc(7 * var(--cell) + 6 * var(--gap)));
+    padding: 12px 16px 16px;
     border: 1px solid var(--glow-ring);
     border-radius: var(--radius);
     background: var(--surface);
@@ -128,8 +134,8 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--gap);
   }
 
   .weekday {
@@ -139,12 +145,12 @@
     text-align: center;
   }
 
-  /* A day: just its date, quiet. Fixed height, so the month doesn't grow tall on a computer */
+  /* A day: just its date, quiet. Square, at most --cell wide (see .calendar) */
   .day {
     position: relative;
     display: grid;
     place-items: center;
-    height: 36px;
+    aspect-ratio: 1;
     padding: 0;
     border: none;
     border-radius: 6px;
