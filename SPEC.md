@@ -53,9 +53,6 @@ src/
     exercises/              built-in list, normalising, matching, aliases
     csv/                    columns, export, parse, import plan, commit
     ui/                     drag and drop, swipe, routes, live queries, database status
-scripts/
-  build-exercise-list.ts    writes the built-in list from free-exercise-db and exercise-picks.ts
-  exercise-picks.ts         the picked exercises with their ids and hand-added attributes
 public/                     icons
 tests/                      same layout as src/
   lib/ components/          unit tests (npm test)
@@ -139,7 +136,7 @@ Set          { id, itemId, position, weight, reps, isWarmup, done }
 
 | Table | Indexes | Note |
 | --- | --- | --- |
-| `exercises` | `id` | Custom exercises only - built-in ones are in `built-in.json` |
+| `exercises` | `id` | Custom exercises only - built-in ones are in `built-in.ts` |
 | `aliases` | `name, exerciseId` | `name` is the normalised key and is unique |
 | `workouts` | `id, date` | |
 | `items` | `id, workoutId, exerciseId` | One exercise in one workout |
@@ -458,12 +455,10 @@ drop - the cards open again, except those folded before
 ## Exercise naming
 
 ```
-src/lib/exercises/built-in.json       built-in exercises
+src/lib/exercises/built-in.ts         built-in exercises
 src/lib/exercises/normalise.ts        name to alias key
 src/lib/exercises/match.ts            alias lookup and fuzzy scores
 src/lib/exercises/aliases.ts          saves aliases and custom exercises
-scripts/build-exercise-list.ts        writes built-in.json
-scripts/exercise-picks.ts             picked exercises, ids, hand-added attributes, aliases
 tests/lib/exercises/name-examples.ts  typed names with the exercise they must match
 ```
 
@@ -473,10 +468,10 @@ The exercises that ship with the app. Any other exercise is a custom one that th
 from the picker.
 
 
-- About 100 common lifts picked from free-exercise-db (Unlicense - no attribution required)
-- From the dataset: `equipment` and `primaryMuscles`
-- Hand-added in `exercise-picks.ts`: id, display name, `movement`, `grip`, `angle`, `assisted`
-  and built-in aliases - the dataset has none of these
+- About 100 common lifts, written by hand in `built-in.ts` - id, display name, `movement`,
+  `equipment`, `primaryMuscles`, `grip`, `angle` and aliases
+- No assisted exercises yet - an assisted lift stores its weight as a negative number, and the
+  "assist" field that does that is not built
 - `movement` is one of squat, hinge, lunge, horizontal push, vertical push, horizontal pull,
   vertical pull, carry, isolation or core
 - Built-in ids are kept forever and never removed - exported CSV files hold them
@@ -493,7 +488,7 @@ from the picker.
 | Lower case and single spaces | "  Bench  Press" → "bench press" |
 | Punctuation and hyphens to spaces | "T-bar row" → "t bar row" |
 | Equipment shorthand expanded | "DB curl" → "dumbbell curl", "BB" → "barbell", "KB" → "kettlebell" |
-| Plurals to singular | "curls" → "curl". Words that end in "ss" keep it - "press" |
+| Plurals to singular | "curls" → "curl", "presses" → "press", "flies" → "fly", "ups" → "up". Words that end in "ss" keep it - "press" |
 | Filler words dropped | "row with dumbbells" → "row dumbbell" |
 
 Lift names such as "RDL" are aliases and not shorthand - they stay out of `normalise`.
@@ -524,13 +519,16 @@ Fuzzy score:
   added or two letters swapped
 - A changed letter is not a slip - "abduction" is not "adduction" and "pushdown" is not
   "pulldown"
-- The last typed word also matches as a prefix - "bench pr" finds bench press while typing
+- A typed word also matches as the start of a word - from 2 letters for the last word, still
+  being typed ("bench pr"), and from 3 for the others ("lat raise")
+- Names that differ only in spaces meet - "pullup", "pull up" and "pull-up"
 - Score = 2 × matched words / (typed words + candidate words) - word order does not count
 
 Starting thresholds, tuned against `name-examples.ts`:
 
 | Score | Picker | Import |
 | --- | --- | --- |
+| A saved alias, or one exercise's name or alias word for word | First and highlighted | Matched with no review |
 | 0.85 or more and 0.15 ahead of the next exercise | First and highlighted | Matched with no review |
 | 0.5 to 0.85 | Listed | Review with the best one picked |
 | Below 0.5 | Listed only if nothing scores higher | Review with nothing picked |

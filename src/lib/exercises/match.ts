@@ -1,0 +1,138 @@
+import { db } from '../db';
+import type { Exercise } from '../types';
+import { BUILT_IN } from './built-in';
+import { normalise, squashed } from './normalise';
+
+// Finding the exercise for a typed name: an exact alias first, then fuzzy scores against every
+// name each exercise goes by. See SPEC "Matching" for the rules and thresholds.
+
+export interface Candidate {
+  exercise: Exercise;
+  score: number; // 0 to 1
+  exact: boolean; // an alias or a name, word for word
+}
+
+export interface Matches {
+  candidates: Candidate[]; // best first, up to 8
+  strong: Candidate | null; // the one to take without asking, if any
+}
+
+/** Everything a name can match: the exercises, and each name an exercise goes by as a key. */
+export interface Catalog {
+  exercises: Map<string, Exercise>;
+  names: { exerciseId: string; key: string }[];
+  aliases: Map<string, string>; // the user's saved aliases, key → exercise id
+}
+
+export const STRONG = 0.85; // this score or more, and LEAD ahead of the next exercise
+export const LEAD = 0.15;
+export const LISTED = 0.5; // below this, listed only when nothing scores higher
+const MAX = 8;
+
+/** True when two words are one slip apart: a letter missing or added, or two swapped. */
+export function oneSlip(a: string, b: string): boolean {
+  if (a === b) return false;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  if (a.length === b.length) {
+    // Two neighbours swapped, and nothing else: a changed letter is not a slip
+    const diff = [...a].flatMap((c, i) => (c === b[i] ? [] : [i]));
+    return diff.length === 2 && diff[1] === diff[0] + 1 && a[diff[0]] === b[diff[1]] && a[diff[1]] === b[diff[0]];
+  }
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  for (let i = 0; i < long.length; i++) if (long.slice(0, i) + long.slice(i + 1) === short) return true;
+  return false;
+}
+
+/**
+ * A typed word against a word of a name. A typed word also matches as the start of one: from 2
+ * letters for the last word, still being typed, and from 3 for the others ("lat raise").
+ */
+function wordMatches(typed: string, word: string, last: boolean): boolean {
+  if (typed === word) return true;
+  if (typed.length >= (last ? 2 : 3) && word.startsWith(typed)) return true;
+  return typed.length >= 5 && word.length >= 5 && oneSlip(typed, word);
+}
+
+/** 2 × matched words / (typed words + name words). Word order doesn't count. */
+export function score(typedKey: string, key: string): number {
+  if (!typedKey || !key) return 0;
+  if (typedKey === key || squashed(typedKey) === squashed(key)) return 1;
+  const typed = typedKey.split(' ');
+  const words = key.split(' ');
+  const used = new Set<number>();
+  let matched = 0;
+  typed.forEach((t, i) => {
+    const j = words.findIndex((w, k) => !used.has(k) && wordMatches(t, w, i === typed.length - 1));
+    if (j >= 0) {
+      used.add(j);
+      matched++;
+    }
+  });
+  return (2 * matched) / (typed.length + words.length);
+}
+
+/** The exercises for a typed name, best first, from a catalog. */
+export function matchIn(name: string, catalog: Catalog): Matches {
+  const key = normalise(name);
+  if (!key) return { candidates: [], strong: null };
+
+  // An alias the user saved, or a name word for word, is taken at once
+  const aliased = catalog.aliases.get(key) ?? catalog.aliases.get(squashed(key));
+  const best = new Map<string, Candidate>();
+  const offer = (exerciseId: string, s: number, exact: boolean) => {
+    const exercise = catalog.exercises.get(exerciseId);
+    if (!exercise) return;
+    const had = best.get(exerciseId);
+    if (!had || s > had.score) best.set(exerciseId, { exercise, score: s, exact: exact || !!had?.exact });
+  };
+  if (aliased) offer(aliased, 1, true);
+  for (const n of catalog.names) {
+    const s = score(key, n.key);
+    // Exact only word for word: a name still being typed ("bench pr") can score 1 too
+    if (s > 0) offer(n.exerciseId, s, key === n.key || squashed(key) === squashed(n.key));
+  }
+
+  let candidates = [...best.values()].sort(
+    (a, b) => b.score - a.score || Number(b.exact) - Number(a.exact) || a.exercise.displayName.length - b.exercise.displayName.length,
+  );
+  if (candidates.some((c) => c.score >= LISTED)) candidates = candidates.filter((c) => c.score >= LISTED);
+  candidates = candidates.slice(0, MAX);
+
+  // A saved alias wins outright, and so does one exercise's name or alias word for word.
+  // Otherwise the best is taken only well ahead of the next
+  const [first, second] = candidates;
+  const exact = candidates.filter((c) => c.exact);
+  const strong = aliased
+    ? (candidates.find((c) => c.exercise.id === aliased) ?? null)
+    : exact.length === 1
+      ? exact[0]
+      : first && !exact.length && first.score >= STRONG && first.score - (second?.score ?? 0) >= LEAD
+        ? first
+        : null;
+  return { candidates, strong };
+}
+
+/** The built-in exercises as a catalog, with each one's name and aliases as keys. */
+export function builtInCatalog(): Catalog {
+  return {
+    exercises: new Map(BUILT_IN.map((e) => [e.id, e])),
+    names: BUILT_IN.flatMap((e) => [e.displayName, ...e.aliases].map((n) => ({ exerciseId: e.id, key: normalise(n) }))),
+    aliases: new Map(),
+  };
+}
+
+/** Everything on this device: the built-in exercises, the custom ones and the saved aliases. */
+export async function loadCatalog(): Promise<Catalog> {
+  const catalog = builtInCatalog();
+  for (const e of await db.exercises.toArray()) {
+    catalog.exercises.set(e.id, e);
+    catalog.names.push({ exerciseId: e.id, key: normalise(e.displayName) });
+  }
+  for (const a of await db.aliases.toArray()) catalog.aliases.set(a.name, a.exerciseId);
+  return catalog;
+}
+
+/** The exercises for a typed name on this device, best first. */
+export async function findMatches(name: string): Promise<Matches> {
+  return matchIn(name, await loadCatalog());
+}
