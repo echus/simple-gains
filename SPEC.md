@@ -151,7 +151,7 @@ Exercise     { id, displayName, movement, equipment, grip, angle, primaryMuscles
 Alias        { name, exerciseId }
 Workout      { id, date, time, name, notes, createdAt, lastActivityAt, updatedAt, planned, blockId }
 WorkoutItem  { id, workoutId, exerciseId, nameAsTyped, position, notes }
-Set          { id, itemId, position, weight, reps, isWarmup, done }
+Set          { id, itemId, position, weight, reps, seconds, distance, isWarmup, done }
 Block        { id, name, start, weeks, days[{ weekday, from }], createdAt }
 ```
 
@@ -181,6 +181,8 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt }
 | `position` | Fractional index (fractional-indexing) within the workout or the item |
 | `Set.weight` | Always kg, whatever unit it is shown in. Per hand for dumbbells. 0 or the added load for bodyweight. Negative for assistance. Null until typed |
 | `Set.reps` | Null until typed |
+| `Set.seconds`, `Set.distance` | Cardio only - its time, and its distance in metres whatever unit it is shown in. Absent on a lift's set, null until typed |
+| `Set.isWarmup` | A warm-up - or for cardio, an easy part |
 | `Set.done` | False until ticked. Imported sets are done unless the file says otherwise |
 | `Block.start` | A Monday, `YYYY-MM-DD` |
 | `Block.days` | `weekday` 1 (Monday) to 7, `from` - the id of the workout that day repeats |
@@ -335,6 +337,27 @@ src/lib/workouts/order.ts            fractional index order
 - The caret at the top right folds a card down to its name and a count such as "2/3 sets done". The
   fold lasts while the workout is open
 
+### Cardio
+
+The built-in cardio exercises are logged with time and distance in place of weight and reps.
+The rest of the card works as for a lift - ordering, swiping away, undo, last time, blocks and
+sync. Only a built-in exercise is cardio - a custom one is always a lift.
+
+| Part | Cardio |
+| --- | --- |
+| Set label | Toggles an easy part - "Easy", grey in history. Hard parts are "Set 1", "Set 2" without the easy ones |
+| Time | First. Digits fill from the right as on a timer - phone keypads have no colon. "130" is 1:30, "2000" 20:00, "10000" 1:00:00. "1:30" typed with its colon counts too. Shown as m:ss, or h:mm:ss from an hour. Focus selects it, so it is typed afresh |
+| Distance | Optional. km or miles, as weights follow the Metric/Imperial switch |
+| ✓ | Once the part has a time or a distance |
+
+- Typing a part's time or distance fills the parts below of the same kind - a hard part the hard
+  ones, an easy part the easy ones
+- "Add set" after an easy part that follows a hard one adds both again - a round of intervals is
+  one press, and one undo step
+- The done parts add up in a quiet line under the sets - "8 intervals · 16:00 · 2.4 km". The
+  count shows from two hard parts. Easy parts count in the time and distance
+- No Best chip. Effort, speed or incline go in the note
+
 ### Ending
 
 There is no Finish button. A workout goes by its last change - any change that goes through
@@ -445,7 +468,8 @@ src/lib/workouts/last-time.ts   the lookup and the hint's wording
 Two soft chips at the right of each card's foot, beside "Add set" - "Best 6 × 70 kg" and a
 "Last time ⌄" switch. They are a tint over the card, the done green too, not raised as Add set.
 Last time is the latest earlier workout where the exercise has a done working set. It goes by
-`exerciseId` - the name typed there does not matter.
+`exerciseId` - the name typed there does not matter. For cardio it is the latest with a done
+part, easy parts too, and there is no Best (see Cardio).
 
 - Last time's sets are shut to start - the sets start from them, so they are for looking back
   once they have changed. A tap on the chip opens a tinted box under the foot, headed with the
@@ -467,6 +491,8 @@ Last time is the latest earlier workout where the exercise has a done working se
 | 60 8 | 8 × 60 kg |
 | −20 8, −20 8 | 2 sets of 8 × −20 kg |
 | None | No hint |
+| Cardio: 1:00, easy 1:30, eight times | 8 × 1:00, easy 1:30 |
+| Cardio: 20:00 over 5 km | 20:00 · 5 km |
 
 #### Best
 
@@ -598,12 +624,13 @@ The exercises that ship with the app. Any other exercise is a custom one, made f
 matches none (see Matching).
 
 
-- About 100 common lifts, written by hand in `built-in.ts` - id, display name, `movement`,
-  `equipment`, `primaryMuscles`, `grip`, `angle` and aliases
+- About 100 common lifts and 6 cardio exercises, written by hand in `built-in.ts` - id, display
+  name, `movement`, `equipment`, `primaryMuscles`, `grip`, `angle` and aliases
+- Cardio - Running, Treadmill, Stationary bike, Rowing machine, Elliptical and Stair climber
 - No assisted exercises yet - an assisted lift stores its weight as a negative number, and the
   "assist" field that does that is not built
 - `movement` is one of squat, hinge, lunge, horizontal push, vertical push, horizontal pull,
-  vertical pull, carry, isolation or core
+  vertical pull, carry, isolation, core or cardio
 - Built-in ids are kept forever and never removed - exported CSV files hold them
 - Built-in aliases cover only names with one clear meaning, e.g. "RDL" or "OHP"
 - Names that mean different lifts in different gyms get no built-in alias, e.g. "French press" -
@@ -754,8 +781,9 @@ Nothing is stored for the groups - they are worked out each time the list is rea
 | Built-in squat, lunge or hinge | Lower |
 | Built-in push or pull | Upper |
 | Built-in core | Core |
+| Built-in cardio | Cardio - no Best on its card in the list |
 | Built-in lift of one muscle, or a carry | By its main muscle: quads, hamstrings, glutes, calves, adductors and abductors are lower, abs are core, the rest upper |
-| Custom | As the built-in exercises with the best score for its name (see Matching), if they all agree - "shoulder press" is Overhead, Machine and Dumbbell shoulder press, all upper |
+| Custom | As the built-in lifts with the best score for its name (see Matching), if they all agree - "shoulder press" is Overhead, Machine and Dumbbell shoulder press, all upper |
 | Custom with no close name | Its words one by one, if they agree - "assisted pullups" is upper from "pullups" |
 | Anything else | Other - "press" could be Leg press or Bench press |
 
@@ -775,6 +803,8 @@ Nothing is stored for the groups - they are worked out each time the list is rea
 - Assisted exercises show best set only - less assistance shows as a rising line and 1RM means
   nothing for a negative weight
 - Fewer than 2 sessions - no chart
+- Cardio - each session's done parts added up, easy ones too. A "Total time | Total distance"
+  switch, distance only once two sessions have one. Time in minutes
 
 ## CSV
 
@@ -793,10 +823,11 @@ src/screens/Import.svelte   review and summary (#/import)
 One row per set.
 
 ```csv
-date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,workout_notes
-2026-11-20T18:05,Upper A,Bench press,barbell_bench_press,1,60,kg,8,false,,true,Felt strong
-2026-11-20T18:05,Upper A,Bench press,barbell_bench_press,2,60,kg,8,false,,true,
-2026-11-20T18:05,Upper A,Lat pulldown,lat_pulldown,1,45,kg,10,false,wide grip,true,
+date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,workout_notes,time,distance,distance_unit
+2026-11-20T18:05,Upper A,Bench press,barbell_bench_press,1,60,kg,8,false,,true,Felt strong,,,
+2026-11-20T18:05,Upper A,Bench press,barbell_bench_press,2,60,kg,8,false,,true,,,,
+2026-11-20T18:05,Upper A,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km
+2026-11-20T18:05,Upper A,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,
 ```
 
 | Column | Required | Default | Note |
@@ -806,13 +837,16 @@ date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,wor
 | `exercise` | Yes | | Name as written |
 | `canonical_id` | No | Matched by name | Exercise id |
 | `set` | No | Row order in the exercise | Order of the set with warm-ups included |
-| `weight` | Yes | | Per hand for dumbbells. Negative for assistance |
+| `weight` | Yes | | Per hand for dumbbells. Negative for assistance. Blank for cardio |
 | `unit` | No | `kg` | `kg` or `lb`. Weights in lb are converted to kg on import. Export writes the unit picked in the menu |
-| `reps` | Yes | | |
+| `reps` | Yes | | Blank for cardio |
 | `is_warmup` | No | `false` | `true` or `false` |
 | `notes` | No | Blank | Exercise note |
 | `done` | No | `true` | Added - a set never ticked |
 | `workout_notes` | No | Blank | Added - workout note |
+| `time` | No | Blank | Added - cardio's time, `m:ss` or `h:mm:ss`. A row with a time or distance and a blank weight and reps is cardio |
+| `distance` | No | Blank | Added - cardio's distance |
+| `distance_unit` | No | `km` | Added - `km` or `mi`. Export writes the one that goes with the menu's unit |
 
 ### Grouping
 
