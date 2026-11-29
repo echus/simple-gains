@@ -37,11 +37,12 @@
 
 <div class="app-menu" bind:this={menu}>
   <button class="icon-button" aria-label="Options" title="Options" aria-expanded={open} onclick={() => (open = !open)}>
-    <Icon svg={ui.more} size={18} />
+    <Icon svg={ui.gear} size={18} />
   </button>
 
   {#if open}
-    <div class="menu-panel panel" role="dialog" aria-label="Options">
+    <div class="menu-panel panel" role="dialog" aria-labelledby="options-title">
+      <h2 id="options-title">Options</h2>
       <!-- Both sides showing, at the top. Stays open, so it can be switched back at once -->
       <div class="theme-row">
         <div class="switch" role="group" aria-label="Theme">
@@ -100,9 +101,20 @@
     padding: 4px;
   }
 
-  .panel > :global(* + *) {
+  .panel > :global(* + *:not(h2 + *)) {
     margin-top: 4px;
     padding-top: 4px;
+  }
+
+  /* A small heading, as the month names over the workout list */
+  h2 {
+    margin: 0;
+    padding: 6px 8px 0;
+    color: var(--muted);
+    font-family: var(--font-title);
+    font-variation-settings: var(--title-opsz);
+    font-size: 0.85rem;
+    font-weight: 500;
   }
 
   .theme-row {

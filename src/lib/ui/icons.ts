@@ -8,6 +8,7 @@ export { default as redo } from '@phosphor-icons/core/assets/bold/arrow-u-up-rig
 export { default as plus } from '@phosphor-icons/core/assets/bold/plus-bold.svg?raw';
 export { default as x } from '@phosphor-icons/core/assets/bold/x-bold.svg?raw';
 export { default as more } from '@phosphor-icons/core/assets/bold/dots-three-vertical-bold.svg?raw';
+export { default as gear } from '@phosphor-icons/core/assets/bold/gear-six-bold.svg?raw';
 export { default as enter } from '@phosphor-icons/core/assets/bold/arrow-elbow-down-left-bold.svg?raw';
 export { default as sun } from '@phosphor-icons/core/assets/fill/sun-fill.svg?raw';
 export { default as moon } from '@phosphor-icons/core/assets/fill/moon-fill.svg?raw';

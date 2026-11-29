@@ -39,7 +39,7 @@ src/
     SetRow.svelte           set number, weight, reps and done
     ExercisePicker.svelte   type-ahead to add or change an exercise
     UndoButton.svelte       undo in the header
-    AppMenu.svelte          the header's ⋮ Options menu - theme, metric or imperial
+    AppMenu.svelte          the header's Options menu (gear) - theme, metric or imperial
     Chart.svelte            SVG line chart
     TextField.svelte        text field that writes on every key press
   lib/                      everything that is not a component, imported as $lib
@@ -185,8 +185,9 @@ Hash routes keep the system back button inside the installed app.
 - The app opens into a workout that has not ended - opening the phone mid-session goes straight
   back to it
 - Otherwise it opens on the workout list
-- The header has the "simple gains" text mark, undo (on a workout) and a ⋮ Options menu with
-  light/dark and metric/imperial switches, laid out as in the Dumb Tasks redesign
+- The header has the "simple gains" text mark, undo (on a workout) and a gear for the Options
+  menu, titled "Options", with light/dark and metric/imperial switches, laid out as in the Dumb
+  Tasks redesign
 - "Loading workouts..." shows only if the database takes over 300 ms - it is usually there at once
 - The look follows the Dumb Tasks redesign: a thin border round the sheet and hairlines between
   its rows, medium (500) title weights, one light tint for keyboard focus and raised pill buttons
@@ -249,9 +250,9 @@ src/lib/workouts/order.ts            fractional index order
 - Set labels and numbers are in ink. Only the units ("kg", "reps") and a blank field's "–" are grey
 - The fields have no fill or border, even while typing - the caret shows which one it is. A blank
   one shows a faint "–". The numbers are not bold
-- The ⋮ Options menu has a Metric/Imperial switch. New exercises use its unit, and so do sets
-  with no weight yet. A set with a weight keeps its unit - relabelling its number would make it
-  wrong. The unit after each weight is plain text
+- The Options menu (the gear) has a Metric/Imperial switch. New exercises use its unit, and so do
+  sets with no weight yet. A set with a weight keeps its unit - relabelling its number would make
+  it wrong. The unit after each weight is plain text
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number
   as negative - the iOS decimal keypad has no minus key
 - Every change writes on input - leaving the app mid-edit loses nothing
