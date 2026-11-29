@@ -13,6 +13,9 @@ export const COLUMNS = [
   'notes',
   'done',
   'workout_notes',
+  'time',
+  'distance',
+  'distance_unit',
 ] as const;
 
 export type Column = (typeof COLUMNS)[number];

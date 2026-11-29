@@ -155,3 +155,41 @@ describe('round trip', () => {
     );
   });
 });
+
+describe('cardio', () => {
+  it('exports time and distance and imports them back, an easy part too', async () => {
+    const id = await newWorkout(new Date(2026, 10, 20, 18, 5));
+    const item = await addItem(id);
+    await db.items.update(item, { nameAsTyped: 'Treadmill', exerciseId: 'treadmill' });
+    await addSet(item);
+    const [hard, easy] = (await db.sets.where('itemId').equals(item).toArray()).sort(byPosition);
+    await updateSet(hard.id, { seconds: 60, distance: 250, done: true });
+    await updateSet(easy.id, { seconds: 90, isWarmup: true, done: true });
+
+    const csv = await buildCsv('kg');
+    expect(csv.split('\n').slice(1)).toEqual([
+      '2026-11-20T18:05,Friday workout,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km',
+      '2026-11-20T18:05,Friday workout,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,',
+    ]);
+    await Promise.all([db.workouts.clear(), db.items.clear(), db.sets.clear()]);
+    await importText(csv);
+    const sets = (await db.sets.toArray()).sort(byPosition);
+    expect(sets.map((s) => [s.weight, s.reps, s.seconds, s.distance, s.isWarmup])).toEqual([
+      [null, null, 60, 250, false],
+      [null, null, 90, null, true],
+    ]);
+  });
+
+  it('reads miles, and refuses a bad time or distance', () => {
+    const parsed = ok(
+      parseCsv(
+        ['date,exercise,weight,reps,time,distance,distance_unit', '2026-11-20,Running,,,25:00,3.1,mi', '2026-11-20,Running,,,25 min,,', '2026-11-20,Running,,,,-2,'].join('\n'),
+      ),
+    );
+    expect(parsed.workouts[0].items[0].sets.map((s) => [s.seconds, Math.round(s.distance!)])).toEqual([[1500, 4989]]);
+    expect(parsed.errors).toEqual([
+      { line: 3, reason: 'Bad time' },
+      { line: 4, reason: 'Bad distance' },
+    ]);
+  });
+});

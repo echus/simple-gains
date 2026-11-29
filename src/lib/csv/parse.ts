@@ -1,5 +1,6 @@
 import Papa from 'papaparse';
-import { KG_PER_LB } from '../units';
+import { KG_PER_LB, METRES_PER_MILE } from '../units';
+import { parseTime } from '../workouts/sets';
 import { COLUMNS, parseBool, parseDate, parseNumber, REQUIRED, type Column } from './columns';
 
 // Reading a CSV file into workouts, before anything is matched or written (see plan.ts). See
@@ -8,8 +9,10 @@ import { COLUMNS, parseBool, parseDate, parseNumber, REQUIRED, type Column } fro
 export interface ParsedSet {
   line: number; // in the file, the header being 1
   setNumber: number | null; // as in the file
-  weight: number; // kg
-  reps: number;
+  weight: number | null; // kg. Null for cardio
+  reps: number | null;
+  seconds?: number | null; // cardio only
+  distance?: number | null; // metres
   isWarmup: boolean;
   done: boolean;
 }
@@ -71,10 +74,20 @@ export function parseCsv(text: string): Parsed {
     if (!when) return errors.push({ line, reason: 'Bad date' });
     const name = cell(row, 'exercise');
     if (!name) return errors.push({ line, reason: 'No exercise' });
-    const weight = parseNumber(cell(row, 'weight'));
+    // Cardio has a time or a distance, and its weight and reps are blank
+    const timeText = cell(row, 'time');
+    const distanceText = cell(row, 'distance');
+    const cardio = !cell(row, 'weight') && !cell(row, 'reps') && !!(timeText || distanceText);
+    const weight = cardio ? null : parseNumber(cell(row, 'weight'));
     if (weight === undefined) return errors.push({ line, reason: 'Bad weight' });
-    const reps = parseNumber(cell(row, 'reps'));
-    if (reps === undefined || reps < 0 || !Number.isInteger(reps)) return errors.push({ line, reason: 'Bad reps' });
+    const reps = cardio ? null : parseNumber(cell(row, 'reps'));
+    if (reps === undefined || (reps !== null && (reps < 0 || !Number.isInteger(reps)))) return errors.push({ line, reason: 'Bad reps' });
+    const seconds = parseTime(timeText);
+    if (seconds === undefined) return errors.push({ line, reason: 'Bad time' });
+    const distance = distanceText ? parseNumber(distanceText) : null;
+    if (distance === undefined || (distance !== null && distance < 0)) return errors.push({ line, reason: 'Bad distance' });
+    const distanceUnit = (cell(row, 'distance_unit') || 'km').toLowerCase();
+    if (distanceUnit !== 'km' && distanceUnit !== 'mi') return errors.push({ line, reason: `Distance unit "${cell(row, 'distance_unit')}"` });
     const unit = (cell(row, 'unit') || 'kg').toLowerCase();
     if (unit !== 'kg' && unit !== 'lb' && unit !== 'lbs') return errors.push({ line, reason: `Unit "${cell(row, 'unit')}"` });
     const isWarmup = parseBool(cell(row, 'is_warmup'), false);
@@ -106,7 +119,9 @@ export function parseCsv(text: string): Parsed {
     }
     if (setNumber !== null) lastSet.set(item, setNumber);
     workout.itemNotes.get(item)!.push(cell(row, 'notes'));
-    item.sets.push({ line, setNumber, weight: unit === 'kg' ? weight : weight * KG_PER_LB, reps, isWarmup, done });
+    const kg = weight === null || unit === 'kg' ? weight : weight * KG_PER_LB;
+    const metres = distance === null ? null : distance * (distanceUnit === 'km' ? 1000 : METRES_PER_MILE);
+    item.sets.push({ line, setNumber, weight: kg, reps, ...(cardio && { seconds, distance: metres }), isWarmup, done });
   });
 
   const out = [...workouts.values()].map(({ workoutNotes, itemNotes, ...w }) => ({

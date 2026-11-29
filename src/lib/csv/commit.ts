@@ -134,6 +134,7 @@ async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
           position: lastSet,
           weight: ps.weight,
           reps: ps.reps,
+          ...(ps.seconds !== undefined && { seconds: ps.seconds, distance: ps.distance }),
           isWarmup: ps.isWarmup,
           done: ps.done,
         });
