@@ -42,3 +42,32 @@ export function defaultName(date: string): string {
   const [y, m, d] = date.split('-').map(Number);
   return `${new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long' })} workout`;
 }
+
+const asLocal = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+/** A stored YYYY-MM-DD's month, e.g. "November", with the year when it isn't this one. */
+export function formatMonth(date: string, now = new Date()): string {
+  const day = asLocal(date);
+  return day.toLocaleDateString(undefined, {
+    month: 'long',
+    ...(day.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
+  });
+}
+
+/** A stored YYYY-MM-DD's short weekday and day of the month, e.g. "Thu" and "26". */
+export function dayParts(date: string): { weekday: string; day: string } {
+  const day = asLocal(date);
+  return { weekday: day.toLocaleDateString(undefined, { weekday: 'short' }), day: String(day.getDate()) };
+}
+
+/** A length in whole minutes, e.g. "52 min" or "1 h 5 min". Under a minute is "0 min". */
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 60_000));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}

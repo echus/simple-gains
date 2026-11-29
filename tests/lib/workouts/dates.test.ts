@@ -34,3 +34,27 @@ describe('localDate and localTime', () => {
     expect(localTime(at)).toBe('03:04');
   });
 });
+
+describe('list dates', () => {
+  it('names the month, with the year only when it is not this one', async () => {
+    const { formatMonth } = await import('$lib/workouts/dates');
+    const now = new Date(2026, 10, 29);
+    const month = (date: Date, opts: Intl.DateTimeFormatOptions) => date.toLocaleDateString(undefined, opts);
+    expect(formatMonth('2026-11-26', now)).toBe(month(new Date(2026, 10, 26), { month: 'long' }));
+    expect(formatMonth('2025-12-01', now)).toBe(month(new Date(2025, 11, 1), { month: 'long', year: 'numeric' }));
+  });
+
+  it('splits a day into weekday and day of the month', async () => {
+    const { dayParts } = await import('$lib/workouts/dates');
+    expect(dayParts('2026-11-26').day).toBe('26');
+    expect(dayParts('2026-11-26').weekday).toBe(new Date(2026, 10, 26).toLocaleDateString(undefined, { weekday: 'short' }));
+  });
+
+  it('gives a length in whole minutes', async () => {
+    const { formatDuration } = await import('$lib/workouts/dates');
+    expect(formatDuration(59_000)).toBe('0 min');
+    expect(formatDuration(52 * MIN + 30_000)).toBe('52 min');
+    expect(formatDuration(60 * MIN)).toBe('1 h');
+    expect(formatDuration(65 * MIN)).toBe('1 h 5 min');
+  });
+});
