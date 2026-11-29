@@ -27,7 +27,8 @@ export async function exerciseHistory(exerciseId: string): Promise<History> {
   return db.transaction('r', db.exercises, db.workouts, db.items, db.sets, async () => {
     const exercise = builtInById.get(exerciseId) ?? (await db.exercises.get(exerciseId)) ?? null;
     const items = await db.items.where('exerciseId').equals(exerciseId).toArray();
-    const workouts = (await db.workouts.bulkGet([...new Set(items.map((i) => i.workoutId))])).filter((w) => !!w).sort(byNewest);
+    // Not planned ones: they're still to come
+    const workouts = (await db.workouts.bulkGet([...new Set(items.map((i) => i.workoutId))])).filter((w) => !!w && !w.planned).sort(byNewest);
     const sessions: Session[] = [];
     for (const workout of workouts) {
       const its = items.filter((i) => i.workoutId === workout.id).sort(byPosition);

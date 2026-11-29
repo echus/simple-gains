@@ -69,3 +69,13 @@ describe('saveBlock', () => {
     expect(await db.blocks.count()).toBe(0);
   });
 });
+
+describe('history', () => {
+  it('leaves out the planned copies', async () => {
+    const { exerciseHistory } = await import('$lib/workouts/history');
+    const from = await upperA();
+    await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
+    const [item] = await db.items.where('workoutId').equals(from).toArray();
+    expect((await exerciseHistory(item.exerciseId)).sessions.map((s) => s.workout.id)).toEqual([from]);
+  });
+});
