@@ -164,12 +164,16 @@ test('adds a set as a copy of the last, and numbers warm-ups apart', async ({ pa
   await expect(page.getByLabel('Set 1 reps')).toHaveValue('5');
 });
 
-test('switches the unit of every set of an exercise', async ({ page }) => {
+test('switches every set of an exercise to imperial from its menu', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Leg press');
   await page.getByLabel('Set 1 weight in kg').fill('100');
   await page.getByRole('button', { name: 'Add set to Leg press' }).click();
-  await page.getByRole('button', { name: 'Weights in kg. Switch to lb' }).first().click(); // the unit in set 1's weight box
+  await page.getByRole('button', { name: 'More for Leg press' }).click();
+  const units = page.getByRole('group', { name: 'Units for Leg press' });
+  await expect(units.getByRole('button', { name: 'Metric' })).toHaveAttribute('aria-pressed', 'true');
+  await units.getByRole('button', { name: 'Imperial' }).click();
+  await expect(units.getByRole('button', { name: 'Imperial' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Set 1 weight in lb')).toHaveValue('100');
   await expect(page.getByLabel('Set 2 weight in lb')).toHaveValue('100');
 });
@@ -229,7 +233,8 @@ test('pauses the timer at the last change, and ends the workout two hours after 
   await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
   const row = page.getByRole('list', { name: 'Workouts' }).getByRole('link');
   await expect(row).toContainText('Squat');
-  await expect(row).not.toContainText('in progress');
+  await expect(row).not.toContainText('In progress');
+  await expect(row).toContainText('1 h 50 min'); // its length, start to last change
 
   // A change now doesn't move its end
   await row.click();
@@ -350,6 +355,20 @@ test('renames an exercise when the field is left', async ({ page }) => {
   await page.getByLabel('Exercise name').fill('');
   await page.getByLabel('Exercise name').blur();
   await expect(page.getByLabel('Exercise name')).toHaveValue('Back squat');
+});
+
+test('lists workouts by month, name first, with in progress marked', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
+  await startWorkout(page);
+  await page.getByLabel('Workout name').fill('Upper A');
+  await addExercise(page, 'Bench press');
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { name: 'November' })).toBeVisible();
+  const row = page.getByRole('list', { name: 'Workouts' }).getByRole('link');
+  await expect(row).toContainText('Upper A');
+  await expect(row).toContainText('26');
+  await expect(row).toContainText('Bench press');
+  await expect(row).toContainText('In progress');
 });
 
 test('opens back into a workout that is going', async ({ page }) => {

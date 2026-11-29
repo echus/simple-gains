@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
   import { endTyping } from '$lib/workouts/undo.svelte';
-  import { deleteSet, formatNumber, parseReps, parseWeight, setItemUnit, updateSet, updateSetAndBelow } from '$lib/workouts/sets';
+  import { deleteSet, formatNumber, parseReps, parseWeight, updateSet, updateSetAndBelow } from '$lib/workouts/sets';
   import type { WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
@@ -127,17 +127,7 @@
         onblur={() => (weightDraft = null)}
         onkeydown={next}
       />
-      <!-- The unit switches every set of the exercise between kg and lb, numbers as typed -->
-      <button
-        class="suffix unit"
-        tabindex="-1"
-        aria-label="Weights in {set.unit}. Switch to {set.unit === 'kg' ? 'lb' : 'kg'}"
-        title="Switch to {set.unit === 'kg' ? 'lb' : 'kg'}"
-        onclick={(e) => {
-          e.preventDefault(); // a tap on the unit switches it, and doesn't focus the field
-          change(() => setItemUnit(set.itemId, set.unit === 'kg' ? 'lb' : 'kg'));
-        }}>{set.unit}</button
-      >
+      <span class="suffix" aria-hidden="true">{set.unit}</span>
     </label>
 
     <label class="field for-reps">
@@ -221,12 +211,6 @@
     background: var(--fill-quiet);
   }
 
-  /* Smaller, so "Warm up" takes about the room of "Set 1" */
-  li.warmup .label {
-    font-size: 11px;
-    font-weight: 400;
-  }
-
   /* The number and its unit side by side, centred together in the column. The field is as wide
      as its number (see fit), and the whole column is its label, so a tap anywhere in it lands
      in the field. The card's one text size, in fields and done text alike */
@@ -278,23 +262,6 @@
     color: var(--muted);
     font-weight: 400;
     text-align: left;
-  }
-
-  /* The weight's unit is a switch: dotted, as a hint it does something */
-  .unit {
-    padding: 0;
-    border: none;
-    background: none;
-    font: inherit;
-    font-weight: 400;
-    color: var(--muted);
-    text-decoration: underline dotted;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .unit:hover {
-    color: var(--text);
   }
 
   /* More room between the weight and the reps */

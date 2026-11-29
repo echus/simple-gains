@@ -230,7 +230,7 @@ src/lib/workouts/order.ts            fractional index order
 | Part | Tap | Other |
 | --- | --- | --- |
 | Handle | | Drag (see Gestures) |
-| Set label | Toggles warm-up | Spelled out - "Warm up", then "Set 1", "Set 2" for working sets without the warm-ups. "Warm up" is smaller (11px) so it takes about the room of "Set 1" |
+| Set label | Toggles warm-up | Spelled out - "Warm up", then "Set 1", "Set 2" for working sets without the warm-ups. Same size and weight as the set numbers |
 | Weight | Decimal keypad (`inputmode="decimal"`) | |
 | Reps | Number keypad (`inputmode="numeric"`) | |
 | ✓ | Toggles done | Only once the set has a weight and reps - 0 kg counts. The tick pops in, filled green |
@@ -248,9 +248,9 @@ src/lib/workouts/order.ts            fractional index order
 - No column headings - the units in the fields say what each one is
 - Set labels and numbers are in ink. Only the units ("kg", "reps") and a blank field's "–" are grey
 - The fields have no fill or border, even while typing - the caret shows which one it is. A blank
-  one shows a faint "–". The numbers and "Warm up" are not bold
-- The unit beside a weight field ("kg", dotted) is a switch. A tap switches every set of the
-  exercise between kg and lb - the numbers stay as typed
+  one shows a faint "–". The numbers are not bold
+- The exercise's ⋮ menu has a Metric/Imperial switch. It changes every set of the exercise
+  between kg and lb - the numbers stay as typed. The unit after each weight is plain text
 - Built-in exercises marked `assisted` label the weight field "assist" and store the typed number
   as negative - the iOS decimal keypad has no minus key
 - Every change writes on input - leaving the app mid-edit loses nothing
@@ -507,7 +507,12 @@ src/components/Chart.svelte          SVG line chart
 src/lib/workouts/history.ts          sessions of one exercise, best set and e1RM
 ```
 
-- Workout list - newest first with the date, name and exercise names of each
+- Workout list - newest first under a heading for each month ("November", with the year when it
+  is not this one). Each entry leads with its name, its day in a small calendar block at the left
+  ("Thu" over "26"), its exercises under the name and its length at the right, e.g. "52 min"
+- A workout that has not ended shows a green dot that breathes and "In progress" in place of
+  its length
+- "New workout" is a pill above the list, as Add exercise
 - A past workout opens in the same screen as logging - editing it works the same
 - Exercise history opens from the exercise card. It lists every workout with that
   `exerciseId` newest first with the date, typed name and sets of each

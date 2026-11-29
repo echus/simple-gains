@@ -5,7 +5,7 @@
   import TextField from './TextField.svelte';
   import { deleteItem, renameItem, updateItemNotes } from '$lib/workouts/items';
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
-  import { addSet, setLabels } from '$lib/workouts/sets';
+  import { addSet, setItemUnit, setLabels } from '$lib/workouts/sets';
   import type { WorkoutItem, WorkoutSet } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
@@ -33,6 +33,13 @@
   let collapsed = $state(false);
   const doneCount = $derived(sets.filter((s) => s.done).length);
   const MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150;
+
+  // The exercise's unit: its sets keep their own, but switch together. Shown by the first
+  const unit = $derived(sets[0]?.unit ?? 'kg');
+  const UNITS = [
+    { value: 'kg', label: 'Metric' },
+    { value: 'lb', label: 'Imperial' },
+  ] as const;
 
   // The ⋮ menu: shut by a click outside it or Escape, and when the exercise folds
   let menuOpen = $state(false);
@@ -90,8 +97,20 @@
           onclick={() => (menuOpen = !menuOpen)}><Icon svg={ui.more} size={16} /></button
         >
         {#if menuOpen}
-          <!-- As the app menu: a panel with compact rows. Undo brings a deleted exercise back -->
+          <!-- As the app menu: the unit switch on top, then compact rows. Undo brings a deleted
+               exercise back. The switch changes every set's unit and keeps its numbers -->
           <div class="menu-panel panel" role="menu" aria-label="More for {called}">
+            <div class="unit-row">
+              <div class="switch" role="group" aria-label="Units for {called}">
+                {#each UNITS as option (option.value)}
+                  <button
+                    aria-pressed={unit === option.value}
+                    onclick={() => unit !== option.value && change(() => setItemUnit(item.id, option.value))}
+                    >{option.label}</button
+                  >
+                {/each}
+              </div>
+            </div>
             <button
               class="item"
               role="menuitem"
@@ -152,14 +171,14 @@
 
     /* The set row's columns: handle (build step 2), set number,
        weight, reps, done, and on a computer the delete × */
-    --cols: 4px 52px minmax(0, 1fr) minmax(0, 1fr) 36px;
+    --cols: 4px 68px minmax(0, 1fr) minmax(0, 1fr) 36px;
     --col-gap: 4px;
   }
 
   /* A mouse gets the × on each set, where there's room for it */
   @media (hover: hover) and (min-width: 420px) {
     .card {
-      --cols: 4px 52px minmax(0, 1fr) minmax(0, 1fr) 36px 24px;
+      --cols: 4px 68px minmax(0, 1fr) minmax(0, 1fr) 36px 24px;
     }
   }
 
@@ -282,6 +301,16 @@
   .panel {
     padding: 4px;
     width: max-content;
+  }
+
+  .unit-row {
+    padding: 6px;
+  }
+
+  /* A hairline between the switch and the rows, as in the app menu */
+  .panel > :global(* + *) {
+    margin-top: 4px;
+    padding-top: 4px;
   }
 
   .item {
