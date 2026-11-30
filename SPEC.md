@@ -421,7 +421,8 @@ src/lib/workouts/saved.ts      a new saved workout, and the list of them
 src/lib/workouts/blocks.ts     blocks, and the copies they plan
 ```
 
-Reached from Plan beside New workout on the list. Two tabs - Blocks and Saved workouts. The tab
+Reached from Plan beside New workout on the list. Two tabs - Blocks and Saved workouts. Tabs and
+switches across the app give each option the same width, whatever its words. The tab
 picked stays while the app is open, so Done in a saved workout comes back to it.
 
 ### Saved workouts
@@ -438,8 +439,9 @@ them. It is made from scratch with New saved workout, never from a logged workou
 - An exercise added fills its sets from last time, as in a workout
 - Left with no name and nothing in it, it goes - as a new workout does. A block that repeated it
   rests on those days
-- Delete in its ⋮ menu takes it away. A block that repeats it rests on those days, and its
-  copies still to come go
+- Delete in its ⋮ menu asks first. A block that repeats it rests on those days, and its copies
+  still to come go - the question names those blocks, e.g. "Delete? Hypertrophy will rest on
+  its days"
 
 ### Planned workouts
 

@@ -94,3 +94,24 @@ test('keeps a planned day changed by hand until its saved workout changes', asyn
   await page.getByRole('link', { name: 'Done' }).click();
   await expect(await thursday()).toHaveValue('65');
 });
+
+test('names the blocks that repeat a saved workout before deleting it', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
+  await page.goto('/');
+  await saveWorkout(page, 'Upper A', [['Bench press', '60', '8']]);
+  await page.getByRole('tab', { name: 'Blocks' }).click();
+  await page.getByRole('link', { name: 'New block' }).click();
+  await page.getByLabel('Name').fill('Hypertrophy');
+  await page.getByRole('combobox', { name: 'Monday' }).selectOption({ label: 'Upper A' });
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await page.getByRole('tab', { name: 'Saved workouts' }).click();
+  await page.getByRole('list', { name: 'Saved workouts' }).getByRole('link').click();
+  await page.getByRole('button', { name: 'More for workout' }).click();
+  await page.getByRole('menuitem', { name: 'Delete saved workout' }).click();
+  await page.getByRole('menuitem', { name: 'Delete? Hypertrophy will rest on its days' }).click();
+  await expect(page.getByRole('tab', { name: 'Saved workouts' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('A saved workout is a plan')).toBeVisible();
+  await page.getByRole('tab', { name: 'Blocks' }).click();
+  await expect(page.getByRole('list', { name: 'Blocks' }).getByRole('link')).toContainText('Only rest days');
+});

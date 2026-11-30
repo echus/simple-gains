@@ -15,6 +15,7 @@
     workoutState,
     type LoadedWorkout,
   } from '$lib/workouts/workouts';
+  import { db } from '$lib/db';
   import { watch } from '$lib/ui/live';
   import { sortable } from '$lib/ui/gestures/drag-and-drop';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/gestures/drag.svelte';
@@ -62,6 +63,17 @@
       if (!planned) return void (await dropIfEmpty(left));
       if (!(await dropSavedIfEmpty(left)) && changed) await refreshCopies(left);
     });
+  });
+
+  // The blocks that repeat a saved workout, named in the question before it's deleted - they rest
+  // on its days after
+  let usedIn = $state.raw<string[]>([]);
+  $effect(() => {
+    if (!saved) return;
+    return watch(
+      async () => (await db.blocks.toArray()).filter((b) => b.days.some((d) => d.from === id)).map((b) => b.name),
+      (read) => (usedIn = read),
+    );
   });
 
   // The ⋮ menu: Delete workout. Undo can't bring a whole workout back, as the screen goes with
@@ -136,7 +148,9 @@
               <button class="menu-item" class:danger={confirming} role="menuitem" onclick={remove}
                 ><span class="icon"><Icon svg={ui.trash} size={14} /></span>{confirming
                   ? saved
-                    ? 'Delete this saved workout?'
+                    ? usedIn.length
+                      ? `Delete? ${usedIn.join(', ')} will rest on its days`
+                      : 'Delete this saved workout?'
                     : 'Delete this workout?'
                   : saved
                     ? 'Delete saved workout'
@@ -241,6 +255,16 @@
   .started {
     color: var(--muted);
     font-weight: 500;
+  }
+
+  /* A long question - the blocks a saved workout is in - wraps inside the page */
+  .menu-panel {
+    width: max-content;
+    max-width: min(280px, calc(100vw - 48px));
+  }
+
+  .menu-panel .menu-item {
+    white-space: normal;
   }
 
   /* A saved workout's way back to Plan, where the date would be */
