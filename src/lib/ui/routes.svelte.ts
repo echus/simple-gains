@@ -8,14 +8,15 @@ export type Route =
   | { screen: 'exercises' }
   | { screen: 'exercise'; id: string }
   | { screen: 'import' }
-  | { screen: 'blocks'; id: string | null }; // id: one block open, 'new' for a new one
+  | { screen: 'plan'; block: string | null }; // block: one block open, 'new' for a new one
 
 function parseRoute(hash: string): Route {
   const workout = hash.match(/^#\/(\d{4}-\d{2}-\d{2})(?:\/(\d+))?$/);
   if (workout) return { screen: 'workout', date: workout[1], n: Number(workout[2] ?? 1) };
   if (hash === '#/import') return { screen: 'import' };
-  const blocks = hash.match(/^#\/blocks(?:\/([a-zA-Z0-9]+))?$/);
-  if (blocks) return { screen: 'blocks', id: blocks[1] ?? null };
+  // #/blocks from before the page was Plan
+  const plan = hash.match(/^#\/(?:plan|blocks)(?:\/([a-zA-Z0-9]+))?$/);
+  if (plan) return { screen: 'plan', block: plan[1] ?? null };
   if (hash === '#/e') return { screen: 'exercises' };
   const exercise = hash.match(/^#\/e\/([a-z0-9_]+)$/);
   if (exercise) return { screen: 'exercise', id: exercise[1] };
@@ -25,7 +26,7 @@ function parseRoute(hash: string): Route {
 export const workoutPath = (date: string, n: number) => (n > 1 ? `#/${date}/${n}` : `#/${date}`);
 export const listPath = '#/';
 export const importPath = '#/import';
-export const blocksPath = (id?: string) => (id ? `#/blocks/${id}` : '#/blocks');
+export const planPath = (block?: string) => (block ? `#/plan/${block}` : '#/plan');
 export const exercisesPath = '#/e';
 export const exercisePath = (id: string) => `#/e/${id}`;
 

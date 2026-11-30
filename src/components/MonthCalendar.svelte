@@ -3,7 +3,7 @@
   import { addMonths, monthCells, monthLabel, weekdayLabels } from '$lib/workouts/calendar';
   import { blockEnd, blockWeek } from '$lib/workouts/blocks';
   import { formatDate } from '$lib/workouts/dates';
-  import { blocksPath } from '$lib/ui/routes.svelte';
+  import { planPath } from '$lib/ui/routes.svelte';
   import type { Block } from '$lib/types';
   import * as ui from '$lib/ui/icons';
 
@@ -103,7 +103,7 @@
     <ul class="blocks" aria-label="Blocks">
       {#each shownBlocks as b (b.id)}
         <li>
-          <a href={blocksPath(b.id)}
+          <a href={planPath(b.id)}
             ><span class="block-name">{b.name}</span> · {blockLine(b)}</a
           >
         </li>

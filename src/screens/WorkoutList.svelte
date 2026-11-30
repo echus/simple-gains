@@ -7,7 +7,6 @@
     dayNumbers,
     listWorkouts,
     newWorkout,
-    planWorkout,
     placeInDay,
     workoutLength,
     workoutState,
@@ -18,7 +17,7 @@
   import { watch } from '$lib/ui/live';
   import { isSample, removeSamples } from '$lib/workouts/samples';
   import { shown } from '$lib/ui/calendar.svelte';
-  import { blocksPath, exercisesPath, go, workoutPath } from '$lib/ui/routes.svelte';
+  import { exercisesPath, go, planPath, workoutPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
 
   // A month's calendar, and under it that month's workouts, newest first - or one day's, picked
@@ -83,15 +82,12 @@
     return { n, words: `${what} on ${shortDay(shown.day)}` };
   });
 
-  // A later day picked: the button plans a workout on it, rather than starting one today
-  const planning = $derived(shown.day && shown.day > today ? shown.day : null);
-
   // Sample workouts from a first visit, until the user starts one of their own
   const samples = $derived((workouts ?? []).some((w) => isSample(w.workout)));
 
   async function start() {
     if (samples) await removeSamples();
-    const place = (await placeInDay(planning ? await planWorkout(planning) : await newWorkout()))!;
+    const place = (await placeInDay(await newWorkout()))!;
     go(workoutPath(place.date, place.n));
   }
 </script>
@@ -108,13 +104,14 @@
     {#if samples}
       <p class="samples">Sample workouts to look around. They go when you start your own. <button class="text-button" onclick={removeSamples}>Remove now</button></p>
     {/if}
-    <!-- At the top of the list, where the new workout will show - newest first. Beside it the
-         blocks, which plan workouts ahead, and every exercise's history -->
+    <!-- At the top of the list, where the new workout will show - newest first. Beside it
+         planning ahead, and every exercise's history. New workout starts today, whatever day
+         is picked -->
     <div class="actions">
       <button class="action new" onclick={start}
-        ><Icon svg={ui.plus} size={14} />{planning ? `Plan a workout on ${shortDay(planning)}` : 'New workout'}</button
+        ><Icon svg={ui.plus} size={14} />New workout</button
       >
-      <a class="action" href={blocksPath()}>Blocks</a>
+      <a class="action" href={planPath()}>Plan</a>
       <a class="action" href={exercisesPath}>Exercises</a>
     </div>
     {#if listed.length}

@@ -4,7 +4,7 @@
   import SyncMenu from './components/SyncMenu.svelte';
   import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
-  import Blocks from './screens/Blocks.svelte';
+  import Plan from './screens/Plan.svelte';
   import ExerciseHistory from './screens/ExerciseHistory.svelte';
   import Exercises from './screens/Exercises.svelte';
   import Import from './screens/Import.svelte';
@@ -61,9 +61,9 @@
   {/key}
 {:else if router.route.screen === 'import'}
   <Import />
-{:else if router.route.screen === 'blocks'}
-  {#key router.route.id}
-    <Blocks id={router.route.id} />
+{:else if router.route.screen === 'plan'}
+  {#key router.route.block}
+    <Plan id={router.route.block} />
   {/key}
 {:else if router.route.screen === 'workout'}
   <!-- The link names a day and a number in it: found once as the screen opens, so the screen

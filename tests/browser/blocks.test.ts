@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addExercise, exercise, startWorkout } from './helpers.ts';
 
-// A training block: made from the list's Blocks, planned on the calendar, changed and deleted
+// A training block: made from the list's Plan, planned on the calendar, changed and deleted
 
 test('plans a block from an earlier workout, changes it, then deletes it', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
@@ -12,7 +12,7 @@ test('plans a block from an earlier workout, changes it, then deletes it', async
   await exercise(page, 'Squat').getByLabel('Set 1 reps').fill('5');
 
   await page.getByRole('link', { name: 'simple gains' }).click();
-  await page.getByRole('link', { name: 'Blocks' }).click();
+  await page.getByRole('link', { name: 'Plan' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Name').fill('Hypertrophy');
   await page.getByLabel('Weeks').fill('2');

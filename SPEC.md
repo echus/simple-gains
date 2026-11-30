@@ -36,7 +36,8 @@ src/
     Exercises.svelte        every exercise logged, each opening its history
     ExerciseHistory.svelte  every session of one exercise and its chart
     Import.svelte           CSV review and summary
-    Blocks.svelte           training blocks - the list and one block to change
+    Plan.svelte             planning ahead - a workout on a day, the ones coming up, the blocks,
+                            and one block to change
   components/
     ExerciseCard.svelte     one exercise in a workout with its set rows and last time
     SetRow.svelte           set number, weight, reps and done
@@ -210,7 +211,7 @@ Hash routes keep the system back button inside the installed app.
 | `#/e` | Every exercise logged |
 | `#/e/<exerciseId>` | History of one exercise |
 | `#/import` | Import review |
-| `#/blocks`, `#/blocks/<id>`, `#/blocks/new` | Training blocks, one block, a new block |
+| `#/plan`, `#/plan/<blockId>`, `#/plan/new` | Plan, one block, a new block. `#/blocks` from before goes to the same |
 
 - A link finds its workout once, as the screen opens. Deleting an earlier workout that day
   shifts the numbers after it - an old link to the last one then shows nothing
@@ -414,14 +415,20 @@ heavier the second week - so the list, last time and history show what the app d
 
 ```
 src/lib/workouts/workouts.ts   planWorkout, and a planned workout starting (markActivity)
+src/lib/workouts/blocks.ts     planRepeat - a copy of an earlier workout on a day
+src/screens/Plan.svelte        the Plan page
 ```
 
 A workout can be planned for a later day, with its exercises and the sets to aim for - weight
-and reps filled in, none done.
+and reps filled in, none done. Planning happens only on the Plan page, reached from Plan beside
+New workout on the list.
 
-- The calendar steps on up to a year ahead. A tap on any day from today on lists that day, and
-  the button over the list becomes "Plan a workout on Thu, Dec 3". It opens the planned workout,
-  to fill in as any other
+| Plan page | |
+| --- | --- |
+| Plan a workout | A day (tomorrow at first, today at the earliest) and a workout - Blank, or a copy of the latest of each name (see Blocks for what a copy holds). It opens the planned workout, to fill in as any other |
+| Coming up | Planned workouts from today on, soonest first, each opening its workout. The first 8 - a line says how many more are on the calendar |
+| Repeat weekly | The blocks, and New block (see Blocks) |
+
 - `Workout.planned` - true until it starts. Its time is blank
 
 | When it changes | The planned workout |
@@ -432,6 +439,7 @@ and reps filled in, none done.
 
 - Its header and its card in the list say "Planned" in place of the timer or length - "Missed"
   once its day has gone untouched
+- The calendar steps on up to a year ahead. A tap on a later day lists its planned workouts
 - The calendar gives a day with only planned workouts a pale wash of the done green. Done days
   are filled in the full wash
 - The app never opens into a planned workout
@@ -440,13 +448,13 @@ and reps filled in, none done.
 
 ```
 src/lib/workouts/blocks.ts         save and delete a block, and plan its workouts
-src/screens/Blocks.svelte          the list of blocks and one block to change
+src/screens/Plan.svelte            the list of blocks and one block to change
 src/components/MonthCalendar.svelte   the line naming each block in the month
 ```
 
 A block is a named run of weeks, the same each week. Each weekday is rest or a copy of a
-workout done before - "Upper A" on Monday, "Lower A" on Wednesday. It is reached from Blocks
-beside New workout on the list.
+workout done before - "Upper A" on Monday, "Lower A" on Wednesday. It is reached from
+Repeat weekly on the Plan page.
 
 - Weeks run Monday to Sunday, so a block lines up with the calendar's rows. A start on another
   day moves back to its Monday
@@ -757,7 +765,8 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
 
 - Home - a month's calendar and that month's workouts under it, newest first. As the done
   history in Dumb Tasks. "New workout" is a larger pill at the top of the list, where the new
-  workout will show. Small grey pills for Blocks and Exercises sit at the right of its row
+  workout will show. It always starts a workout today, whatever day is picked. Small grey pills
+  for Plan and Exercises sit at the right of its row
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at
   most 40px, with the month centred straight on the page - no panel behind it

@@ -3,13 +3,15 @@
   import { db } from '$lib/db';
   import type { Block, Workout } from '$lib/types';
   import { watch } from '$lib/ui/live';
-  import { blocksPath, go } from '$lib/ui/routes.svelte';
+  import { go, planPath, workoutPath } from '$lib/ui/routes.svelte';
   import { plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
-  import { blockEnd, blockWeek, deleteBlock, saveBlock, workoutsToRepeat } from '$lib/workouts/blocks';
+  import { blockEnd, blockWeek, deleteBlock, planRepeat, saveBlock, workoutsToRepeat } from '$lib/workouts/blocks';
   import { addDays, formatDate, localDate, mondayOf } from '$lib/workouts/dates';
+  import { dayNumbers, listWorkouts, placeInDay, planWorkout, type WorkoutSummary } from '$lib/workouts/workouts';
 
-  // Training blocks: the list, or one block to change. A block is a run of weeks, the same each
+  // Planning ahead: a workout on a day - blank, or a copy of an earlier one - the workouts coming
+  // up, and the training blocks. Or one block to change. A block is a run of weeks, the same each
   // week - on some weekdays a copy of an earlier workout, the others rest. Saving plans its
   // workouts from today to its end (see workouts/blocks.ts)
 
@@ -85,6 +87,36 @@
 
   const sourceLabel = (w: Workout) => `${w.name || 'Workout'} · ${formatDate(w.date)}`;
 
+  // The page itself: every workout, for the ones coming up and the ones to repeat
+  let workouts = $state.raw<WorkoutSummary[] | undefined>(undefined);
+  $effect(() => {
+    if (id !== null) return;
+    return watch(listWorkouts, (read) => (workouts = read));
+  });
+  const SOON = 8;
+  const comingUp = $derived((workouts ?? []).filter((w) => w.workout.planned && w.workout.date >= today).reverse());
+  const numbers = $derived(dayNumbers((workouts ?? []).map((w) => w.workout)));
+  // The latest of each name, as a block's days offer (workoutsToRepeat)
+  const repeatable = $derived.by(() => {
+    const seen = new Set<string>();
+    return (workouts ?? []).map((w) => w.workout).filter((w) => !w.planned && !seen.has(w.name) && seen.add(w.name));
+  });
+
+  // A workout to plan: a day from today, tomorrow at first, and '' for a blank one
+  let planDay = $state(addDays(today, 1));
+  let planFrom = $state('');
+  let planning = $state(false);
+  async function plan() {
+    planning = true;
+    try {
+      const id = planFrom ? await planRepeat(planFrom, planDay) : await planWorkout(planDay);
+      const place = (await placeInDay(id))!;
+      go(workoutPath(place.date, place.n));
+    } finally {
+      planning = false;
+    }
+  }
+
   let saving = $state(false);
   async function save() {
     if (!draft) return;
@@ -94,7 +126,7 @@
         .filter(([, from]) => from)
         .map(([weekday, from]) => ({ weekday: Number(weekday), from }));
       await saveBlock({ id: id === 'new' ? undefined : id!, name: draft.name, start: draft.start, weeks: draft.weeks, days });
-      go(blocksPath());
+      go(planPath());
     } finally {
       saving = false;
     }
@@ -105,7 +137,7 @@
   async function remove() {
     if (!deleting) return void (deleting = true);
     await deleteBlock(id!);
-    go(blocksPath());
+    go(planPath());
   }
 
   const start = $derived(draft ? mondayOf(draft.start || today) : today);
@@ -114,14 +146,61 @@
 
 <main>
   {#if id === null}
-    <h2>Blocks</h2>
-    <a class="action new" href={blocksPath('new')}><Icon svg={ui.plus} size={14} />New block</a>
+    <h2>Plan</h2>
+    <form
+      class="card panel"
+      aria-label="Plan a workout"
+      onsubmit={(e) => {
+        e.preventDefault();
+        plan();
+      }}
+    >
+      <div class="pair choose">
+        <label class="field">
+          <span class="label">Day</span>
+          <input class="field-input" type="date" min={today} bind:value={planDay} required />
+        </label>
+        <label class="field">
+          <span class="label">Workout</span>
+          <select class="field-input" bind:value={planFrom}>
+            <option value="">Blank</option>
+            {#each repeatable as w (w.id)}
+              <option value={w.id}>{sourceLabel(w)}</option>
+            {/each}
+          </select>
+        </label>
+      </div>
+      <button class="action primary plan" type="submit" disabled={planning || !planDay || planDay < today}
+        ><Icon svg={ui.plus} size={14} />Plan a workout</button
+      >
+    </form>
+
+    {#if comingUp.length}
+      <h3 id="coming-up">Coming up</h3>
+      <ul class="cards" aria-labelledby="coming-up">
+        {#each comingUp.slice(0, SOON) as { workout, exerciseNames } (workout.id)}
+          <li class="card">
+            <a href={workoutPath(workout.date, numbers.get(workout.id) ?? 1)}>
+              <span class="line">
+                <span class="name">{workout.name || 'Workout'}</span>
+                <span class="when">{formatDate(workout.date)}</span>
+              </span>
+              <span class="detail">{exerciseNames.length ? exerciseNames.join(', ') : 'No exercises yet'}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+      {#if comingUp.length > SOON}<p class="note more">{comingUp.length - SOON} more later - they're on the calendar</p>{/if}
+    {/if}
+
+    <h3>Repeat weekly</h3>
+    <a class="action new" href={planPath('new')}><Icon svg={ui.plus} size={14} />New block</a>
     {#if blocks?.length}
       <ul class="cards" aria-label="Blocks">
         {#each blocks as block (block.id)}
           {@const week = blockWeek(block, today)}
           <li class="card">
-            <a href={blocksPath(block.id)}>
+            <a href={planPath(block.id)}>
               <span class="line">
                 <span class="name">{block.name}</span>
                 <span class="when">
@@ -145,7 +224,7 @@
     <h2>Block</h2>
     <section class="card panel">
       <p>No block here. It may have been deleted.</p>
-      <a class="action back" href={blocksPath()}>Back to blocks</a>
+      <a class="action back" href={planPath()}>Back to Plan</a>
     </section>
   {:else if draft}
     <h2>{id === 'new' ? 'New block' : draft.name || 'Block'}</h2>
@@ -197,7 +276,7 @@
       </p>
       <div class="buttons">
         <button class="action primary" type="submit" disabled={saving}>Save</button>
-        <a class="text-button" href={blocksPath()}>Cancel</a>
+        <a class="text-button" href={planPath()}>Cancel</a>
         {#if id !== 'new'}
           <button class="text-button delete" type="button" onclick={remove} onblur={() => (deleting = false)}
             >{deleting ? 'Delete block and its planned workouts?' : 'Delete block'}</button
@@ -226,8 +305,28 @@
     font-weight: 500;
   }
 
+  h3 {
+    margin: 12px 0 0;
+    padding: 0 2px;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
   p {
     margin: 0;
+  }
+
+  .more {
+    padding: 0 2px;
+    font-size: 0.9em;
+  }
+
+  .plan {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
   }
 
   /* As New workout on the list */
@@ -335,6 +434,11 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 90px;
     gap: 10px;
+  }
+
+  /* The day, and the wider list of workouts beside it */
+  .choose {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   }
 
   .days {
