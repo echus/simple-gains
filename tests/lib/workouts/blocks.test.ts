@@ -1,7 +1,7 @@
 import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
-import { adoptSources, blockEnd, blockWeek, deleteBlock, deleteSaved, dropSavedIfEmpty, refreshCopies, saveBlock } from '$lib/workouts/blocks';
+import { adoptSources, blockEnd, blockWeek, daysWithOneMore, deleteBlock, deleteSaved, dropSavedIfEmpty, refreshCopies, saveBlock } from '$lib/workouts/blocks';
 import { newSaved } from '$lib/workouts/saved';
 import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
@@ -35,6 +35,29 @@ describe('dates', () => {
     expect(blockEnd(block)).toBe('2027-01-24');
     expect(blockWeek(block, '2026-12-16')).toBe(3);
     expect(blockWeek(block, '2027-01-25')).toBeNull();
+  });
+});
+
+describe('daysWithOneMore', () => {
+  it('spreads the week out again as each is added, rest between', () => {
+    const spread = (n: number) => Array.from({ length: n }).reduce<number[]>((days) => daysWithOneMore(days, false), []);
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(spread)).toEqual([
+      [1],
+      [1, 4],
+      [1, 3, 5],
+      [1, 2, 4, 5],
+      [1, 2, 3, 4, 5],
+      [1, 2, 3, 4, 5, 6],
+      [1, 2, 3, 4, 5, 6, 7],
+      [1, 2, 3, 4, 5, 6, 7, 1],
+    ]);
+  });
+
+  it('keeps days arranged by hand, the new one on the rest day furthest from the others', () => {
+    expect(daysWithOneMore([2], true)).toEqual([2, 5]);
+    expect(daysWithOneMore([1, 3], true)).toEqual([1, 3, 5]);
+    expect(daysWithOneMore([1, 2, 3, 4, 5, 6, 7], true)).toEqual([1, 2, 3, 4, 5, 6, 7, 1]);
+    expect(daysWithOneMore([], true)).toEqual([1]);
   });
 });
 

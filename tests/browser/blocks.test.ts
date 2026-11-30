@@ -14,8 +14,10 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   await page.getByLabel('Name').fill('Hypertrophy');
   await page.getByLabel('Weeks').fill('2');
   await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // next Monday
-  await page.getByRole('combobox', { name: 'Monday' }).selectOption({ label: 'Upper A' });
-  await page.getByRole('combobox', { name: 'Thursday' }).selectOption({ label: 'Upper A' });
+  // Added twice, it spreads over the week: Monday and Thursday
+  for (let i = 0; i < 2; i++) await page.getByLabel('Templates to add').getByRole('button', { name: 'Upper A' }).click();
+  await expect(page.getByRole('listitem', { name: 'Monday' })).toContainText('Upper A');
+  await expect(page.getByRole('listitem', { name: 'Thursday' })).toContainText('Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
 
   const card = page.getByRole('list', { name: 'Blocks' }).getByRole('link');
@@ -36,7 +38,8 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   // Thursdays become rest
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
-  await page.getByRole('combobox', { name: 'Thursday' }).selectOption({ label: 'Rest' });
+  await page.getByRole('button', { name: 'Take Upper A off Thursday' }).click();
+  await expect(page.getByRole('listitem', { name: 'Thursday' })).toContainText('Rest');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('list', { name: 'Blocks' }).getByRole('link')).toContainText('Mon Upper A');
   await page.getByRole('link', { name: 'simple gains' }).click(); // still on December

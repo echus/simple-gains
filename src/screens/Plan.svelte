@@ -11,9 +11,11 @@
   import { go, planPath, savedPath } from '$lib/ui/routes.svelte';
   import { plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
-  import { adoptSources, blockEnd, blockWeek, deleteBlock, saveBlock } from '$lib/workouts/blocks';
+  import { adoptSources, blockEnd, blockWeek, daysWithOneMore, deleteBlock, saveBlock } from '$lib/workouts/blocks';
   import { addDays, formatDate, localDate, mondayOf } from '$lib/workouts/dates';
   import { listSaved, newSaved, type SavedSummary } from '$lib/workouts/saved';
+  import { dayDrag } from '$lib/ui/gestures/day-drag';
+  import { tick } from 'svelte';
 
   // Planning ahead, on two tabs: the training blocks, and the templates they repeat. Or one
   // block to change. A block is a run of weeks, the same each week - on some weekdays a saved
@@ -37,12 +39,20 @@
 
   const range = (b: Pick<Block, 'start' | 'weeks'>) => `${formatDate(b.start)} – ${formatDate(blockEnd(b))}`;
 
-  // The block being changed: a copy, written only on Save. days: each weekday's workout, '' to rest
+  // The block being changed: a copy, written only on Save. days: each template in the week and
+  // its day, in the order added. arranged: a day has been picked by hand - until then the days
+  // are spread out again as each template is added
+  interface Placed {
+    key: number;
+    from: string;
+    weekday: number;
+  }
   interface Draft {
     name: string;
     start: string;
     weeks: number;
-    days: Record<number, string>;
+    days: Placed[];
+    arranged: boolean;
   }
   let draft = $state<Draft | null>(null);
   let missing = $state(false);
@@ -56,9 +66,46 @@
       name: block?.name ?? '',
       start: block?.start ?? (monday === today ? today : addDays(monday, 7)),
       weeks: block?.weeks ?? 4,
-      days: Object.fromEntries(WEEKDAYS.map((d) => [d.weekday, block?.days.find((x) => x.weekday === d.weekday)?.from ?? ''])),
+      days: (block?.days ?? []).map((d, key) => ({ key, from: d.from, weekday: d.weekday })),
+      arranged: !!block,
     };
   }
+
+  let nextKey = 1000;
+
+  /** Adds a template to the week, on a day picked for it (see daysWithOneMore). */
+  function addTemplate(from: string) {
+    if (!draft) return;
+    const weekdays = daysWithOneMore(
+      draft.days.map((d) => d.weekday),
+      draft.arranged,
+    );
+    draft.days = [...draft.days, { key: nextKey++, from, weekday: 0 }].map((d, i) => ({ ...d, weekday: weekdays[i] }));
+    query = '';
+  }
+
+  async function moveTemplate(key: number, weekday: number) {
+    if (!draft) return;
+    const placed = draft.days.find((d) => d.key === key)!;
+    // A template once a day: planned twice on one day, its copies would be one
+    if (draft.days.some((d) => d.key !== key && d.weekday === weekday && d.from === placed.from)) return;
+    placed.weekday = weekday;
+    draft.arranged = true;
+    // Moved by the keyboard, it keeps the focus in its new day
+    const focused = document.activeElement?.closest('[data-key]');
+    await tick();
+    if (focused) document.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus();
+  }
+
+  function removeTemplate(key: number) {
+    if (draft) draft.days = draft.days.filter((d) => d.key !== key);
+  }
+
+  // The templates to add, those that match what's typed
+  let query = $state('');
+  const matching = $derived(sources.filter(({ workout }) => (workout.name || 'Template').toLowerCase().includes(query.trim().toLowerCase())));
+  const nameOf = (from: string) => sources.find((s) => s.workout.id === from)?.workout.name || 'Template';
+  let over = $state<number | null>(null); // the day a template is dragged over
 
   // Blocks from before templates repeat logged ones: they're turned over first (see
   // adoptSources), so the list and the editor only ever see templates
@@ -108,9 +155,7 @@
     if (!draft) return;
     saving = true;
     try {
-      const days = Object.entries(draft.days)
-        .filter(([, from]) => from)
-        .map(([weekday, from]) => ({ weekday: Number(weekday), from }));
+      const days = draft.days.map(({ weekday, from }) => ({ weekday, from }));
       await saveBlock({ id: id === 'new' ? undefined : id!, name: draft.name, start: draft.start, weeks: draft.weeks, days });
       go(planPath());
     } finally {
@@ -218,28 +263,49 @@
 
       <fieldset class="days">
         <legend class="label">Each week</legend>
-        {#each WEEKDAYS as day (day.weekday)}
-          <label class="day">
-            <span>{day.long}</span>
-            <select class="field-input" bind:value={draft.days[day.weekday]}>
-              <option value="">Rest</option>
-              {#each sources as { workout } (workout.id)}
-                <option value={workout.id}>{workout.name || 'Template'}</option>
-              {/each}
-            </select>
-          </label>
-        {/each}
-        {#if !sources.length}
+        {#if sources.length}
+          <input class="field-input" type="search" placeholder="Add a template" aria-label="Find a template" autocomplete="off" bind:value={query} />
+          <div class="templates" aria-label="Templates to add">
+            {#each matching as { workout } (workout.id)}
+              <button type="button" class="action add" onclick={() => addTemplate(workout.id)}><Icon svg={ui.plus} size={12} />{workout.name || 'Template'}</button>
+            {:else}
+              <p class="note">No template called that</p>
+            {/each}
+          </div>
+        {:else}
           <p class="note">
             Each day repeats a template. <a href={planPath()} onclick={() => (planTab.value = 'saved')}>Make one first</a>.
           </p>
         {/if}
+        <!-- A row for each day. A template is dragged from one to another, or moved with the
+             arrow keys -->
+        <ul class="week" aria-label="Week">
+          {#each WEEKDAYS as day (day.weekday)}
+            {@const placed = draft.days.filter((d) => d.weekday === day.weekday)}
+            <li class="day" class:over={over === day.weekday} data-weekday={day.weekday} aria-label={day.long}>
+              <span class="day-name">{day.short}</span>
+              <span class="slots">
+                {#each placed as p (p.key)}
+                  <span
+                    class="chip"
+                    role="button"
+                    tabindex="0"
+                    data-key={p.key}
+                    aria-label="{nameOf(p.from)} on {day.long}. Drag or use the arrow keys to move it"
+                    use:dayDrag={{ weekday: p.weekday, over: (w) => (over = w), move: (w) => moveTemplate(p.key, w) }}
+                    >{nameOf(p.from)}<button type="button" class="remove" aria-label="Take {nameOf(p.from)} off {day.long}" onclick={() => removeTemplate(p.key)}
+                      ><Icon svg={ui.x} size={10} /></button
+                    ></span
+                  >
+                {:else}
+                  <span class="rest">Rest</span>
+                {/each}
+              </span>
+            </li>
+          {/each}
+        </ul>
       </fieldset>
 
-      <p class="note">
-        Saving plans a copy of each day’s template from today to the block’s end. A change to a template reaches its
-        copies not started yet. Workouts started or done stay as they are.
-      </p>
       <div class="buttons">
         <button class="action primary" type="submit" disabled={saving}>Save</button>
         <a class="text-button" href={planPath()}>Cancel</a>
@@ -405,11 +471,98 @@
     margin-bottom: 4px;
   }
 
+  .templates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .add {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* The week: a row for each day, its templates as chips */
+  .week {
+    display: grid;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
   .day {
     display: grid;
-    grid-template-columns: 100px minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr);
     align-items: center;
-    gap: 10px;
+    min-height: 40px;
+    padding: 0 6px;
+  }
+
+  .day + .day {
+    border-top: 1px solid var(--hairline);
+  }
+
+  .day.over {
+    background: var(--tint-focus);
+  }
+
+  .day-name {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  .slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px 0;
+  }
+
+  .rest {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  /* A template on a day: held and dragged to another */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 4px 4px 10px;
+    border-radius: 999px;
+    background: var(--fill-quiet);
+    font-size: 0.9rem;
+    cursor: grab;
+    touch-action: none; /* a finger drags it, not the page */
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .chip:global(.dragging) {
+    position: relative;
+    z-index: 2;
+    background: var(--surface);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+    cursor: grabbing;
+  }
+
+  .remove {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .remove:hover {
+    color: var(--text);
   }
 
   .buttons {

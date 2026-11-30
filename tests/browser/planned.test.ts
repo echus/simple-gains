@@ -18,7 +18,11 @@ test('plans from a template with a range of reps, and starts it on its day', asy
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Weeks').fill('2');
-  await page.getByRole('combobox', { name: 'Thursday' }).selectOption({ label: 'Upper A' });
+  await page.getByLabel('Templates to add').getByRole('button', { name: 'Upper A' }).click();
+  // On Monday at first, dragged to Thursday
+  await page.getByRole('button', { name: /^Upper A on Monday/ }).dragTo(page.getByRole('listitem', { name: 'Thursday' }));
+  await expect(page.getByRole('listitem', { name: 'Thursday' })).toContainText('Upper A');
+  await expect(page.getByRole('listitem', { name: 'Monday' })).toContainText('Rest');
   await page.getByRole('button', { name: 'Save' }).click();
 
   // The plan changes: 8-10 reps. Its copies not started follow it
@@ -60,7 +64,11 @@ test('keeps a planned day changed by hand until its template changes', async ({ 
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Weeks').fill('1');
-  await page.getByRole('combobox', { name: 'Thursday' }).selectOption({ label: 'Upper A' });
+  await page.getByLabel('Templates to add').getByRole('button', { name: 'Upper A' }).click();
+  // On Monday at first, moved to Thursday with the arrow keys
+  await page.getByRole('button', { name: /^Upper A on Monday/ }).focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toBeFocused();
   await page.getByRole('button', { name: 'Save' }).click();
 
   // Thursday lighter, by hand
@@ -102,7 +110,7 @@ test('names the blocks that repeat a template before deleting it', async ({ page
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Name').fill('Hypertrophy');
-  await page.getByRole('combobox', { name: 'Monday' }).selectOption({ label: 'Upper A' });
+  await page.getByLabel('Templates to add').getByRole('button', { name: 'Upper A' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
 
   await page.getByRole('tab', { name: 'Templates' }).click();
