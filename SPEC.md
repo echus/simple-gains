@@ -814,12 +814,12 @@ src/lib/workouts/history.ts          exercises logged, sessions of one exercise,
 src/lib/exercises/region.ts          upper body, lower body or core for an exercise
 ```
 
-- Home - Today at the top, then a month's calendar. Its workouts list under it only once asked
-  for: a day tapped, or the month's name
-- Today - its heading with each block running at its right ("Hypertrophy · week 2 of 4", opening
-  the block). Under it New workout, Plan and Exercises - three pills of one size across the page.
-  Then today's workouts, planned or under way or done, each opening it. A day with none while a
-  block runs says "Rest day"
+- Home - the buttons and Today at the top, then a month's calendar. Its workouts list under it
+  only once asked for: a day tapped, or the month's name
+- At the top New workout, Plan and Exercises - three pills of one size across the page
+- Under them Today - its heading with each block running at its right ("Hypertrophy · week 2 of
+  4", opening the block), then today's workouts, planned or under way or done, each opening it.
+  A day with none while a block runs says "Rest day"
 - New workout always starts a workout today, whatever day is picked
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at

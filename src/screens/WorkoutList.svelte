@@ -141,18 +141,18 @@
   {#if workouts}
     <!-- Today: the blocks running, today's workouts, and what to do next -->
     <section class="today" aria-labelledby="today">
-      <div class="today-head">
-        <h2 id="today">Today</h2>
-        {#each running as b (b.id)}
-          <a class="running" href={planPath(b.id)}><span class="block-name">{b.name}</span> · week {blockWeek(b, today)} of {b.weeks}</a>
-        {/each}
-      </div>
       <!-- New workout starts today, whatever day is picked. Beside it planning ahead, and every
            exercise's history -->
       <div class="actions">
         <button class="action new" onclick={start}>New workout</button>
         <a class="action" href={planPath()}>Plan</a>
         <a class="action" href={exercisesPath}>Exercises</a>
+      </div>
+      <div class="today-head">
+        <h2 id="today">Today</h2>
+        {#each running as b (b.id)}
+          <a class="running" href={planPath(b.id)}><span class="block-name">{b.name}</span> · week {blockWeek(b, today)} of {b.weeks}</a>
+        {/each}
       </div>
       {#if todays.length}
         <ul class="cards" aria-label="Today">
@@ -213,8 +213,8 @@
     padding: 16px 0 64px;
   }
 
-  /* Today, over the calendar: its heading with the blocks running at its right, today's
-     workouts, then the buttons */
+  /* Over the calendar: the buttons, then Today - its heading with the blocks running at its
+     right, and today's workouts */
   .today {
     display: grid;
     gap: 10px;
@@ -256,6 +256,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+    margin-bottom: 8px; /* a little apart from Today under them */
   }
 
   .actions .action {
