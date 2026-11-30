@@ -31,7 +31,7 @@ src/
   App.svelte                routes between the screens
   app.css                   global styles and theme colours
   screens/
-    WorkoutList.svelte      a month's calendar and its workouts, new and planned
+    WorkoutList.svelte      Today - today's workouts and New workout - then a month's calendar
     Workout.svelte          one workout - logging and editing a past one use this screen
     Exercises.svelte        every exercise logged, each opening its history
     ExerciseHistory.svelte  every session of one exercise and its chart
@@ -46,6 +46,7 @@ src/
     AppMenu.svelte          the header's Options menu (gear) - theme, units, CSV, install
     Chart.svelte            SVG line chart
     MonthCalendar.svelte    the home screen's month of days
+    TabBar.svelte           the tab bar at the foot - Today, Plan and Exercises
     TextField.svelte        text field that writes on every key press
   lib/                      everything that is not a component, imported as $lib
     types.ts                data model
@@ -421,7 +422,7 @@ src/lib/workouts/saved.ts      a new template, and the list of them
 src/lib/workouts/blocks.ts     blocks, and the copies they plan
 ```
 
-Reached from Plan beside New workout on the list. Two tabs - Blocks and Templates. Tabs and
+Reached from Plan in the tab bar. Two tabs - Blocks and Templates. Tabs and
 switches across the app give each option the same width, whatever its words. The tab
 picked stays while the app is open, so Done in a template comes back to it.
 
@@ -804,7 +805,7 @@ Starting thresholds, tuned against `name-examples.ts`:
 ## History
 
 ```
-src/screens/WorkoutList.svelte       the month's calendar and its workouts, newest first
+src/screens/WorkoutList.svelte       Today, then the month's calendar and its workouts, newest first
 src/components/MonthCalendar.svelte  a month of days, the ones with a workout filled in
 src/lib/workouts/calendar.ts         months and weeks for the calendar
 src/screens/Exercises.svelte         every exercise logged
@@ -814,12 +815,17 @@ src/lib/workouts/history.ts          exercises logged, sessions of one exercise,
 src/lib/exercises/region.ts          upper body, lower body or core for an exercise
 ```
 
-- Home - the buttons and Today at the top, then a month's calendar. Its workouts list under it
-  only once asked for: a day tapped, or the month's name
-- At the top New workout, Plan and Exercises - three pills of one size across the page
-- Under them Today - its heading with each block running at its right ("Hypertrophy · week 2 of
-  4", opening the block), then today's workouts, planned or under way or done, each opening it.
-  A day with none while a block runs says "Rest day"
+- A tab bar at the foot of the screen has the app's three places: Today (the home page), Plan and
+  Exercises. It shows on those three pages only - a workout or an editor has the whole screen.
+  New workout is not a tab - it is something to do, not a place
+- Today leads with one thing to do. Its heading - "Today Mon, Nov 30" - has each block running
+  at its right ("Hypertrophy · week 2 of 4", opening the block). Under it today's workouts,
+  planned or under way or done, each opening it - "Start ›" on a planned one, "Continue ›" on
+  one under way. A day with none while a block runs says "Rest day"
+- New workout comes after them, across the page: solid when today has nothing, the one thing to
+  press - a plain pill under today's workouts
+- Then a month's calendar. Its workouts list under it only once asked for: a day tapped, or the
+  month's name. Its line naming blocks leaves out the ones Today names
 - New workout always starts a workout today, whatever day is picked
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at

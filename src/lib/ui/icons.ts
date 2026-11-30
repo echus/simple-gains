@@ -12,6 +12,7 @@ export { default as more } from '@phosphor-icons/core/assets/bold/dots-three-ver
 export { default as exportFile } from '@phosphor-icons/core/assets/bold/download-simple-bold.svg?raw';
 export { default as importFile } from '@phosphor-icons/core/assets/bold/upload-simple-bold.svg?raw';
 export { default as chart } from '@phosphor-icons/core/assets/bold/chart-line-up-bold.svg?raw';
+export { default as today } from '@phosphor-icons/core/assets/bold/house-simple-bold.svg?raw';
 export { default as install } from '@phosphor-icons/core/assets/bold/device-mobile-bold.svg?raw';
 export { default as blocks } from '@phosphor-icons/core/assets/bold/calendar-dots-bold.svg?raw';
 export { default as sync } from '@phosphor-icons/core/assets/bold/arrows-clockwise-bold.svg?raw';

@@ -553,3 +553,18 @@ test('opens last time for the one exercise tapped', async ({ page }) => {
   await expect(exercise(page, 'Squat').locator('.last')).toBeVisible();
   await expect(exercise(page, 'Deadlift').locator('.last')).toHaveCount(0);
 });
+
+test('moves between Today, Plan and Exercises by the tab bar, which a workout hides', async ({ page }) => {
+  await page.goto('/');
+  const tabs = page.getByRole('navigation', { name: 'Sections' });
+  await expect(tabs.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+  await tabs.getByRole('link', { name: 'Plan' }).click();
+  await expect(page.getByRole('heading', { name: 'Plan' })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
+  await tabs.getByRole('link', { name: 'Exercises' }).click();
+  await expect(page.getByRole('heading', { name: 'Exercises' })).toBeVisible();
+  await tabs.getByRole('link', { name: 'Today' }).click();
+  await page.getByRole('button', { name: 'New workout' }).click();
+  await expect(page.getByRole('button', { name: 'Add exercise' })).toBeVisible();
+  await expect(tabs).toHaveCount(0);
+});

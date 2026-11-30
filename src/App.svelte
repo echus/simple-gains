@@ -2,6 +2,7 @@
   import AppMenu from './components/AppMenu.svelte';
   import Outdated from './components/Outdated.svelte';
   import SyncMenu from './components/SyncMenu.svelte';
+  import TabBar from './components/TabBar.svelte';
   import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
   import Plan from './screens/Plan.svelte';
@@ -15,6 +16,15 @@
   import { workoutOnDay } from '$lib/workouts/workouts';
 
   const stopped = $derived(Boolean(status.error) || status.outdated);
+
+  // The place the tab bar marks, on the three pages it shows on
+  const place = $derived.by(() => {
+    const route = router.route;
+    if (route.screen === 'list') return 'today';
+    if (route.screen === 'plan' && route.block === null) return 'plan';
+    if (route.screen === 'exercises') return 'exercises';
+    return null;
+  });
 
   // "Loading" only once the wait is long enough to notice: read from this device, the
   // workouts are usually there at once, and the message would just flash up
@@ -80,6 +90,8 @@
 {:else}
   <WorkoutList />
 {/if}
+
+{#if !stopped && status.ready && place}<TabBar current={place} />{/if}
 
 <style>
   header {
