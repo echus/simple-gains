@@ -32,7 +32,7 @@ describe('guessRegion', () => {
     ['woodchop', null],
     ['landmine row', 'upper'], // a lift, though "row" starts "rowing"
     ['row', 'upper'],
-    ['spin class', null], // a custom exercise is never cardio
+    ['pickleball', null], // nothing close, and a custom exercise is never cardio
   ])('%s is %s', (name, region) => {
     expect(guessRegion(name)).toBe(region);
   });

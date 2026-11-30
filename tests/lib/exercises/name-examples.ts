@@ -75,6 +75,18 @@ export const EXAMPLES: Example[] = [
   ['hanging leg raises', 'hanging_leg_raise', 'auto'],
   ["farmer's carry", 'farmers_walk', 'auto'],
   ['farmers walk', 'farmers_walk', 'auto'],
+  ['cardio', 'cardio', 'auto'],
+  ['spin class', 'spin_class', 'auto'],
+  ['Spin', 'spin_class', 'auto'],
+  ['assault bike', 'air_bike', 'auto'],
+  ['walk', 'walking', 'auto'],
+  ['walking lunges', 'walking_lunge', 'auto'],
+  ['skipping', 'jump_rope', 'auto'],
+  ['swim', 'swimming', 'auto'],
+  ['bike', 'stationary_bike', 'auto'],
+  ['bike ride', 'cycling', 'auto'],
+  ['HIIT', 'hiit', 'auto'],
+  ['ski erg', 'ski_erg', 'auto'],
 
   // Half typed, or one word short: listed, not taken. The start of a word is never enough
   ['abs', null, 'ask'],
