@@ -1,12 +1,27 @@
 /// <reference types="vitest/config" />
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** The commit being built (Workers Builds says which), shown in the footer to tell what a device runs. */
+function commit(): string {
+  const sha = process.env.WORKERS_CI_COMMIT_SHA
+  if (sha) return sha.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD').toString().trim()
+  } catch {
+    return 'unknown'
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __COMMIT__: JSON.stringify(commit()),
+  },
   plugins: [
     svelte(),
     // Runs the Worker (worker/index.ts) beside the app in dev and preview. Not in unit tests
@@ -19,8 +34,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
-        // The sign-in Worker, never the app shell
-        navigateFallbackDenylist: [/^\/auth\//],
+        // The sign-in Worker, and the privacy page (its own HTML), never the app shell
+        navigateFallbackDenylist: [/^\/auth\//, /^\/privacy(\.html)?$/],
       },
       manifest: {
         name: 'Simple Gains',
