@@ -1,7 +1,8 @@
 import Papa from 'papaparse';
 import { db } from '../db';
 import type { Unit } from '../types';
-import { distanceShown, distanceUnit, toShown } from '../units';
+import { distanceUnitOf } from '../exercises/region';
+import { distanceShown, toShown } from '../units';
 import { localDate } from '../workouts/dates';
 import { byPosition } from '../workouts/order';
 import { byNewest } from '../workouts/workouts';
@@ -26,6 +27,7 @@ export async function buildCsv(unit: Unit): Promise<string> {
         if (!item.nameAsTyped) continue;
         const sets = (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition);
         let firstOfItem = true;
+        const distanceUnit = distanceUnitOf(item.exerciseId, unit);
         sets.forEach((s, i) => {
           const lift = s.weight !== null && s.reps !== null;
           const cardio = s.seconds != null || s.distance != null;
@@ -44,8 +46,8 @@ export async function buildCsv(unit: Unit): Promise<string> {
             String(s.done),
             firstOfWorkout ? w.notes : '',
             formatTime(s.seconds),
-            formatNumber(distanceShown(s.distance, unit)),
-            s.distance == null ? '' : distanceUnit(unit),
+            formatNumber(distanceShown(s.distance, distanceUnit)),
+            s.distance == null ? '' : distanceUnit,
           ]);
           firstOfItem = false;
           firstOfWorkout = false;

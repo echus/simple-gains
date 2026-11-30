@@ -1,4 +1,5 @@
-import type { Exercise } from '../types';
+import type { Exercise, Unit } from '../types';
+import { distanceUnit, type DistanceUnit } from '../units';
 import { builtInById } from './built-in';
 import { builtInCatalog, matchIn, type Catalog } from './match';
 
@@ -45,6 +46,9 @@ let builtIn: Catalog | undefined;
 
 /** True for an exercise logged with time and distance: the built-in cardio ones. */
 export const isCardio = (exerciseId: string) => builtInById.get(exerciseId)?.movement === 'cardio';
+
+/** The unit an exercise's distance is shown in: metres or yards for a swim, else km or miles. */
+export const distanceUnitOf = (exerciseId: string, unit: Unit): DistanceUnit => distanceUnit(unit, exerciseId === 'swimming');
 
 /** From the built-in lifts closest to a name, if they agree. Null when nothing is close. */
 function closest(name: string): Region | null {

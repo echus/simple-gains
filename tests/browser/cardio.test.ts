@@ -91,3 +91,13 @@ test('types a new time over one already filled in', async ({ page }) => {
   await card.getByLabel('Set 2 distance in km').click();
   await expect(time).toHaveValue('1:30');
 });
+
+test('takes a swim in metres', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Swimming');
+  const card = exercise(page, 'Swimming');
+  await card.getByLabel('Set 1 time').fill('1000');
+  await card.getByLabel('Set 1 distance in m').fill('400');
+  await card.getByRole('button', { name: 'Set 1 done' }).click();
+  await expect(card.getByLabel('Done of Swimming')).toHaveText('10:00 · 400 m');
+});

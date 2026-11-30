@@ -4,7 +4,7 @@
   import SetRow from './SetRow.svelte';
   import TextField from './TextField.svelte';
   import { questionFor, resolveName } from '$lib/exercises/match';
-  import { isCardio } from '$lib/exercises/region';
+  import { distanceUnitOf, isCardio } from '$lib/exercises/region';
   import { deleteItem, renameItem, tidyName, updateItemNotes } from '$lib/workouts/items';
   import { edit, isLeavingForUndo } from '$lib/workouts/undo.svelte';
   import { addSet, moveSet, setLabels } from '$lib/workouts/sets';
@@ -32,7 +32,8 @@
   // Cardio is logged with time and distance, its easy parts marked as a lift's warm-ups are, and
   // added up under its sets (see last-time.ts)
   const cardio = $derived(isCardio(item.exerciseId));
-  const totals = $derived(cardio ? cardioTotals(sets, units.value) : '');
+  const distanceUnit = $derived(distanceUnitOf(item.exerciseId, units.value));
+  const totals = $derived(cardio ? cardioTotals(sets, distanceUnit) : '');
 
   // What it was done with the last time before this workout (see last-time.ts). Read again when
   // the exercise changes, or a set in another workout is ticked
@@ -45,7 +46,7 @@
   // At the foot: the best set before this workout on one line, always. Last time's sets behind
   // a tap, a row each - the sets start from them, so they're for looking back
   const lastRows = $derived(
-    !last ? [] : cardio ? cardioRows(last.sets, units.value).map((r) => ({ reps: r.count, weight: r.text })) : lastTimeRows(last.sets, units.value),
+    !last ? [] : cardio ? cardioRows(last.sets, distanceUnit).map((r) => ({ reps: r.count, weight: r.text })) : lastTimeRows(last.sets, units.value),
   );
   const best = $derived(last?.best ? setRow(last.best.set, units.value) : null);
 
@@ -227,7 +228,7 @@
         use:sortable={{ handle: 'li > .row', move: (moved, before) => change(() => moveSet(moved, before)) }}
       >
         {#each sets as set, i (set.id)}
-          <SetRow {set} label={labels[i]} exercise={called} {cardio} {change} />
+          <SetRow {set} label={labels[i]} exercise={called} {cardio} {distanceUnit} {change} />
         {/each}
       </ul>
 

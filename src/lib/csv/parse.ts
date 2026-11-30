@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { KG_PER_LB, METRES_PER_MILE } from '../units';
+import { KG_PER_LB, METRES_IN, type DistanceUnit } from '../units';
 import { parseTime } from '../workouts/sets';
 import { COLUMNS, parseBool, parseDate, parseNumber, REQUIRED, type Column } from './columns';
 
@@ -86,8 +86,8 @@ export function parseCsv(text: string): Parsed {
     if (seconds === undefined) return errors.push({ line, reason: 'Bad time' });
     const distance = distanceText ? parseNumber(distanceText) : null;
     if (distance === undefined || (distance !== null && distance < 0)) return errors.push({ line, reason: 'Bad distance' });
-    const distanceUnit = (cell(row, 'distance_unit') || 'km').toLowerCase();
-    if (distanceUnit !== 'km' && distanceUnit !== 'mi') return errors.push({ line, reason: `Distance unit "${cell(row, 'distance_unit')}"` });
+    const distanceUnit = (cell(row, 'distance_unit') || 'km').toLowerCase() as DistanceUnit;
+    if (!Object.hasOwn(METRES_IN, distanceUnit)) return errors.push({ line, reason: `Distance unit "${cell(row, 'distance_unit')}"` });
     const unit = (cell(row, 'unit') || 'kg').toLowerCase();
     if (unit !== 'kg' && unit !== 'lb' && unit !== 'lbs') return errors.push({ line, reason: `Unit "${cell(row, 'unit')}"` });
     const isWarmup = parseBool(cell(row, 'is_warmup'), false);
@@ -120,7 +120,7 @@ export function parseCsv(text: string): Parsed {
     if (setNumber !== null) lastSet.set(item, setNumber);
     workout.itemNotes.get(item)!.push(cell(row, 'notes'));
     const kg = weight === null || unit === 'kg' ? weight : weight * KG_PER_LB;
-    const metres = distance === null ? null : distance * (distanceUnit === 'km' ? 1000 : METRES_PER_MILE);
+    const metres = distance === null ? null : distance * METRES_IN[distanceUnit];
     item.sets.push({ line, setNumber, weight: kg, reps, ...(cardio && { seconds, distance: metres }), isWarmup, done });
   });
 

@@ -129,7 +129,7 @@ const parts = (list: [number | null, number | null, boolean, boolean?][]): Worko
   }));
 
 describe('cardioRows', () => {
-  const rows = (list: [number | null, number | null, boolean][]) => cardioRows(parts(list), 'kg').map((r) => `${r.count}|${r.text}`);
+  const rows = (list: [number | null, number | null, boolean][]) => cardioRows(parts(list), 'km').map((r) => `${r.count}|${r.text}`);
 
   it('makes a run of the same hard and easy parts one row, as intervals are', () => {
     const intervals = Array.from({ length: 8 }, () => [[60, null, false], [90, null, true]] as [number, null, boolean][]).flat();
@@ -141,16 +141,18 @@ describe('cardioRows', () => {
     expect(rows([[60, null, false], [60, null, false], [60, null, false]])).toEqual(['3|1:00']);
   });
 
-  it('reads distance in miles when imperial is picked', () => {
-    expect(cardioRows(parts([[null, 1609.344, false]]), 'lb')[0].text).toBe('1 mi');
+  it('reads distance in the unit given: miles, or metres and yards for a swim', () => {
+    expect(cardioRows(parts([[null, 1609.344, false]]), 'mi')[0].text).toBe('1 mi');
+    expect(cardioRows(parts([[600, 400, false]]), 'm')[0].text).toBe('10:00 · 400 m');
+    expect(cardioRows(parts([[null, 365.76, false]]), 'yd')[0].text).toBe('400 yd');
   });
 });
 
 describe('cardioTotals', () => {
   it('adds up the done parts, counting the hard ones as intervals', () => {
-    expect(cardioTotals(parts([[60, 200, false], [90, null, true], [60, 250, false], [60, null, false, false]]), 'kg')).toBe('2 intervals · 3:30 · 0.45 km');
-    expect(cardioTotals(parts([[1200, null, false]]), 'kg')).toBe('20:00');
-    expect(cardioTotals(parts([[60, null, false, false]]), 'kg')).toBe('');
+    expect(cardioTotals(parts([[60, 200, false], [90, null, true], [60, 250, false], [60, null, false, false]]), 'km')).toBe('2 intervals · 3:30 · 0.45 km');
+    expect(cardioTotals(parts([[1200, null, false]]), 'km')).toBe('20:00');
+    expect(cardioTotals(parts([[60, null, false, false]]), 'km')).toBe('');
   });
 });
 

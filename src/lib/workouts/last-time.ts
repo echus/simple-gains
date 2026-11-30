@@ -1,7 +1,7 @@
 import { db } from '../db';
 import { isCardio } from '../exercises/region';
 import type { Unit, WorkoutSet } from '../types';
-import { distanceShown, distanceUnit, toShown } from '../units';
+import { distanceShown, toShown, type DistanceUnit } from '../units';
 import { byPosition } from './order';
 import { formatNumber, formatTime } from './sets';
 import { byNewest } from './workouts';
@@ -105,8 +105,8 @@ export function lastTimeRows(sets: WorkoutSet[], unit: Unit): LastTimeRow[] {
 }
 
 /** A cardio part for reading: its time and distance, either left out when blank - "1:00 · 0.25 km". */
-export function cardioText(set: Pick<WorkoutSet, 'seconds' | 'distance'>, unit: Unit): string {
-  const distance = set.distance == null ? '' : `${formatNumber(distanceShown(set.distance, unit))} ${distanceUnit(unit)}`;
+export function cardioText(set: Pick<WorkoutSet, 'seconds' | 'distance'>, unit: DistanceUnit): string {
+  const distance = set.distance == null ? '' : `${formatNumber(distanceShown(set.distance, unit))} ${unit}`;
   return [formatTime(set.seconds), distance].filter(Boolean).join(' · ');
 }
 
@@ -120,7 +120,7 @@ export interface CardioRow {
  * Cardio's last time as rows: a run of the same part is one row, and so is a run of the same
  * hard and easy parts, as intervals are - "8 × 1:00, easy 1:30".
  */
-export function cardioRows(sets: WorkoutSet[], unit: Unit): CardioRow[] {
+export function cardioRows(sets: WorkoutSet[], unit: DistanceUnit): CardioRow[] {
   const parts = sets.map((s) => (s.isWarmup ? `easy ${cardioText(s, unit)}` : cardioText(s, unit)));
   const rows: CardioRow[] = [];
   let i = 0;
@@ -142,7 +142,7 @@ export function cardioRows(sets: WorkoutSet[], unit: Unit): CardioRow[] {
 }
 
 /** A cardio exercise's done parts added up: "8 intervals · 16:00 · 2.4 km". Empty with none done. */
-export function cardioTotals(sets: WorkoutSet[], unit: Unit): string {
+export function cardioTotals(sets: WorkoutSet[], unit: DistanceUnit): string {
   const done = sets.filter((s) => s.done);
   if (!done.length) return '';
   const hard = done.filter((s) => !s.isWarmup).length;

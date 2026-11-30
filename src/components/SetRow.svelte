@@ -3,7 +3,7 @@
   import { cubicOut } from 'svelte/easing';
   import { swipeToDelete } from '$lib/ui/gestures/swipe-delete';
   import { units } from '$lib/unit-setting.svelte';
-  import { distanceShown, distanceStored, distanceUnit, fromShown, toShown } from '$lib/units';
+  import { distanceShown, distanceStored, fromShown, toShown, type DistanceUnit } from '$lib/units';
   import Icon from './Icon.svelte';
   import { endTyping } from '$lib/workouts/undo.svelte';
   import {
@@ -31,11 +31,12 @@
     label: string;
     exercise: string;
     cardio?: boolean;
+    distanceUnit?: DistanceUnit; // cardio's: km or miles, or metres or yards for a swim
     /** Runs a change through the workout's undo history (see ExerciseCard). */
     change: (action: () => Promise<unknown>, typing?: string | null) => Promise<unknown>;
   }
 
-  let { set, label, exercise, cardio = false, change }: Props = $props();
+  let { set, label, exercise, cardio = false, distanceUnit = 'km', change }: Props = $props();
 
   const easyName = $derived(cardio ? 'Easy' : 'Warm-up');
   const name = $derived(label === 'W' ? easyName : `Set ${label}`);
@@ -75,13 +76,13 @@
           },
           {
             key: 'distance',
-            aria: `distance in ${distanceUnit(unit)}`,
-            suffix: distanceUnit(unit),
+            aria: `distance in ${distanceUnit}`,
+            suffix: distanceUnit,
             placeholder: '–',
             inputmode: 'decimal',
             parse: parseDistance,
-            keep: (n) => distanceStored(n, unit),
-            shown: (s) => formatNumber(distanceShown(s.distance, unit)),
+            keep: (n) => distanceStored(n, distanceUnit),
+            shown: (s) => formatNumber(distanceShown(s.distance, distanceUnit)),
             format: formatNumber,
           },
         ]

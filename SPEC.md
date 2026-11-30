@@ -347,7 +347,7 @@ sync. Only a built-in exercise is cardio - a custom one is always a lift.
 | --- | --- |
 | Set label | Toggles an easy part - "Easy", grey in history. Hard parts are "Set 1", "Set 2" without the easy ones |
 | Time | First. Digits fill from the right as on a timer - phone keypads have no colon. "130" is 1:30, "2000" 20:00, "10000" 1:00:00. "1:30" typed with its colon counts too, each part after the first under 60. Shown as m:ss, or h:mm:ss from an hour |
-| Distance | Optional. km or miles, as weights follow the Metric/Imperial switch |
+| Distance | Optional. km or miles, as weights follow the Metric/Imperial switch. Swimming takes metres or yards - pools are measured in them |
 | ✓ | Once the part has a time or a distance |
 
 - A time field empties as it gets focus and shows its time in grey behind - digits fill from the
@@ -851,7 +851,7 @@ date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,wor
 | `workout_notes` | No | Blank | Added - workout note |
 | `time` | No | Blank | Added - cardio's time, `m:ss` or `h:mm:ss`. A row with a time or distance and a blank weight and reps is cardio |
 | `distance` | No | Blank | Added - cardio's distance |
-| `distance_unit` | No | `km` | Added - `km` or `mi`. Export writes the one that goes with the menu's unit |
+| `distance_unit` | No | `km` | Added - `km`, `mi`, `m` or `yd`. Export writes the one that goes with the menu's unit and the exercise |
 
 ### Grouping
 

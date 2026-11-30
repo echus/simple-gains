@@ -180,6 +180,18 @@ describe('cardio', () => {
     ]);
   });
 
+  it('exports a swim in metres, or yards when imperial is picked, and reads both back', async () => {
+    const id = await newWorkout(new Date(2026, 10, 20, 18, 5));
+    const item = await addItem(id);
+    await db.items.update(item, { nameAsTyped: 'Swimming', exerciseId: 'swimming' });
+    const [set] = await db.sets.where('itemId').equals(item).toArray();
+    await updateSet(set.id, { seconds: 600, distance: 400, done: true });
+    expect((await buildCsv('kg')).split('\n')[1]).toMatch(/,10:00,400,m$/);
+    expect((await buildCsv('lb')).split('\n')[1]).toMatch(/,10:00,437.45,yd$/);
+    const parsed = ok(parseCsv(['date,exercise,weight,reps,time,distance,distance_unit', '2026-11-20,Swimming,,,10:00,400,m', '2026-11-20,Swimming,,,10:00,400,yd'].join('\n')));
+    expect(parsed.workouts[0].items[0].sets.map((s) => s.distance)).toEqual([400, 365.76]);
+  });
+
   it('reads miles, and refuses a bad time or distance', () => {
     const parsed = ok(
       parseCsv(

@@ -1,6 +1,6 @@
 <script lang="ts">
   import Chart, { type Point } from '../components/Chart.svelte';
-  import { isCardio } from '$lib/exercises/region';
+  import { distanceUnitOf, isCardio } from '$lib/exercises/region';
   import { units } from '$lib/unit-setting.svelte';
   import { watch } from '$lib/ui/live';
   import { go, workoutPath } from '$lib/ui/routes.svelte';
@@ -9,7 +9,7 @@
   import { cardioText, estimatedMax, setRow } from '$lib/workouts/last-time';
   import { formatNumber, formatTime } from '$lib/workouts/sets';
   import { placeInDay } from '$lib/workouts/workouts';
-  import { distanceShown, distanceUnit, toShown } from '$lib/units';
+  import { distanceShown, toShown } from '$lib/units';
   import type { WorkoutSet } from '$lib/types';
 
   // One exercise's history: its best set, a chart over time, and every session newest first.
@@ -25,6 +25,7 @@
   const name = $derived(history?.exercise?.displayName ?? sessions[0]?.names[0] ?? 'Exercise');
   const unit = $derived(units.value);
   const cardio = $derived(isCardio(id));
+  const distanceUnit = $derived(distanceUnitOf(id, unit));
 
   // The best set of all: the highest estimated one-rep max, as "Best" on a workout's exercise
   const best = $derived.by(() => {
@@ -69,7 +70,7 @@
       .map((s) =>
         shownTotal === 'time'
           ? { date: s.date, value: Math.round((s.seconds / 60) * 10) / 10, label: `total ${formatTime(s.seconds)}` }
-          : { date: s.date, value: distanceShown(s.metres, unit)!, label: `total ${formatNumber(distanceShown(s.metres, unit))} ${distanceUnit(unit)}` },
+          : { date: s.date, value: distanceShown(s.metres, distanceUnit)!, label: `total ${formatNumber(distanceShown(s.metres, distanceUnit))} ${distanceUnit}` },
       ),
   );
   const points = $derived(cardio ? cardioPoints : liftPoints);
@@ -105,7 +106,7 @@
           {/if}
           <Chart
             {points}
-            unit={shownTotal === 'time' ? 'min' : distanceUnit(unit)}
+            unit={shownTotal === 'time' ? 'min' : distanceUnit}
             label={shownTotal === 'time' ? 'Total time each session' : 'Total distance each session'}
           />
         {:else}
@@ -136,7 +137,7 @@
                 {#each s.sets as set (set.id)}
                   <span class="set" class:quiet={!set.done || set.isWarmup}
                     >{#if set.isWarmup}<span class="warm">{cardio ? 'Easy' : 'Warm up'}</span>{/if}{cardio
-                      ? cardioText(set, unit) || '–'
+                      ? cardioText(set, distanceUnit) || '–'
                       : `${set.reps ?? '–'} × ${weight(set)}`}</span
                   >
                 {/each}
