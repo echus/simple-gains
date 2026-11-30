@@ -100,6 +100,7 @@ function diff(
  */
 export function edit<T>(workoutId: string, action: () => Promise<T>, typing: string | null = null): Promise<T> {
   const typedIn = visit;
+  editsAsked++;
   return inTurn(async () => {
     // All in one transaction, so a change made meanwhile in another tab isn't taken for this one
     const { result, changes } = await db.transaction(
@@ -126,6 +127,11 @@ function inTurn<T>(fn: () => Promise<T>): Promise<T> {
   turn = next.catch(() => {});
   return next;
 }
+
+// Edits asked for so far, counted as they're asked - not once written, which may be after the
+// screen has gone
+let editsAsked = 0;
+export const editCount = () => editsAsked;
 
 /** Runs once the edits on their way are written - as a screen is left, say. */
 export const afterEdits = <T>(fn: () => Promise<T>): Promise<T> => inTurn(fn);

@@ -825,7 +825,8 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
   runs says "Rest day"
 - New workout comes after them, a pill across the page - the same whatever today holds
 - Then a month's calendar. Its workouts list under it only once asked for: a day tapped, or the
-  month's name. Its line naming blocks leaves out the ones Today names
+  month's name. Its line naming blocks leaves out the ones running - Today names them - in
+  every month
 - New workout always starts a workout today, whatever day is picked
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at

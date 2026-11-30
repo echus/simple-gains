@@ -20,7 +20,7 @@
   --bg: #000000;
   --surface: #2f2f31;
   --text: #e3e4e6;
-  --muted: #888b92;
+  --muted: #9b9ea5; /* lighter than on white: on the grey sheet it would fade */
   --border-strong: #5c5e64;
   /* Ink: the accent is the text colour itself */
   --accent: var(--text);
@@ -57,12 +57,14 @@
   --done: var(--green);
   --on-done: #0d1117;
   --done-ink: var(--green);
-  --fill-done: color-mix(in srgb, var(--green) 16%, var(--surface));
+  /* On dark the washes mix into the black page, not the grey sheet: green into grey goes muddy.
+     Stronger than on white, so done and planned stand apart as clearly as they do there */
+  --fill-done: color-mix(in srgb, var(--green) 26%, #1a1b1c);
   /* A calendar day with only planned workouts: a pale wash of the same green */
-  --fill-planned: color-mix(in srgb, var(--green) 11%, var(--bg));
+  --fill-planned: color-mix(in srgb, var(--green) 21%, var(--bg));
   /* An exercise with every set done: a lighter wash behind its done pills */
-  --fill-complete: color-mix(in srgb, var(--green) 7%, var(--surface));
-  --fill-day: color-mix(in srgb, var(--green) 20%, var(--surface));
+  --fill-complete: color-mix(in srgb, var(--green) 13%, #1f2021);
+  --fill-day: color-mix(in srgb, var(--green) 38%, var(--bg));
 
   /* Corners are only just softened */
   --radius: 4px;

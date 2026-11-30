@@ -180,7 +180,7 @@
       picked={shown.day}
       {counts}
       {plannedDays}
-      blocks={month === monthOf(today) ? blocks.filter((b) => !running.includes(b)) : blocks}
+      blocks={blocks.filter((b) => !running.includes(b))}
       {first}
       {today}
       listed={shown.listed}

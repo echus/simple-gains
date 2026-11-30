@@ -5,7 +5,7 @@
   import Icon from '../components/Icon.svelte';
   import TextField from '../components/TextField.svelte';
   import { formatDate, formatElapsed, formatTime } from '$lib/workouts/dates';
-  import { afterEdits, clearHistory, edit, history } from '$lib/workouts/undo.svelte';
+  import { afterEdits, clearHistory, edit, editCount } from '$lib/workouts/undo.svelte';
   import {
     deleteWorkout,
     dropIfEmpty,
@@ -55,8 +55,9 @@
   $effect(() => {
     was = { id, saved };
   });
+  const editsBefore = editCount();
   onDestroy(() => {
-    const changed = history.canUndo || history.canRedo; // the history starts empty as it opens
+    const changed = editCount() !== editsBefore; // asked for on this visit, written yet or not
     clearHistory();
     const { id: left, saved: planned } = was;
     afterEdits(async () => {
