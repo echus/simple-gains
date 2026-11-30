@@ -6,7 +6,7 @@ import { distanceShown, toShown } from '../units';
 import { localDate } from '../workouts/dates';
 import { byPosition } from '../workouts/order';
 import { byNewest } from '../workouts/workouts';
-import { formatNumber, formatTime } from '../workouts/sets';
+import { clockTime, formatNumber } from '../workouts/sets';
 import { COLUMNS } from './columns';
 
 // Every workout as one CSV file, one row per set (see SPEC "Export").
@@ -45,7 +45,7 @@ export async function buildCsv(unit: Unit): Promise<string> {
             firstOfItem ? item.notes : '',
             String(s.done),
             firstOfWorkout ? w.notes : '',
-            formatTime(s.seconds),
+            clockTime(s.seconds),
             formatNumber(distanceShown(s.distance, distanceUnit)),
             s.distance == null ? '' : distanceUnit,
           ]);

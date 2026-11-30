@@ -6,6 +6,7 @@ import { byPosition, positionBefore } from '$lib/workouts/order';
 import {
   addSet,
   formatNumber,
+  clockTime,
   formatTime,
   moveSet,
   parseDistance,
@@ -77,22 +78,40 @@ describe('parseTime', () => {
     [':45', 45],
     ['1:05:00', 3900],
     [' 20:00 ', 1200],
+    ['1.20', 80], // a dot as a colon
+    ['1.05.00', 3900],
+    ['1h 30m 5s', 5405],
+    ['1h30m5s', 5405],
+    ['30 mins', 1800],
+    ['30 seconds', 30],
+    ['28.5 mins', 1710],
+    ['28,5 min', 1710],
+    ['1h', 3600],
+    ['1.5 hours', 5400],
+    ['1h 30', 5400], // a number left bare takes the next unit down
+    ['2m 15', 135],
+    ['1 hr 5 min', 3900],
+    ['90s', 90],
+    ['1H 30M', 5400],
   ])('%s is %i seconds', (text, seconds) => {
     expect(parseTime(text)).toBe(seconds);
   });
 
   it('is null for a blank field and undefined for anything else', () => {
     expect(parseTime('')).toBeNull();
-    for (const text of ['1:', '1.5', 'abc', '1:2:3:4', '1:0130', '1:75', '1:60:00']) expect(parseTime(text)).toBeUndefined();
+    for (const text of ['1:', '1.5', 'abc', '1:2:3:4', '1:0130', '1:75', '1:60:00', '30s 1m', '1h 2h', '1 2', 'm', '5x', '30s 5', '30 mi', '1h 30 5s'])
+      expect(parseTime(text), text).toBeUndefined();
   });
 });
 
 describe('formatTime', () => {
   it.each([
-    [90, '1:30'],
-    [5, '0:05'],
-    [1200, '20:00'],
-    [3900, '1:05:00'],
+    [90, '1m 30s'],
+    [5, '5s'],
+    [1200, '20m'],
+    [3900, '1h 5m'],
+    [5405, '1h 30m 5s'],
+    [0, '0s'],
   ])('%i seconds is %s', (seconds, text) => {
     expect(formatTime(seconds)).toBe(text);
   });
@@ -100,6 +119,13 @@ describe('formatTime', () => {
   it('shows a blank for no time', () => {
     expect(formatTime(null)).toBe('');
     expect(formatTime(undefined)).toBe('');
+  });
+});
+
+describe('clockTime', () => {
+  it('reads as on a clock, for a spreadsheet', () => {
+    expect([90, 5, 1200, 3900].map(clockTime)).toEqual(['1:30', '0:05', '20:00', '1:05:00']);
+    expect(clockTime(null)).toBe('');
   });
 });
 

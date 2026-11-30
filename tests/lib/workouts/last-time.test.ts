@@ -133,25 +133,25 @@ describe('cardioRows', () => {
 
   it('makes a run of the same hard and easy parts one row, as intervals are', () => {
     const intervals = Array.from({ length: 8 }, () => [[60, null, false], [90, null, true]] as [number, null, boolean][]).flat();
-    expect(rows([[300, 1000, true], ...intervals, [300, null, true]])).toEqual(['|easy 5:00 · 1 km', '8|1:00, easy 1:30', '|easy 5:00']);
+    expect(rows([[300, 1000, true], ...intervals, [300, null, true]])).toEqual(['|easy 5m · 1 km', '8|1m, easy 1m 30s', '|easy 5m']);
   });
 
   it('makes a run of the same part one row, and leaves a steady run as it is', () => {
-    expect(rows([[1200, 5000, false]])).toEqual(['|20:00 · 5 km']);
-    expect(rows([[60, null, false], [60, null, false], [60, null, false]])).toEqual(['3|1:00']);
+    expect(rows([[1200, 5000, false]])).toEqual(['|20m · 5 km']);
+    expect(rows([[60, null, false], [60, null, false], [60, null, false]])).toEqual(['3|1m']);
   });
 
   it('reads distance in the unit given: miles, or metres and yards for a swim', () => {
     expect(cardioRows(parts([[null, 1609.344, false]]), 'mi')[0].text).toBe('1 mi');
-    expect(cardioRows(parts([[600, 400, false]]), 'm')[0].text).toBe('10:00 · 400 m');
+    expect(cardioRows(parts([[600, 400, false]]), 'm')[0].text).toBe('10m · 400 m');
     expect(cardioRows(parts([[null, 365.76, false]]), 'yd')[0].text).toBe('400 yd');
   });
 });
 
 describe('cardioTotals', () => {
   it('adds up the done parts, counting the hard ones as intervals', () => {
-    expect(cardioTotals(parts([[60, 200, false], [90, null, true], [60, 250, false], [60, null, false, false]]), 'km')).toBe('2 intervals · 3:30 · 0.45 km');
-    expect(cardioTotals(parts([[1200, null, false]]), 'km')).toBe('20:00');
+    expect(cardioTotals(parts([[60, 200, false], [90, null, true], [60, 250, false], [60, null, false, false]]), 'km')).toBe('2 intervals · 3m 30s · 0.45 km');
+    expect(cardioTotals(parts([[1200, null, false]]), 'km')).toBe('20m');
     expect(cardioTotals(parts([[60, null, false, false]]), 'km')).toBe('');
   });
 });

@@ -150,27 +150,62 @@ export function parseDistance(text: string): number | null | undefined {
 }
 
 /**
- * A typed time in seconds. Phone keypads have no colon, so plain digits fill from the right as
- * on a timer: "130" is 1:30, "2000" 20:00, "10000" 1:00:00. "1:30" and "1:05:00" count too.
- * Null when blank, undefined for anything else.
+ * A typed time in seconds, null when blank and undefined for anything else:
+ *   "1h 30m 5s", "30 mins", "28.5 min", "1h 30" - with units, each once, biggest first. A
+ *     number left without one takes the unit after the one before it
+ *   "1:30", "1.20", "1:05:00" - minutes and seconds, or hours too. Each part after the first is
+ *     under 60: "1:0130" is a slip, not 3:10
+ *   "130", "2000" - plain digits fill from the right as on a timer: 1m 30s, 20m
  */
 export function parseTime(text: string): number | null | undefined {
-  const t = text.trim();
+  const t = text.trim().toLowerCase();
   if (!t) return null;
   let parts: number[];
   if (/^\d+$/.test(t)) {
     const d = t.padStart(6, '0');
     parts = [Number(d.slice(0, -4)), Number(d.slice(-4, -2)), Number(d.slice(-2))];
-  } else if (/^(\d*:)?\d*:\d{2}$/.test(t)) {
-    parts = t.split(':').map(Number);
-    // With a colon each part after the first is under 60: "1:0130" is a slip, not 3:10
+  } else if (/^\d*([:.]\d{2}){1,2}$/.test(t)) {
+    parts = t.split(/[:.]/).map(Number);
     if (parts.slice(1).some((n) => n >= 60)) return undefined;
-  } else return undefined;
+  } else return withUnits(t);
   return parts.reduce((total, n) => total * 60 + n, 0);
 }
 
-/** Seconds as a time: "1:30", "20:00", "1:05:00". */
+const SECONDS_IN: Record<string, number> = { h: 3600, m: 60, s: 1 };
+
+/** A time written with units, "1h 30m 5s" or "28.5 mins" (see parseTime). */
+function withUnits(t: string): number | undefined {
+  const token = /(\d+(?:[.,]\d+)?|[.,]\d+)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)?\s*/y;
+  let total = 0;
+  let last = Infinity; // the unit before, in seconds: each is smaller than the one before
+  while (token.lastIndex < t.length) {
+    const at = token.lastIndex;
+    const match = token.exec(t);
+    if (!match) return undefined;
+    let unit: number;
+    if (match[2]) unit = SECONDS_IN[match[2][0]];
+    else {
+      // A bare number last, after a unit: the next unit down - "1h 30" is 1h 30m
+      if (last === Infinity || last === 1 || token.lastIndex < t.length) return undefined;
+      unit = last / 60;
+    }
+    if (unit >= last || at === token.lastIndex) return undefined;
+    total += Number(match[1].replace(',', '.')) * unit;
+    last = unit;
+  }
+  return Math.round(total);
+}
+
+/** Seconds as a time to read: "1h 30m 5s", "20m", "45s". */
 export function formatTime(seconds: number | null | undefined): string {
+  if (seconds == null) return '';
+  const t = Math.round(seconds);
+  const parts = [[Math.floor(t / 3600), 'h'], [Math.floor((t % 3600) / 60), 'm'], [t % 60, 's']] as const;
+  return parts.flatMap(([n, unit]) => (n ? [`${n}${unit}`] : [])).join(' ') || '0s';
+}
+
+/** Seconds as on a clock, for a spreadsheet: "1:30", "20:00", "1:05:00". */
+export function clockTime(seconds: number | null | undefined): string {
   if (seconds == null) return '';
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);

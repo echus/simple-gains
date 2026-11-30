@@ -53,7 +53,7 @@
     aria: string;
     suffix: string;
     placeholder: string;
-    inputmode: 'decimal' | 'numeric';
+    inputmode: 'decimal' | 'numeric' | 'text';
     parse: (text: string) => number | null | undefined; // as typed, in the unit shown
     keep: (typed: number | null) => number | null; // as stored
     shown: (set: WorkoutSet) => string;
@@ -67,8 +67,8 @@
             key: 'seconds',
             aria: 'time',
             suffix: '',
-            placeholder: '0:00',
-            inputmode: 'numeric',
+            placeholder: '0m',
+            inputmode: 'text', // letters too: "1h 30m", "30 mins"
             parse: parseTime,
             keep: (n) => n,
             shown: (s) => formatTime(s.seconds),
@@ -117,7 +117,7 @@
   // as "62"
   let drafts = $state<Partial<Record<SetField, string | null>>>({});
 
-  // A time field empties as it gets focus, its time grey behind: its digits fill from the right
+  // A time field empties as it gets focus, its time grey behind: plain digits fill from the right
   // (see parseTime), so a time is typed afresh. Left without a key pressed, it keeps its time
   let typedIn = $state(false);
 
@@ -273,6 +273,9 @@
             placeholder={f.key === 'seconds' && focused === 'seconds' ? f.shown(set) || f.placeholder : f.placeholder}
             inputmode={f.inputmode}
             autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
             enterkeyhint={i === 0 ? 'next' : 'done'}
             value={textOf(f)}
             style:width={fit(textOf(f) || f.shown(set) || f.placeholder)}

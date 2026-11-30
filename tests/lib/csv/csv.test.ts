@@ -195,7 +195,7 @@ describe('cardio', () => {
   it('reads miles, and refuses a bad time or distance', () => {
     const parsed = ok(
       parseCsv(
-        ['date,exercise,weight,reps,time,distance,distance_unit', '2026-11-20,Running,,,25:00,3.1,mi', '2026-11-20,Running,,,25 min,,', '2026-11-20,Running,,,,-2,'].join('\n'),
+        ['date,exercise,weight,reps,time,distance,distance_unit', '2026-11-20,Running,,,25:00,3.1,mi', '2026-11-20,Running,,,25 mins ago,,', '2026-11-20,Running,,,,-2,'].join('\n'),
       ),
     );
     expect(parsed.workouts[0].items[0].sets.map((s) => [s.seconds, Math.round(s.distance!)])).toEqual([[1500, 4989]]);
