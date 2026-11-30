@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addToDay, exercise, makeTemplate } from './helpers.ts';
+import { addExercise, addToDay, exercise, makeTemplate, startWorkout } from './helpers.ts';
 
 // Templates: a plan with a range of reps, a block repeating it, a change to the plan
 // reaching the copies not started, and a copy started on its day
@@ -126,4 +126,28 @@ test('names the blocks that repeat a template before deleting it', async ({ page
   await expect(page.getByText('A template is a plan')).toBeVisible();
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await expect(page.getByRole('list', { name: 'Blocks' }).getByRole('link')).toContainText('Only rest days');
+});
+
+test("puts today's planned workout first, and marks a done one", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 30, 7, 0) }); // a Monday
+  await startWorkout(page);
+  await page.getByLabel('Workout name').fill('Morning run');
+  await addExercise(page, 'Running');
+  await exercise(page, 'Running').getByLabel('Set 1 time').fill('3000');
+  await exercise(page, 'Running').getByRole('button', { name: 'Set 1 done' }).click();
+  await expect(exercise(page, 'Running').getByLabel('Set 1 time')).toHaveText('30m');
+  await page.getByRole('link', { name: 'simple gains' }).click();
+  await page.clock.fastForward(3 * 60 * 60_000); // ended two hours after its last change
+
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  await page.getByRole('tab', { name: 'Blocks' }).click();
+  await page.getByRole('link', { name: 'New block' }).click();
+  await addToDay(page, 'Monday', 'Upper A');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Today' }).click();
+  const cards = page.getByRole('list', { name: 'Today' }).getByRole('link');
+  await expect(cards.nth(0)).toContainText('Upper A Planned');
+  await expect(cards.nth(0)).toContainText('Start');
+  await expect(cards.nth(1)).toContainText('Morning run Done');
 });

@@ -80,7 +80,11 @@
 
   // Today: the blocks running and their week, and today's workouts
   const running = $derived(blocks.filter((b) => blockWeek(b, today)));
-  const todays = $derived((workouts ?? []).filter((w) => w.workout.date === today));
+  // Planned first - what's still to do - then any under way, then the done ones
+  const RANK = { planned: 0, going: 1, paused: 1, ended: 2, missed: 2 } as const;
+  const todays = $derived(
+    (workouts ?? []).filter((w) => w.workout.date === today).sort((a, b) => RANK[workoutState(a.workout, now)] - RANK[workoutState(b.workout, now)]),
+  );
 
   // "Thu, Nov 26"
   const shortDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -108,7 +112,8 @@
   {@const day = dayParts(workout.date)}
   {@const state = workoutState(workout, now)}
   {@const going = state === 'going' || state === 'paused'}
-  <li class="card">
+  <!-- In Today, a done workout takes a wash of the done green, apart from one still to do -->
+  <li class="card" class:complete={!leaf && state === 'ended'}>
     <a href={workoutPath(workout.date, numbers.get(workout.id) ?? 1)}>
       <span class="body">
         <span class="line">
@@ -119,6 +124,8 @@
             <span class="length">Planned</span>
           {:else if state === 'missed'}
             <span class="length">Missed</span>
+          {:else if !leaf}
+            <span class="state">Done · {formatDuration(workoutLength(workout, now))}</span>
           {:else}
             <span class="length">{formatDuration(workoutLength(workout, now))}</span>
           {/if}
@@ -142,7 +149,6 @@
 
 <main>
   {#if workouts}
-    <!-- Today: the blocks running, today's workouts, and what to do next -->
     <!-- Today first, with one thing to do: today's workout to start or go on with, or a new
          one. Plan and Exercises are in the tab bar -->
     <section class="today" aria-labelledby="today">
@@ -161,9 +167,9 @@
       {:else if running.length}
         <p class="rest">Rest day</p>
       {/if}
-      <!-- The one button to press when today has nothing yet, quieter under today's workouts.
-           It always starts a workout today, whatever day is picked below -->
-      <button class="action new" class:lead={!todays.length} onclick={start}><Icon svg={ui.plus} size={14} />New workout</button>
+      <!-- The same whatever today holds. It always starts a workout today, whatever day is
+           picked below -->
+      <button class="action new" onclick={start}><Icon svg={ui.plus} size={14} />New workout</button>
       {#if samples}
         <p class="samples">Sample workouts to look around - tap a day on the calendar. They go when you start your own. <button class="text-button" onclick={removeSamples}>Remove now</button></p>
       {/if}
@@ -258,27 +264,18 @@
     color: var(--muted);
   }
 
-  /* New workout across the page: solid when it's the thing to do, a plain pill (.action,
-     app.css) under today's workouts */
+  /* New workout across the page: a pill (.action, app.css), the same whatever today holds */
   .new {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    padding: 9px 16px;
-    color: var(--muted);
-  }
-
-  .new.lead {
-    padding: 12px 16px;
+    padding: 10px 16px;
     font-size: 1rem;
-    background: var(--accent);
-    box-shadow: none;
-    color: var(--on-accent);
   }
 
-  .new.lead:hover {
-    background: color-mix(in srgb, var(--accent) 88%, var(--bg));
+  .card.complete {
+    background: var(--fill-complete);
   }
 
   /* On today's card: what a tap on it does */

@@ -819,11 +819,11 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
   Exercises. It shows on those three pages only - a workout or an editor has the whole screen.
   New workout is not a tab - it is something to do, not a place
 - Today leads with one thing to do. Its heading - "Today Mon, Nov 30" - has each block running
-  at its right ("Hypertrophy · week 2 of 4", opening the block). Under it today's workouts,
-  planned or under way or done, each opening it - "Start ›" on a planned one, "Continue ›" on
-  one under way. A day with none while a block runs says "Rest day"
-- New workout comes after them, across the page: solid when today has nothing, the one thing to
-  press - a plain pill under today's workouts
+  at its right ("Hypertrophy · week 2 of 4", opening the block). Under it today's workouts, each
+  opening it: planned first with "Start ›", then any under way with "Continue ›", then the done
+  ones - a wash of the done green, and "Done · 52 min" in green. A day with none while a block
+  runs says "Rest day"
+- New workout comes after them, a pill across the page - the same whatever today holds
 - Then a month's calendar. Its workouts list under it only once asked for: a day tapped, or the
   month's name. Its line naming blocks leaves out the ones Today names
 - New workout always starts a workout today, whatever day is picked
