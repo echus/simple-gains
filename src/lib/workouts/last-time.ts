@@ -53,7 +53,7 @@ export async function lastTime(exerciseId: string, workoutId: string): Promise<L
     const items = (await db.items.where('exerciseId').equals(exerciseId).toArray()).filter((i) => i.workoutId !== workoutId);
     const workouts = (await db.workouts.bulkGet([...new Set(items.map((i) => i.workoutId))]))
       .filter((w) => w !== undefined)
-      .filter((w) => !current || byNewest(w, current) > 0) // earlier than this one
+      .filter((w) => !current || current.saved || byNewest(w, current) > 0) // earlier than this one - any for a saved workout, which has no day
       .sort(byNewest);
     let latest: Omit<LastTime, 'best'> | null = null;
     const working: DatedSet[] = [];

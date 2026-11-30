@@ -18,7 +18,11 @@ export interface DataFile {
 // any change to the shape of the file or its rows. An older app refuses a newer file until it
 // updates, as it may not know what the new shape means
 type Migration = (data: any) => void; // older shapes have no types
-const MIGRATIONS: Migration[] = [];
+const MIGRATIONS: Migration[] = [
+  // 1 → 2: saved workouts, with no date, and rep ranges on sets. Nothing to change in an older
+  // file - the step is there so an older app refuses a newer file
+  () => {},
+];
 const SCHEMA_VERSION = MIGRATIONS.length + 1;
 
 /** The file is from a newer version of the app, so this one can't merge it safely. */
@@ -78,9 +82,9 @@ const isNumberOrNull = (v: unknown) => v === null || (typeof v === 'number' && N
 const ROW_CHECKS: Record<SyncedTable, (r: any) => boolean> = {
   exercises: (r) => isText(r.id) && isText(r.displayName),
   aliases: (r) => isText(r.name) && isText(r.exerciseId),
-  workouts: (r) => isText(r.id) && isDate(r.date) && isText(r.name) && isTime(r.createdAt),
+  workouts: (r) => isText(r.id) && (r.saved === true ? r.date === '' : isDate(r.date)) && isText(r.name) && isTime(r.createdAt),
   items: (r) => isText(r.id) && isText(r.workoutId) && isText(r.exerciseId) && isText(r.nameAsTyped) && isText(r.position),
-  sets: (r) => isText(r.id) && isText(r.itemId) && isText(r.position) && isNumberOrNull(r.weight) && isNumberOrNull(r.reps) && isNumberOrNull(r.seconds ?? null) && isNumberOrNull(r.distance ?? null) && typeof r.done === 'boolean',
+  sets: (r) => isText(r.id) && isText(r.itemId) && isText(r.position) && isNumberOrNull(r.weight) && isNumberOrNull(r.reps) && isNumberOrNull(r.repsMin ?? null) && isNumberOrNull(r.repsMax ?? null) && isNumberOrNull(r.seconds ?? null) && isNumberOrNull(r.distance ?? null) && typeof r.done === 'boolean',
   blocks: (r) => isText(r.id) && isText(r.name) && isDate(r.start) && Number.isInteger(r.weeks) && Array.isArray(r.days),
 };
 

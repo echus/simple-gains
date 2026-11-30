@@ -5,6 +5,7 @@ import { combine, exportData, importData, parseDataFile, type DataFile } from '$
 import { mergeEntry, stableStringify, type Entry } from '$lib/sync/merge';
 import { addItem } from '$lib/workouts/items';
 import { updateSet } from '$lib/workouts/sets';
+import { newSaved } from '$lib/workouts/saved';
 import { deleteWorkout, newWorkout, updateWorkout } from '$lib/workouts/workouts';
 
 const T = (m: number) => new Date(Date.UTC(2026, 10, 29, 10, m)).toISOString();
@@ -135,5 +136,22 @@ describe('parseDataFile', () => {
     expect(() => parseDataFile(JSON.stringify({ ...file, schemaVersion: 99 }))).toThrow('newer version');
     const bad = { ...file, tables: { ...file.tables, workouts: [{ id: 'w', row: { id: 'w' }, at: {}, deletedAt: null }] } };
     expect(() => parseDataFile(JSON.stringify(bad))).toThrow('damaged');
+  });
+
+  it('takes a saved workout with no date and a range of reps, and a dated one only with its date', async () => {
+    const saved = await newSaved();
+    const item = await addItem(saved, 'Squat');
+    const [set] = await db.sets.where('itemId').equals(item).toArray();
+    await updateSet(set.id, { reps: null, repsMin: 10, repsMax: 12 });
+    const file = await exportData();
+    expect(parseDataFile(JSON.stringify(file)).tables.sets[0].row).toMatchObject({ repsMin: 10, repsMax: 12 });
+    const undated = { ...file, tables: { ...file.tables, workouts: file.tables.workouts.map((e) => ({ ...e, row: { ...e.row, saved: false } })) } };
+    expect(() => parseDataFile(JSON.stringify(undated))).toThrow('damaged');
+  });
+
+  it('reads a file from before saved workouts', async () => {
+    await newWorkout();
+    const file = await exportData();
+    expect(parseDataFile(JSON.stringify({ ...file, schemaVersion: 1 })).tables.workouts).toHaveLength(1);
   });
 });

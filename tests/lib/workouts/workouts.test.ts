@@ -19,6 +19,9 @@ import {
   workoutToResume,
 } from '$lib/workouts/workouts';
 import { edit } from '$lib/workouts/undo.svelte';
+import { listSaved, newSaved } from '$lib/workouts/saved';
+import { loggedExercises } from '$lib/workouts/history';
+import { buildCsv } from '$lib/csv/export';
 import { updateSet } from '$lib/workouts/sets';
 
 const HOUR = 60 * 60 * 1000;
@@ -62,6 +65,29 @@ describe('workoutState and workoutLength', () => {
     const w = aWorkout(start, 40);
     expect(workoutState(w, at(start, 160).getTime())).toBe('ended');
     expect(workoutLength(w, at(start, 160).getTime())).toBe(40 * MIN);
+  });
+});
+
+describe('a saved workout', () => {
+  it('stays saved when changed, and is left out of the list, history and CSV', async () => {
+    const id = await newSaved();
+    await edit(id, () => updateWorkout(id, { name: 'Upper A' }));
+    const itemId = await addItem(id, 'Squat');
+    const [set] = await db.sets.where('itemId').equals(itemId).toArray();
+    await edit(id, () => updateSet(set.id, { weight: 100, reps: 5 }));
+    expect(await db.workouts.get(id)).toMatchObject({ saved: true, planned: true, date: '' });
+    expect(workoutState((await db.workouts.get(id))!)).toBe('planned');
+    expect(await listWorkouts()).toEqual([]);
+    expect(await loggedExercises()).toEqual([]);
+    expect((await buildCsv('kg')).split('\n').slice(1).filter(Boolean)).toEqual([]);
+    expect((await listSaved()).map((s) => [s.workout.name, s.exerciseNames])).toEqual([['Upper A', ['Squat']]]);
+  });
+
+  it('goes when left empty, and stays once named', async () => {
+    expect(await dropIfEmpty(await newSaved())).toBe(true);
+    const id = await newSaved();
+    await updateWorkout(id, { name: 'Upper A' });
+    expect(await dropIfEmpty(id)).toBe(false);
   });
 });
 

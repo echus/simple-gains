@@ -12,10 +12,11 @@ export function firstPosition(): string {
 export type SetField = 'weight' | 'reps' | 'seconds' | 'distance';
 
 /** A copy of a set's values, not done. Time and distance only if it has them, as cardio does. */
-export function valuesOf(set: WorkoutSet): Pick<WorkoutSet, 'weight' | 'reps' | 'seconds' | 'distance' | 'isWarmup'> {
+export function valuesOf(set: WorkoutSet): Pick<WorkoutSet, 'weight' | 'reps' | 'repsMin' | 'repsMax' | 'seconds' | 'distance' | 'isWarmup'> {
   return {
     weight: set.weight,
     reps: set.reps,
+    ...(set.repsMin != null && { repsMin: set.repsMin, repsMax: set.repsMax }),
     ...(set.seconds !== undefined && { seconds: set.seconds }),
     ...(set.distance !== undefined && { distance: set.distance }),
     isWarmup: set.isWarmup,
@@ -55,7 +56,7 @@ export async function moveSet(id: string, beforeId: string | null): Promise<void
   });
 }
 
-export async function updateSet(id: string, changes: Partial<Pick<WorkoutSet, SetField | 'isWarmup' | 'done'>>): Promise<void> {
+export async function updateSet(id: string, changes: Partial<Pick<WorkoutSet, SetField | 'repsMin' | 'repsMax' | 'isWarmup' | 'done'>>): Promise<void> {
   await db.sets.update(id, changes);
 }
 
@@ -87,7 +88,7 @@ export function startTyping(id: string, field: SetField) {
  * followersOf) that isn't done takes the new value while it's blank or still had the value it
  * had when typing began. A set given a value of its own keeps it.
  */
-export async function updateSetAndBelow(id: string, changes: Partial<Pick<WorkoutSet, SetField>>): Promise<void> {
+export async function updateSetAndBelow(id: string, changes: Partial<Pick<WorkoutSet, SetField | 'repsMin' | 'repsMax'>>): Promise<void> {
   await db.transaction('rw', db.sets, async () => {
     const set = await db.sets.get(id);
     if (!set) return;
@@ -99,7 +100,9 @@ export async function updateSetAndBelow(id: string, changes: Partial<Pick<Workou
       if (!typing.has(key)) typing.set(key, followersOf(set, below, field));
       const ids = new Set(typing.get(key));
       for (const later of below)
-        if (ids.has(later.id) && !later.done && later.isWarmup === set.isWarmup) await db.sets.update(later.id, { [field]: changes[field] });
+        if (ids.has(later.id) && !later.done && later.isWarmup === set.isWarmup)
+          // Reps go with their range, if any
+          await db.sets.update(later.id, field === 'reps' && 'repsMin' in changes ? { reps: changes.reps, repsMin: changes.repsMin, repsMax: changes.repsMax } : { [field]: changes[field] });
     }
   });
 }
@@ -136,6 +139,29 @@ export function parseReps(text: string): number | null | undefined {
   if (!t) return null;
   if (!/^\d+$/.test(t)) return undefined;
   return Number(t);
+}
+
+/**
+ * Typed reps in a saved workout: a number, or a range to aim for - "10-12", "10–12" or "10 to
+ * 12". Null when blank, undefined for anything else.
+ */
+export function parseRepsGoal(text: string): Pick<WorkoutSet, 'reps' | 'repsMin' | 'repsMax'> | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  const range = t.match(/^(\d+)\s*(?:-|–|—|to)\s*(\d+)$/i);
+  if (range) {
+    const [min, max] = [Number(range[1]), Number(range[2])];
+    if (min >= max) return min === max ? { reps: min, repsMin: null, repsMax: null } : undefined;
+    return { reps: null, repsMin: min, repsMax: max };
+  }
+  const reps = parseReps(t);
+  return reps == null ? reps : { reps, repsMin: null, repsMax: null };
+}
+
+/** A set's reps to show: its own, or the range to aim for - "10–12". */
+export function formatReps(set: Pick<WorkoutSet, 'reps' | 'repsMin' | 'repsMax'>): string {
+  if (set.reps == null && set.repsMin != null) return `${set.repsMin}–${set.repsMax}`;
+  return formatNumber(set.reps);
 }
 
 /** A weight or reps for its field. Minus as typed, so it reads back the same. */

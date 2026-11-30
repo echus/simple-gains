@@ -15,11 +15,13 @@ const END_AFTER = 2 * 60 * 60 * 1000;
 export type WorkoutState = 'going' | 'paused' | 'ended' | 'planned' | 'missed';
 
 /** What decides a workout's state: its last change, and for a planned one its day. */
-type StateOf = Pick<Workout, 'lastActivityAt'> & Partial<Pick<Workout, 'date' | 'planned'>>;
+type StateOf = Pick<Workout, 'lastActivityAt'> & Partial<Pick<Workout, 'date' | 'planned' | 'saved'>>;
 
 /** Whether a workout is going (changed in the last 10 minutes), paused or ended (two hours). */
 export function workoutState(workout: StateOf, now = Date.now()): WorkoutState {
-  // Planned and not started: still to come today or later, missed once its day is gone
+  // Planned and not started: still to come today or later, missed once its day is gone. A saved
+  // workout has no day and is always planned
+  if (workout.saved) return 'planned';
   if (workout.planned) return workout.date! < localDate(new Date(now)) ? 'missed' : 'planned';
   const idle = now - Date.parse(workout.lastActivityAt);
   return idle < PAUSE_AFTER ? 'going' : idle < END_AFTER ? 'paused' : 'ended';
@@ -35,7 +37,7 @@ export function workoutLength(workout: StateOf & Pick<Workout, 'createdAt'>, now
 /** Notes a change to a workout, while it hasn't ended. Call inside a transaction. */
 export async function markActivity(id: string, now = new Date()): Promise<void> {
   const workout = await db.workouts.get(id);
-  if (!workout) return;
+  if (!workout || workout.saved) return; // a saved workout never starts
   if (workout.planned) return startPlanned(workout, now);
   if (workoutState(workout, now.getTime()) !== 'ended') {
     await db.workouts.update(id, { lastActivityAt: now.toISOString() });
@@ -117,7 +119,7 @@ export async function dropIfEmpty(id: string): Promise<boolean> {
   return db.transaction('rw', db.workouts, db.items, async () => {
     const workout = await db.workouts.get(id);
     if (!workout || workout.notes.trim()) return false;
-    if (workout.name.trim() && workout.name !== defaultName(workout.date)) return false;
+    if (workout.name.trim() && workout.name !== (workout.saved ? '' : defaultName(workout.date))) return false;
     if ((await db.items.where('workoutId').equals(id).count()) > 0) return false;
     await db.workouts.delete(id);
     return true;
@@ -202,10 +204,10 @@ export async function workoutOnDay(date: string, n: number): Promise<string | un
   return day[n - 1]?.id;
 }
 
-/** Every workout newest first, with the names of its exercises in order. */
+/** Every workout on a day, newest first, with the names of its exercises in order. Not saved ones. */
 export async function listWorkouts(): Promise<WorkoutSummary[]> {
   return db.transaction('r', db.workouts, db.items, async () => {
-    const [workouts, items] = await Promise.all([db.workouts.toArray(), db.items.toArray()]);
+    const [workouts, items] = await Promise.all([db.workouts.filter((w) => !w.saved).toArray(), db.items.toArray()]);
     const byWorkout = new Map<string, WorkoutItem[]>();
     for (const item of items) byWorkout.set(item.workoutId, [...(byWorkout.get(item.workoutId) ?? []), item]);
     return workouts.sort(byNewest).map((workout) => ({

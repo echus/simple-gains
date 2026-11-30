@@ -11,6 +11,9 @@ import {
   moveSet,
   parseDistance,
   parseReps,
+  parseRepsGoal,
+  formatReps,
+  valuesOf,
   parseTime,
   parseWeight,
   setLabels,
@@ -57,6 +60,28 @@ describe('parseReps', () => {
     expect(parseReps('')).toBeNull();
     expect(parseReps('8.5')).toBeUndefined();
     expect(parseReps('-1')).toBeUndefined();
+  });
+});
+
+describe('parseRepsGoal', () => {
+  it('reads a number or a range to aim for', () => {
+    expect(parseRepsGoal('8')).toEqual({ reps: 8, repsMin: null, repsMax: null });
+    for (const text of ['10-12', '10–12', '10 - 12', '10 to 12']) expect(parseRepsGoal(text), text).toEqual({ reps: null, repsMin: 10, repsMax: 12 });
+    expect(parseRepsGoal('10-10')).toEqual({ reps: 10, repsMin: null, repsMax: null });
+    expect(parseRepsGoal('')).toBeNull();
+    for (const text of ['12-10', '10-', 'abc', '1.5', '-3']) expect(parseRepsGoal(text), text).toBeUndefined();
+  });
+
+  it('shows a range with a dash, or the reps', () => {
+    expect(formatReps({ reps: null, repsMin: 10, repsMax: 12 })).toBe('10–12');
+    expect(formatReps({ reps: 8, repsMin: null, repsMax: null })).toBe('8');
+    expect(formatReps({ reps: null })).toBe('');
+  });
+
+  it('copies a range with the set, and leaves it off a set without one', () => {
+    const set = { id: 's', itemId: 'i', position: 'a', weight: 60, reps: null, repsMin: 10, repsMax: 12, isWarmup: false, done: false };
+    expect(valuesOf(set)).toEqual({ weight: 60, reps: null, repsMin: 10, repsMax: 12, isWarmup: false });
+    expect(valuesOf({ ...set, reps: 8, repsMin: null, repsMax: null })).toEqual({ weight: 60, reps: 8, isWarmup: false });
   });
 });
 
@@ -209,6 +234,15 @@ describe('updateSetAndBelow', () => {
   }
   const values = async (sets: { id: string }[]) =>
     Promise.all(sets.map(async (s) => { const r = (await db.sets.get(s.id))!; return [r.weight, r.reps]; }));
+
+  it('fills the sets below with a range to aim for, and a number in its place', async () => {
+    const sets = await fourSets();
+    await updateSetAndBelow(sets[0].id, { reps: null, repsMin: 10, repsMax: 12 });
+    const ranges = async () => Promise.all(sets.map(async (s) => formatReps((await db.sets.get(s.id))!)));
+    expect(await ranges()).toEqual(['10–12', '10–12', '10–12', '10–12']);
+    await updateSetAndBelow(sets[0].id, { reps: 8, repsMin: null, repsMax: null });
+    expect(await ranges()).toEqual(['8', '8', '8', '8']);
+  });
 
   it('fills the blank sets below', async () => {
     const sets = await fourSets();
