@@ -134,7 +134,8 @@ const ROWS: Row[] = [
   ['farmers_walk', "Farmer's walk", 'carry', 'dumbbell', ['forearms', 'traps'], ['farmers carry', 'farmer carry']],
   ['suitcase_carry', 'Suitcase carry', 'carry', 'dumbbell', ['abdominals', 'forearms']],
 
-  // Cardio: logged with time and distance, not weight and reps
+  // Cardio: logged with time and distance, not weight and reps. Yoga and Pilates go here too -
+  // they are logged as a time
   ['running', 'Running', 'cardio', 'bodyweight', [], ['run', 'jog', 'jogging', 'outdoor run']],
   ['treadmill', 'Treadmill', 'cardio', 'machine', [], ['treadmill run', 'treadmill walk', 'incline walk']],
   ['stationary_bike', 'Stationary bike', 'cardio', 'machine', [], ['exercise bike', 'bike', 'spin bike']],
@@ -160,6 +161,8 @@ const ROWS: Row[] = [
   ['boxing', 'Boxing', 'cardio', 'bodyweight', [], ['boxing class', 'bag work', 'heavy bag', 'kickboxing']],
   ['aerobics', 'Aerobics', 'cardio', 'bodyweight', [], ['aerobics class', 'step aerobics', 'step class']],
   ['dance', 'Dance', 'cardio', 'bodyweight', [], ['dancing', 'dance class', 'zumba']],
+  ['yoga', 'Yoga', 'cardio', 'bodyweight', [], ['yoga class', 'hot yoga', 'vinyasa', 'yin yoga', 'power yoga']],
+  ['pilates', 'Pilates', 'cardio', 'bodyweight', [], ['pilates class', 'mat pilates', 'reformer pilates', 'reformer']],
 ];
 
 export const BUILT_IN: BuiltInExercise[] = ROWS.map(([id, displayName, movement, equipment, primaryMuscles, aliases = [], extra = {}]) => ({

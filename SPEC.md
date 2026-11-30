@@ -627,10 +627,11 @@ The exercises that ship with the app. Any other exercise is a custom one, made f
 matches none (see Matching).
 
 
-- About 100 common lifts and 25 cardio exercises, written by hand in `built-in.ts` - id, display
+- About 100 common lifts and 27 cardio exercises, written by hand in `built-in.ts` - id, display
   name, `movement`, `equipment`, `primaryMuscles`, `grip`, `angle` and aliases
 - Cardio covers machines, outdoor sessions and classes, e.g. Treadmill, Air bike, Cycling, Spin
   class and HIIT. A plain "Cardio" is there for a session with no name of its own
+- Yoga and Pilates are cardio too - they are logged as a time
 - No assisted exercises yet - an assisted lift stores its weight as a negative number, and the
   "assist" field that does that is not built
 - `movement` is one of squat, hinge, lunge, horizontal push, vertical push, horizontal pull,

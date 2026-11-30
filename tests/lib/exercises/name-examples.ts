@@ -87,6 +87,8 @@ export const EXAMPLES: Example[] = [
   ['bike ride', 'cycling', 'auto'],
   ['HIIT', 'hiit', 'auto'],
   ['ski erg', 'ski_erg', 'auto'],
+  ['hot yoga', 'yoga', 'auto'],
+  ['reformer pilates', 'pilates', 'auto'],
 
   // Half typed, or one word short: listed, not taken. The start of a word is never enough
   ['abs', null, 'ask'],
