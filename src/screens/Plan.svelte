@@ -120,15 +120,21 @@
     if (draft) draft.days = draft.days.filter((d) => d.key !== key);
   }
 
-  // The templates to add to the day: those that match what's typed and aren't on it already
-  const matching = $derived(
-    adding === null
-      ? []
-      : sources.filter(
-          ({ workout }) =>
-            (workout.name || 'Template').toLowerCase().includes(query.trim().toLowerCase()) && !onDay(adding!).some((d) => d.from === workout.id),
-        ),
-  );
+  // The template that what's typed finds, not on the day already: one whose name starts with it,
+  // else one with it inside. Nothing typed finds nothing
+  const found = $derived.by(() => {
+    const typed = query.trim().toLowerCase();
+    if (adding === null || !typed) return undefined;
+    const free = sources.filter(({ workout }) => !onDay(adding!).some((d) => d.from === workout.id));
+    const name = (s: SavedSummary) => (s.workout.name || 'Template').toLowerCase();
+    return free.find((s) => name(s).startsWith(typed)) ?? free.find((s) => name(s).includes(typed));
+  });
+
+  /** What shows grey after the typing: the rest of the name, or the whole name after an arrow. */
+  function completion(s: SavedSummary): string {
+    const name = s.workout.name || 'Template';
+    return name.toLowerCase().startsWith(query.toLowerCase()) ? name.slice(query.length) : ` → ${name}`;
+  }
   const nameOf = (from: string) => sources.find((s) => s.workout.id === from)?.workout.name || 'Template';
   let over = $state<number | null>(null); // the day a template is dragged over
 
@@ -310,36 +316,29 @@
                 >
               {/each}
               {#if adding === day.weekday}
-                <span class="adding" onfocusout={(e) => stopAdding(e, day.weekday)}>
+                <!-- A pill as the day's templates are, typed in as a tag. The template it finds
+                     finishes the typing in grey: Enter or Tab takes it -->
+                {@const rest = found ? completion(found) : ''}
+                <span class="chip typing" onfocusout={(e) => stopAdding(e, day.weekday)}>
+                  <span class="ghost" aria-hidden="true"><span class="typed">{query}</span>{rest}</span>
                   <input
                     class="find"
-                    placeholder="Template"
+                    placeholder={sources.length ? 'Template' : 'No templates yet'}
                     aria-label="Find a template for {day.long}"
                     autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
                     enterkeyhint="done"
+                    style:width="{Math.max((query + rest).length, sources.length ? 8 : 16) + 1}ch"
                     bind:value={query}
                     onkeydown={(e) => {
-                      if (e.key === 'Enter') {
+                      if ((e.key === 'Enter' || (e.key === 'Tab' && query)) && found) {
                         e.preventDefault();
-                        if (matching[0]) addTemplate(matching[0].workout.id, day.weekday);
-                      } else if (e.key === 'Escape') adding = null;
+                        addTemplate(found.workout.id, day.weekday);
+                      } else if (e.key === 'Enter') e.preventDefault();
+                      else if (e.key === 'Escape') adding = null;
                     }}
                   />
-                  <span class="found" role="group" aria-label="Templates for {day.long}">
-                    {#each matching as { workout } (workout.id)}
-                      <!-- Held down, the field keeps focus, so the keyboard stays up -->
-                      <button
-                        type="button"
-                        class="match"
-                        onpointerdown={(e) => e.preventDefault()}
-                        onclick={() => addTemplate(workout.id, day.weekday)}><Icon svg={ui.plus} size={10} />{workout.name || 'Template'}</button
-                      >
-                    {:else}
-                      <span class="none">
-                        {#if sources.length}No template called that{:else}No templates yet. <a href={planPath()} onclick={() => (planTab.value = 'saved')}>Make one</a>{/if}
-                      </span>
-                    {/each}
-                  </span>
                 </span>
               {:else}
                 <!-- Opened as it's pressed: on release, another day's field closing could have moved
@@ -567,55 +566,36 @@
     cursor: text;
   }
 
-  /* The field to find a template, inline with the day's templates as a tag being typed, and the
-     ones it finds under it */
-  .adding {
-    flex: 1 1 100%;
-    display: grid;
-    gap: 6px;
+  /* The pill being typed in: the field over the grey rest of the name it finds */
+  .typing {
+    position: relative;
+    padding: 4px 10px;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    background: none;
+    cursor: text;
+  }
+
+  .ghost {
+    position: absolute;
+    inset: 4px 10px;
+    color: var(--muted);
+    white-space: pre;
+    pointer-events: none;
+  }
+
+  .typed {
+    visibility: hidden;
   }
 
   .find {
+    position: relative;
     min-width: 0;
-    padding: 4px 10px;
+    padding: 0;
     border: none;
-    border-radius: 999px;
-    outline: 1px solid var(--border-strong);
+    outline: none;
     background: none;
     color: inherit;
     font: inherit;
-    font-size: 0.9rem;
-  }
-
-  .found {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  /* Unlike a template on a day: a + in place of its ×, and only an edge */
-  .match {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border: none;
-    border-radius: 999px;
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    color: inherit;
-    font: inherit;
-    font-size: 0.9rem;
-    cursor: pointer;
-  }
-
-  .match:hover {
-    background: var(--tint-focus);
-  }
-
-  .none {
-    color: var(--muted);
-    font-size: 0.9rem;
   }
 
   /* A template on a day: held and dragged to another */

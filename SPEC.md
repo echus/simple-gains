@@ -484,9 +484,10 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a t
   day moves back to its Monday
 - A new block starts next Monday, or today on a Monday, for 4 weeks. 1 to 52 weeks
 - The week is a row for each day, its templates as chips. A day with none says "Rest"
-- A tap in a day's empty space opens a field there to find a template by name, as a tag is
-  typed. The templates that match show under it - a tap or Enter adds one to that day. It stays
-  open for another until focus leaves it. With no templates yet, it links to the Templates tab
+- A tap in a day's empty space puts a pill there, as the day's templates are, to type a template's
+  name in, as a tag. The template found finishes the typing in grey - one whose name starts with
+  what's typed, else one with it inside - and Enter or Tab adds it. The pill stays for another
+  until focus leaves it. No list - the grey name is the only hint
 - Chips are dragged from one day to another - or moved a day at a time with the up and down
   arrows. The × on a chip takes it off. A template goes on a day once - its copies would be one
 
