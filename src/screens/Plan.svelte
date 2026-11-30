@@ -11,7 +11,7 @@
   import { go, planPath, savedPath } from '$lib/ui/routes.svelte';
   import { plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
-  import { adoptSources, blockEnd, blockWeek, deleteBlock, refreshCopies, saveBlock } from '$lib/workouts/blocks';
+  import { adoptSources, blockEnd, blockWeek, deleteBlock, saveBlock } from '$lib/workouts/blocks';
   import { addDays, formatDate, localDate, mondayOf } from '$lib/workouts/dates';
   import { listSaved, newSaved, type SavedSummary } from '$lib/workouts/saved';
 
@@ -61,11 +61,8 @@
   }
 
   // Blocks from before saved workouts repeat logged ones: they're turned over first (see
-  // adoptSources), so the list and the editor only ever see saved workouts. Then the copies not
-  // started catch up with their saved workouts, in case the app closed before leaving one did it
-  const adopted = adoptSources().then(async () => {
-    for (const { workout } of await listSaved()) await refreshCopies(workout.id);
-  });
+  // adoptSources), so the list and the editor only ever see saved workouts
+  const adopted = adoptSources();
 
   // One block open: read once, as the screen opens (App keys it by id)
   $effect(() => {

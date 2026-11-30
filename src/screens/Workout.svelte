@@ -5,7 +5,7 @@
   import Icon from '../components/Icon.svelte';
   import TextField from '../components/TextField.svelte';
   import { formatDate, formatElapsed, formatTime } from '$lib/workouts/dates';
-  import { afterEdits, clearHistory, edit } from '$lib/workouts/undo.svelte';
+  import { afterEdits, clearHistory, edit, history } from '$lib/workouts/undo.svelte';
   import {
     deleteWorkout,
     dropIfEmpty,
@@ -22,7 +22,7 @@
   import { tick } from 'svelte';
   import { go, listPath, planPath, router } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
-  import { deleteSaved, refreshCopies } from '$lib/workouts/blocks';
+  import { deleteSaved, dropSavedIfEmpty, refreshCopies } from '$lib/workouts/blocks';
   import { planTab } from './Plan.svelte';
 
   // One workout: logging it and editing it later are the same screen. A saved workout too - a
@@ -44,8 +44,9 @@
   clearHistory();
 
   // Left with nothing in it: it goes, so stray taps on New don't fill the list. A saved workout
-  // left brings the block copies not started yet in line with it - once, not on each key, and
-  // after the last key's write
+  // changed on this visit brings the block copies not started yet in line with it - once, not
+  // on each key, and after the last key's write. Left unchanged, it leaves them be: a copy
+  // changed by hand keeps its changes until the plan itself changes
   // Kept as they were while open: by the time the screen goes, the route - and so its id - has
   // moved on
   const saved = $derived(!!loaded?.workout.saved);
@@ -54,10 +55,12 @@
     was = { id, saved };
   });
   onDestroy(() => {
+    const changed = history.canUndo || history.canRedo; // the history starts empty as it opens
     clearHistory();
     const { id: left, saved: planned } = was;
     afterEdits(async () => {
-      if (!(await dropIfEmpty(left)) && planned) await refreshCopies(left);
+      if (!planned) return void (await dropIfEmpty(left));
+      if (!(await dropSavedIfEmpty(left)) && changed) await refreshCopies(left);
     });
   });
 

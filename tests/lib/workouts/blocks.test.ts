@@ -1,7 +1,7 @@
 import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
-import { adoptSources, blockEnd, blockWeek, deleteBlock, deleteSaved, refreshCopies, saveBlock } from '$lib/workouts/blocks';
+import { adoptSources, blockEnd, blockWeek, deleteBlock, deleteSaved, dropSavedIfEmpty, refreshCopies, saveBlock } from '$lib/workouts/blocks';
 import { newSaved } from '$lib/workouts/saved';
 import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
@@ -182,6 +182,19 @@ describe('adoptSources', () => {
     const before = JSON.stringify(await db.changes.toArray());
     await adoptSources(NOW);
     expect(JSON.stringify(await db.changes.toArray())).toBe(before);
+  });
+});
+
+describe('dropSavedIfEmpty', () => {
+  it('drops a saved workout emptied out as deleteSaved does, and keeps one with anything in it', async () => {
+    const from = await upperA();
+    const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 1, days: [{ weekday: 1, from }] }, NOW);
+    expect(await dropSavedIfEmpty(from, NOW)).toBe(false);
+    await updateWorkout(from, { name: '', notes: '' });
+    for (const item of await db.items.where('workoutId').equals(from).toArray()) await db.items.delete(item.id);
+    expect(await dropSavedIfEmpty(from, NOW)).toBe(true);
+    expect((await db.blocks.get(id))!.days).toEqual([]);
+    expect(await copiesOf(id)).toEqual([]);
   });
 });
 

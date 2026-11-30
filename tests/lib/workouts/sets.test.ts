@@ -82,6 +82,8 @@ describe('parseRepsGoal', () => {
     const set = { id: 's', itemId: 'i', position: 'a', weight: 60, reps: null, repsMin: 10, repsMax: 12, isWarmup: false, done: false };
     expect(valuesOf(set)).toEqual({ weight: 60, reps: null, repsMin: 10, repsMax: 12, isWarmup: false });
     expect(valuesOf({ ...set, reps: 8, repsMin: null, repsMax: null })).toEqual({ weight: 60, reps: 8, isWarmup: false });
+    // Reps typed over a range: the range stays behind on the set, but isn't copied on
+    expect(valuesOf({ ...set, reps: 11 })).toEqual({ weight: 60, reps: 11, isWarmup: false });
   });
 });
 

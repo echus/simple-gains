@@ -436,7 +436,8 @@ them. It is made from scratch with New saved workout, never from a logged workou
 - Reps take a number or a range - "10-12", "10–12" or "10 to 12", shown "10–12". The reps field
   has the full keyboard - the number keypad has no dash
 - An exercise added fills its sets from last time, as in a workout
-- Left with no name and nothing in it, it goes - as a new workout does
+- Left with no name and nothing in it, it goes - as a new workout does. A block that repeated it
+  rests on those days
 - Delete in its ⋮ menu takes it away. A block that repeats it rests on those days, and its
   copies still to come go
 
@@ -493,9 +494,11 @@ Save
 - Saving writes only what changed - a planned copy the block still wants stays as it is, as
   another device may have started it. Its id comes from the block, the day and the saved workout
   it repeats, so a day changed to another workout gets a new copy
-- Leaving a saved workout brings its copies not started yet, from today on, in line with it -
-  name, exercises and sets. Once on leaving, after the last edit is written - not on each key. Opening Plan does it again for
-  every saved workout, in case the app closed first
+- Leaving a saved workout changed on that visit brings its copies not started yet, from today
+  on, in line with it - name, exercises and sets. Once on leaving, after the last edit is
+  written - not on each key
+- A copy changed by hand before its day keeps its changes until its saved workout changes - then
+  it takes the plan again
 - The copy's rows take ids from the copy and their place, so this writes only what changed and
   takes away what the plan no longer has
 - Workouts started or done stay as they are when the block or its saved workouts change, or the

@@ -174,6 +174,18 @@ export async function adoptSources(now = new Date()): Promise<void> {
   });
 }
 
+/**
+ * Deletes a saved workout left with no name, note or exercise - as a new workout left empty goes.
+ * Returns whether it did. As deleteSaved, so no block is left repeating nothing.
+ */
+export async function dropSavedIfEmpty(id: string, now = new Date()): Promise<boolean> {
+  const workout = await db.workouts.get(id);
+  if (!workout?.saved || workout.name.trim() || workout.notes.trim()) return false;
+  if ((await db.items.where('workoutId').equals(id).count()) > 0) return false;
+  await deleteSaved(id, now);
+  return true;
+}
+
 /** Deletes a saved workout. The blocks that repeat it rest on its days, their copies to come gone. */
 export async function deleteSaved(id: string, now = new Date()): Promise<void> {
   await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {

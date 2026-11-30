@@ -16,7 +16,7 @@ export function valuesOf(set: WorkoutSet): Pick<WorkoutSet, 'weight' | 'reps' | 
   return {
     weight: set.weight,
     reps: set.reps,
-    ...(set.repsMin != null && { repsMin: set.repsMin, repsMax: set.repsMax }),
+    ...(set.reps == null && set.repsMin != null && { repsMin: set.repsMin, repsMax: set.repsMax }), // a range only while no reps are typed
     ...(set.seconds !== undefined && { seconds: set.seconds }),
     ...(set.distance !== undefined && { distance: set.distance }),
     isWarmup: set.isWarmup,

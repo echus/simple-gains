@@ -14,7 +14,7 @@ test('plans from a saved workout with a range of reps, and starts it on its day'
   await page.getByRole('link', { name: 'simple gains' }).click();
   await expect(page.getByText('0 workouts in November')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Plan' }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Weeks').fill('2');
@@ -51,4 +51,46 @@ test('plans from a saved workout with a range of reps, and starts it on its day'
   await reps.fill('9');
   await exercise(page, 'Bench press').getByRole('button', { name: 'Set 1 done' }).click();
   await expect(page.getByLabel('Workout time')).toHaveText(/^\d+:\d{2}$/);
+});
+
+test('keeps a planned day changed by hand until its saved workout changes', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
+  await page.goto('/');
+  await saveWorkout(page, 'Upper A', [['Bench press', '60', '8']]);
+  await page.getByRole('tab', { name: 'Blocks' }).click();
+  await page.getByRole('link', { name: 'New block' }).click();
+  await page.getByLabel('Weeks').fill('1');
+  await page.getByRole('combobox', { name: 'Thursday' }).selectOption({ label: 'Upper A' });
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  // Thursday lighter, by hand
+  // The calendar keeps its month and day picked while the app is open: only the first visit picks
+  let picked = false;
+  const thursday = async () => {
+    await page.getByRole('link', { name: 'simple gains' }).click();
+    if (!picked) {
+      await page.getByRole('button', { name: 'Next month' }).click();
+      await page.getByRole('button', { name: /^1 planned workout on Thursday,? December 3$/ }).click();
+      picked = true;
+    }
+    await page.getByRole('list', { name: 'Workouts' }).getByRole('link').click();
+    return exercise(page, 'Bench press').getByLabel('Set 1 weight in kg');
+  };
+  await (await thursday()).fill('50');
+
+  // The saved workout opened and left as it was: Thursday keeps its weight
+  await page.getByRole('link', { name: 'simple gains' }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('tab', { name: 'Saved workouts' }).click();
+  await page.getByRole('list', { name: 'Saved workouts' }).getByRole('link').click();
+  await page.getByRole('link', { name: 'Done' }).click();
+  await expect(await thursday()).toHaveValue('50');
+
+  // Changed: Thursday takes the plan again
+  await page.getByRole('link', { name: 'simple gains' }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
+  await page.getByRole('list', { name: 'Saved workouts' }).getByRole('link').click();
+  await exercise(page, 'Bench press').getByLabel('Set 1 weight in kg').fill('65');
+  await page.getByRole('link', { name: 'Done' }).click();
+  await expect(await thursday()).toHaveValue('65');
 });

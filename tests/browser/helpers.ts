@@ -47,7 +47,7 @@ export async function reloadSaved(page: Page) {
  * with the weight and reps of its first set - a range like "10-12" too. Ends back on Plan.
  */
 export async function saveWorkout(page: Page, name: string, exercises: [string, string, string][]) {
-  await page.getByRole('link', { name: 'Plan' }).click();
+  await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await page.getByRole('tab', { name: 'Saved workouts' }).click();
   await page.getByRole('button', { name: 'New saved workout' }).click();
   await page.getByLabel('Workout name').fill(name);
