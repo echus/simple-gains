@@ -77,19 +77,11 @@
 
   async function startAdding(weekday: number) {
     adding = weekday;
-    picked = null;
     query = '';
     await tick();
-    document.querySelector<HTMLInputElement>('input.find')?.focus();
+    document.querySelector<HTMLInputElement>(`[data-weekday="${weekday}"] input`)?.focus();
   }
 
-  // The template tapped in the strip, shown in full under it with its ×
-  let picked = $state<number | null>(null);
-  const pickedPlace = $derived(draft?.days.find((d) => d.key === picked));
-  function pick(key: number) {
-    picked = picked === key ? null : key;
-    adding = null;
-  }
 
   // Focus gone from a day's field: it closes - unless another day's has opened meanwhile, as the
   // field going takes its focus with it. Left by a press elsewhere, it closes once the press is
@@ -108,7 +100,7 @@
     if (!draft || onDay(weekday).some((d) => d.from === from)) return;
     draft.days = [...draft.days, { key: nextKey++, from, weekday }];
     query = '';
-    document.querySelector<HTMLInputElement>('input.find')?.focus();
+    document.querySelector<HTMLInputElement>(`[data-weekday="${weekday}"] input`)?.focus();
   }
 
   const onDay = (weekday: number) => draft?.days.filter((d) => d.weekday === weekday) ?? [];
@@ -127,7 +119,6 @@
 
   function removeTemplate(key: number) {
     if (draft) draft.days = draft.days.filter((d) => d.key !== key);
-    picked = null;
   }
 
   // The template that what's typed finds, not on the day already: one whose name starts with it,
@@ -314,96 +305,72 @@
         <span class="ends">to {formatDate(blockEnd({ start, weeks }))}</span>
       </p>
 
-      <!-- The week as a strip of days, as the calendar's. A template is dragged from one to
-           another, or moved with the arrow keys. A tap on one shows it in full under the strip
-           with its ×; a tap on a day's empty slot opens a field there to add one -->
-      <ul class="strip" aria-label="Week">
+      <!-- A row for each day. A template is dragged from one to another, or moved with the
+           arrow keys. The space after a day's templates adds one -->
+      <ul class="week" aria-label="Week">
         {#each WEEKDAYS as day (day.weekday)}
           {@const placed = onDay(day.weekday)}
-          <li class="col" class:over={over === day.weekday} data-weekday={day.weekday} aria-label={day.long}>
-            <span class="day-name" aria-hidden="true">{day.short}</span>
-            {#each placed as p (p.key)}
-              <span
-                class="tile"
-                class:picked={picked === p.key}
-                role="button"
-                tabindex="0"
-                data-key={p.key}
-                aria-label="{nameOf(p.from)} on {day.long}. Drag or use the arrow keys to move it"
-                aria-pressed={picked === p.key}
-                use:dayDrag={{ weekday: p.weekday, over: (w) => (over = w), move: (w) => moveTemplate(p.key, w) }}
-                onclick={() => pick(p.key)}
-                onkeydown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+          <li class="day" class:over={over === day.weekday} data-weekday={day.weekday} aria-label={day.long}>
+            <span class="day-name">{day.short}</span>
+            <span class="slots">
+              {#each placed as p (p.key)}
+                <span
+                  class="chip"
+                  role="button"
+                  tabindex="0"
+                  data-key={p.key}
+                  aria-label="{nameOf(p.from)} on {day.long}. Drag or use the arrow keys to move it"
+                  use:dayDrag={{ weekday: p.weekday, over: (w) => (over = w), move: (w) => moveTemplate(p.key, w) }}
+                  >{nameOf(p.from)}<button type="button" class="remove" aria-label="Take {nameOf(p.from)} off {day.long}" onclick={() => removeTemplate(p.key)}
+                    ><Icon svg={ui.x} size={10} /></button
+                  ></span
+                >
+              {/each}
+              {#if adding === day.weekday}
+                <!-- A pill as the day's templates are, typed in as a tag. The template it finds
+                     finishes the typing in grey: Enter or Tab takes it -->
+                {@const rest = found ? completion(found) : ''}
+                <span class="chip typing" onfocusout={(e) => stopAdding(e, day.weekday)}>
+                  <span class="ghost" aria-hidden="true"><span class="typed">{query}</span>{rest}</span>
+                  <input
+                    class="find"
+                    placeholder={sources.length ? 'Template' : 'No templates yet'}
+                    aria-label="Find a template for {day.long}"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    enterkeyhint="done"
+                    style:width="{Math.max((query + rest).length, sources.length ? 8 : 16) + 1}ch"
+                    bind:value={query}
+                    onkeydown={(e) => {
+                      if ((e.key === 'Enter' || (e.key === 'Tab' && query)) && found) {
+                        e.preventDefault();
+                        addTemplate(found.workout.id, day.weekday);
+                      } else if (e.key === 'Enter') e.preventDefault();
+                      else if (e.key === 'Escape') adding = null;
+                    }}
+                  />
+                </span>
+              {:else}
+                <!-- Opened as it's pressed: on release, another day's field closing could have moved
+                     the rows from under the finger -->
+                <button
+                  type="button"
+                  class="space"
+                  aria-label="Add a template on {day.long}"
+                  onpointerdown={(e) => {
+                    if (e.button !== 0) return;
                     e.preventDefault();
-                    pick(p.key);
-                  }
-                }}><span class="tile-name">{nameOf(p.from)}</span></span
-              >
-            {/each}
-            <!-- Opened as it's pressed: on release, a field closing could have moved what's under
-                 the finger -->
-            <button
-              type="button"
-              class="slot"
-              class:short={placed.length > 0}
-              class:open={adding === day.weekday}
-              aria-label="Add a template on {day.long}"
-              onpointerdown={(e) => {
-                if (e.button !== 0) return;
-                e.preventDefault();
-                startAdding(day.weekday);
-              }}
-              onclick={() => startAdding(day.weekday)}>{#if placed.length}<Icon svg={ui.plus} size={10} />{/if}</button
-            >
+                    startAdding(day.weekday);
+                  }}
+                  onclick={() => startAdding(day.weekday)}
+                  >{placed.length ? '' : 'Rest'}</button
+                >
+              {/if}
+            </span>
           </li>
         {/each}
       </ul>
-
-      <!-- Under the strip: the field to add to a day, or the template tapped, in full -->
-      {#if adding !== null}
-        {@const weekday = adding}
-        {@const rest = found ? completion(found) : ''}
-        <div class="below" onfocusout={(e) => stopAdding(e, weekday)}>
-          <span class="below-day">{WEEKDAYS[weekday - 1].long}</span>
-          <!-- A pill typed in as a tag. The template it finds finishes the typing in grey: Enter or
-               Tab takes it -->
-          <span class="chip typing">
-            <span class="ghost" aria-hidden="true"><span class="typed">{query}</span>{rest}</span>
-            <input
-              class="find"
-              placeholder={sources.length ? 'Template' : 'No templates yet'}
-              aria-label="Find a template for {WEEKDAYS[weekday - 1].long}"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              enterkeyhint="done"
-              style:width="{Math.max((query + rest).length, sources.length ? 8 : 16) + 1}ch"
-              bind:value={query}
-              onkeydown={(e) => {
-                if ((e.key === 'Enter' || (e.key === 'Tab' && query)) && found) {
-                  e.preventDefault();
-                  addTemplate(found.workout.id, weekday);
-                } else if (e.key === 'Enter') e.preventDefault();
-                else if (e.key === 'Escape') adding = null;
-              }}
-            />
-          </span>
-        </div>
-      {:else if pickedPlace}
-        {@const day = WEEKDAYS[pickedPlace.weekday - 1]}
-        <div class="below">
-          <span class="below-day">{day.long}</span>
-          <span class="chip"
-            >{nameOf(pickedPlace.from)}<button
-              type="button"
-              class="remove"
-              aria-label="Take {nameOf(pickedPlace.from)} off {day.long}"
-              onclick={() => removeTemplate(pickedPlace.key)}><Icon svg={ui.x} size={10} /></button
-            ></span
-          >
-        </div>
-      {/if}
 
       <div class="buttons">
         <button class="action primary" type="submit" disabled={saving}>Save</button>
@@ -614,108 +581,60 @@
     cursor: pointer;
   }
 
-  /* The week: seven columns as the calendar's, each day's templates as tiles */
-  .strip {
+  /* The week: a row for each day, its templates as chips */
+  .week {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 2px;
-    margin: 4px -6px 0; /* into the panel's edge: every bit of width counts on a phone */
+    margin: 4px 0 0;
     padding: 0;
     list-style: none;
   }
 
-  li.col {
-    display: grid;
-    align-content: start;
-    gap: 4px;
-    min-width: 0;
-    padding: 2px;
-    border-radius: 9px;
-    overflow: visible; /* a tile dragged out of it stays in sight */
+  li.day {
+    overflow: visible; /* a chip dragged out of it stays in sight */
   }
 
-  .col.over {
+  .day {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    min-height: 40px;
+    padding: 0 6px;
+  }
+
+  .day + .day {
+    border-top: 1px solid var(--hairline);
+  }
+
+  .day.over {
     background: var(--tint-focus);
   }
 
   .day-name {
     color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 500;
-    text-align: center;
-  }
-
-  /* A long name wraps, and stops at three lines - a tap shows it in full */
-  .tile {
-    padding: 6px 1px;
-    border-radius: 7px;
-    background: var(--fill-done);
-    font-size: 0.72rem;
-    line-height: 1.25;
-    text-align: center;
-    cursor: grab;
-    touch-action: none; /* a finger drags it, not the page */
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  .tile-name {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow-wrap: break-word; /* a word broken only when it can't fit a line of its own */
-    hyphens: auto;
-  }
-
-  .tile.picked {
-    box-shadow: inset 0 0 0 1.5px var(--done-ink);
-  }
-
-  .tile:global(.dragging) {
-    position: relative;
-    z-index: 2;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
-    cursor: grabbing;
-  }
-
-  /* A day's empty slot: tall while the day rests, a small + under its templates */
-  .slot {
-    display: grid;
-    place-items: center;
-    min-height: 64px;
-    padding: 0;
-    border: 1px dashed var(--border-strong);
-    border-radius: 7px;
-    background: none;
-    color: var(--muted);
-    cursor: pointer;
-  }
-
-  .slot.short {
-    min-height: 22px;
-    border-color: transparent;
-  }
-
-  .slot.open {
-    border-style: solid;
-    border-color: var(--text);
-  }
-
-  /* Under the strip: the day, then its field or the template tapped */
-  .below {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    min-height: 32px;
-  }
-
-  .below-day {
-    color: var(--muted);
     font-size: 0.85rem;
     font-weight: 500;
+  }
+
+  .slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px 0;
+  }
+
+  /* The rest of a day's row, after its templates: a tap there adds one */
+  .space {
+    flex: 1 1 40px;
+    align-self: stretch;
+    min-height: 32px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: text;
   }
 
   /* The pill being typed in: the field over the grey rest of the name it finds */
@@ -750,7 +669,7 @@
     font: inherit;
   }
 
-  /* The template tapped, in full with its ×, and the field typed in: pills */
+  /* A template on a day: held and dragged to another */
   .chip {
     display: inline-flex;
     align-items: center;
@@ -759,6 +678,18 @@
     border-radius: 999px;
     background: var(--fill-quiet);
     font-size: 0.9rem;
+    cursor: grab;
+    touch-action: none; /* a finger drags it, not the page */
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .chip:global(.dragging) {
+    position: relative;
+    z-index: 2;
+    background: var(--surface);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+    cursor: grabbing;
   }
 
   .remove {

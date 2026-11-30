@@ -71,7 +71,7 @@ test('keeps a planned day changed by hand until its template changes', async ({ 
   await addToDay(page, 'Monday', 'Upper A');
   // Moved to Thursday with the arrow keys, a day at a time
   await page.getByRole('button', { name: /^Upper A on Monday/ }).focus();
-  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toBeFocused();
   await page.getByRole('button', { name: 'Save' }).click();
 

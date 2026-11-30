@@ -486,15 +486,13 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a t
 - The week leads the editor - the rest is detail. The name is its title, and under it one quiet
   line says how long and from when: "− 4 weeks + from Mon, Nov 30 to Sun, Dec 27". − and + step
   the weeks, and a tap on the date opens the browser's date picker
-- The week is a strip of seven columns, as the calendar's rows - each day's templates as tiles.
-  A long name wraps and stops at three lines. A day can have more than one - they stack
-- A tap on a tile shows it in full under the strip, with an × to take it off. A tap on a day's
-  empty slot - or the + under its tiles - opens a field there instead: a pill to type a
-  template's name in, as a tag. The template found finishes the typing in grey - one whose name
-  starts with what's typed, else one with it inside - and Enter or Tab adds it. The field stays
-  for another until focus leaves it. No list - the grey name is the only hint
-- Tiles are dragged from one day to another - or moved a day at a time with the left and right
-  arrows. A template goes on a day once - its copies would be one
+- The week is a row for each day, its templates as chips. A day with none says "Rest"
+- A tap in a day's empty space puts a pill there, as the day's templates are, to type a template's
+  name in, as a tag. The template found finishes the typing in grey - one whose name starts with
+  what's typed, else one with it inside - and Enter or Tab adds it. The pill stays for another
+  until focus leaves it. No list - the grey name is the only hint
+- Chips are dragged from one day to another - or moved a day at a time with the up and down
+  arrows. The × on a chip takes it off. A template goes on a day once - its copies would be one
 
 ```
 Save

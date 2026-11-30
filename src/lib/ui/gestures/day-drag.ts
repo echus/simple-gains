@@ -1,6 +1,6 @@
 // Dragging a workout in a block's week from one day to another, with a mouse or a finger. The
-// tile follows the pointer and the day under it is marked; letting go moves it there. Left and
-// right arrows move it a day at a time, for a keyboard. Days are elements with data-weekday. A
+// chip follows the pointer and the day under it is marked; letting go moves it there. Up and
+// down arrows move it a day at a time, for a keyboard. Days are elements with data-weekday. A
 // press that doesn't move is a tap - its click goes on as usual; after a drag it doesn't.
 
 export interface DayDragOptions {
@@ -60,7 +60,7 @@ export function dayDrag(chip: HTMLElement, initial: DayDragOptions) {
   }
 
   function key(e: KeyboardEvent) {
-    const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
     if (!step || e.target !== chip) return;
     e.preventDefault();
     const day = options.weekday + step;

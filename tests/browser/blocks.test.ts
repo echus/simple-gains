@@ -48,8 +48,6 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   // Thursdays become rest
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
-  // A tap shows it in full under the week, with its ×
-  await page.getByRole('button', { name: /^Upper A on Thursday/ }).click();
   await page.getByRole('button', { name: 'Take Upper A off Thursday' }).click();
   await expect(page.getByRole('listitem', { name: 'Thursday' })).not.toContainText('Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
