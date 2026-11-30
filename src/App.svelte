@@ -65,6 +65,10 @@
   {#key router.route.block}
     <Plan id={router.route.block} />
   {/key}
+{:else if router.route.screen === 'saved'}
+  {#key router.route.id}
+    <Workout id={router.route.id} />
+  {/key}
 {:else if router.route.screen === 'workout'}
   <!-- The link names a day and a number in it: found once as the screen opens, so the screen
        stays on that workout even if the day's numbers change. No workout there: '' shows that -->

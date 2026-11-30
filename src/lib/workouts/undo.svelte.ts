@@ -127,6 +127,9 @@ function inTurn<T>(fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
+/** Runs once the edits on their way are written - as a screen is left, say. */
+export const afterEdits = <T>(fn: () => Promise<T>): Promise<T> => inTurn(fn);
+
 function push(step: Step) {
   const top = undoStack.at(-1);
   if (step.typing && top?.typing === step.typing && top.visit === step.visit && !redoStack.length) {

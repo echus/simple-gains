@@ -5,7 +5,7 @@
   import Icon from '../components/Icon.svelte';
   import TextField from '../components/TextField.svelte';
   import { formatDate, formatElapsed, formatTime } from '$lib/workouts/dates';
-  import { clearHistory, edit } from '$lib/workouts/undo.svelte';
+  import { afterEdits, clearHistory, edit } from '$lib/workouts/undo.svelte';
   import {
     deleteWorkout,
     dropIfEmpty,
@@ -20,10 +20,13 @@
   import { exerciseDrag, FOLD_MS } from '$lib/ui/gestures/drag.svelte';
   import { moveItem } from '$lib/workouts/items';
   import { tick } from 'svelte';
-  import { go, listPath } from '$lib/ui/routes.svelte';
+  import { go, listPath, planPath, router } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
+  import { deleteSaved, refreshCopies } from '$lib/workouts/blocks';
+  import { planTab } from './Plan.svelte';
 
-  // One workout: logging it and editing it later are the same screen
+  // One workout: logging it and editing it later are the same screen. A saved workout too - a
+  // plan with no day, so no date, timer, note or ticks, and Done goes back to Plan
   let { id }: { id: string } = $props();
 
   // Undefined until the first read, null once it's gone (deleted, or a link to nothing)
@@ -40,10 +43,22 @@
   // Undo and redo cover this workout only, while it's open
   clearHistory();
 
-  // Left with nothing in it: it goes, so stray taps on New don't fill the list
+  // Left with nothing in it: it goes, so stray taps on New don't fill the list. A saved workout
+  // left brings the block copies not started yet in line with it - once, not on each key, and
+  // after the last key's write
+  // Kept as they were while open: by the time the screen goes, the route - and so its id - has
+  // moved on
+  const saved = $derived(!!loaded?.workout.saved);
+  let was = { id: '', saved: false };
+  $effect(() => {
+    was = { id, saved };
+  });
   onDestroy(() => {
     clearHistory();
-    dropIfEmpty(id);
+    const { id: left, saved: planned } = was;
+    afterEdits(async () => {
+      if (!(await dropIfEmpty(left)) && planned) await refreshCopies(left);
+    });
   });
 
   // The ⋮ menu: Delete workout. Undo can't bring a whole workout back, as the screen goes with
@@ -68,6 +83,10 @@
   async function remove() {
     if (!confirming) return void (confirming = true);
     closeMenu();
+    if (saved) {
+      await deleteSaved(id);
+      return go(planPath());
+    }
     await deleteWorkout(id);
     go(listPath);
   }
@@ -77,7 +96,7 @@
 
 <main>
   {#if loaded === null}
-    <p class="gone">This workout is not on this device.</p>
+    <p class="gone">{router.route.screen === 'saved' ? 'This saved workout is' : 'This workout is'} not on this device.</p>
   {:else if loaded}
     {@const { workout, items } = loaded}
     {@const state = workoutState(workout, now)}
@@ -97,9 +116,13 @@
           value={workout.name}
           save={(name) => edit(id, () => updateWorkout(id, { name }), `workouts:${id}:name`)}
         />
-        <p class="started">
-          {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}
-        </p>
+        {#if saved}
+          <a class="started done-link" href={planPath()} onclick={() => (planTab.value = 'saved')}>Done</a>
+        {:else}
+          <p class="started">
+            {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}
+          </p>
+        {/if}
         <div class="more" bind:this={menu}>
           <button class="icon-button" aria-label="More for workout" title="More" aria-expanded={menuOpen} onclick={() => (menuOpen ? closeMenu() : (menuOpen = true))}
             ><Icon svg={ui.more} size={16} /></button
@@ -108,11 +131,18 @@
             <!-- As the exercise's ⋮ menu -->
             <div class="menu-panel panel" role="menu" aria-label="More for workout">
               <button class="menu-item" class:danger={confirming} role="menuitem" onclick={remove}
-                ><span class="icon"><Icon svg={ui.trash} size={14} /></span>{confirming ? 'Delete this workout?' : 'Delete workout'}</button
+                ><span class="icon"><Icon svg={ui.trash} size={14} /></span>{confirming
+                  ? saved
+                    ? 'Delete this saved workout?'
+                    : 'Delete this workout?'
+                  : saved
+                    ? 'Delete saved workout'
+                    : 'Delete workout'}</button
               >
             </div>
           {/if}
         </div>
+        {#if !saved}
         <div class="notes">
           <TextField
             multiline
@@ -122,9 +152,12 @@
             save={(notes) => edit(id, () => updateWorkout(id, { notes }), `workouts:${id}:notes`)}
           />
         </div>
+        {/if}
         <!-- Planned and not started: says so in place of the timer. Its first change on its day
              starts it (see markActivity) -->
-        {#if state === 'planned' || state === 'missed'}
+        {#if saved}
+          <!-- No day, so no timer -->
+        {:else if state === 'planned' || state === 'missed'}
           <p class="timer planned" aria-label="Workout time">{state === 'planned' ? 'Planned' : 'Missed'}</p>
         {:else}
           <p
@@ -156,7 +189,7 @@
         }}
       >
         {#each items as { item, sets }, i (item.id)}
-          <ExerciseCard {item} {sets} number={i + 1} />
+          <ExerciseCard {item} {sets} number={i + 1} plan={saved} />
         {/each}
       </ul>
 
@@ -205,6 +238,12 @@
   .started {
     color: var(--muted);
     font-weight: 500;
+  }
+
+  /* A saved workout's way back to Plan, where the date would be */
+  .done-link {
+    color: var(--text);
+    text-decoration: none;
   }
 
   /* The note runs under the date too, clear of the timer at its right */

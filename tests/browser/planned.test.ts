@@ -1,37 +1,54 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exercise, startWorkout } from './helpers.ts';
+import { exercise, saveWorkout } from './helpers.ts';
 
-// A planned workout: coming up on Plan, listed on its day, and started on the day
+// Saved workouts: a plan with a range of reps, a block repeating it, a change to the plan
+// reaching the copies not started, and a copy started on its day
 
-test('lists a block\'s workouts as coming up, and starts one on its day', async ({ page }) => {
+test('plans from a saved workout with a range of reps, and starts it on its day', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
-  await startWorkout(page);
-  await page.getByLabel('Workout name').fill('Upper A');
-  await addExercise(page, 'Squat');
-  await exercise(page, 'Squat').getByLabel('Set 1 weight in kg').fill('100');
-  await exercise(page, 'Squat').getByLabel('Set 1 reps').fill('5');
+  await page.goto('/');
+  await saveWorkout(page, 'Upper A', [['Bench press', '60', '10-12']]);
+  await expect(page.getByRole('list', { name: 'Saved workouts' }).getByRole('link')).toContainText('Bench press');
 
+  // Not in the list of workouts, the calendar or the exercises logged
   await page.getByRole('link', { name: 'simple gains' }).click();
-  await page.getByRole('link', { name: 'Plan' }).click();
-  await page.getByRole('link', { name: 'New block' }).click();
-  await page.getByLabel('Weeks').fill('1');
-  await page.getByRole('combobox', { name: 'Thursday' }).selectOption({ label: 'Upper A · Sun, Nov 29' });
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('list', { name: 'Coming up' }).getByRole('link')).toContainText('Squat');
+  await expect(page.getByText('0 workouts in November')).toBeVisible();
 
-  // A later day picked on the calendar lists it, and New workout still starts one today
+  await page.getByRole('link', { name: 'Plan' }).click();
+  await page.getByRole('tab', { name: 'Blocks' }).click();
+  await page.getByRole('link', { name: 'New block' }).click();
+  await page.getByLabel('Weeks').fill('2');
+  await page.getByRole('combobox', { name: 'Thursday' }).selectOption({ label: 'Upper A' });
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  // The plan changes: 8-10 reps. Its copies not started follow it
+  await page.getByRole('tab', { name: 'Saved workouts' }).click();
+  await page.getByRole('list', { name: 'Saved workouts' }).getByRole('link').click();
+  await expect(page.getByLabel('Workout time')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Set 1 done' })).toHaveCount(0);
+  await expect(exercise(page, 'Bench press').getByLabel('Set 1 reps')).toHaveValue('10–12');
+  await exercise(page, 'Bench press').getByLabel('Set 1 reps').fill('8-10');
+  await page.getByRole('link', { name: 'Done' }).click();
+  await expect(page.getByRole('tab', { name: 'Saved workouts' })).toHaveAttribute('aria-selected', 'true');
+  // The copy has it before the clock moves on - a reload straight after Done could cut off the write
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('button', { name: 'Next month' }).click();
   await page.getByRole('button', { name: /^1 planned workout on Thursday,? December 3$/ }).click();
-  await expect(page.getByRole('list', { name: 'Workouts' })).toContainText('Planned');
-  await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
+  await page.getByRole('list', { name: 'Workouts' }).getByRole('link').click();
+  await expect(exercise(page, 'Bench press').getByLabel('Set 1 reps')).toHaveAttribute('placeholder', '8–10');
 
-  // On the day, its first change starts it
+  // On its day, the copy shows the range until the reps done are typed
   await page.clock.setSystemTime(new Date(2026, 11, 3, 18, 0));
   await page.reload();
+  await page.getByRole('link', { name: 'simple gains' }).click();
+  await page.getByRole('button', { name: /^1 planned workout on Thursday,? December 3, today$/ }).click();
   await page.getByRole('list', { name: 'Workouts' }).getByRole('link').click();
-  await expect(page).toHaveURL(/#\/2026-12-03$/);
   await expect(page.getByLabel('Workout time')).toHaveText('Planned');
-  await page.getByRole('button', { name: 'Set 1 done' }).click();
+  const reps = exercise(page, 'Bench press').getByLabel('Set 1 reps');
+  await expect(reps).toHaveValue('');
+  await expect(reps).toHaveAttribute('placeholder', '8–10');
+  await expect(exercise(page, 'Bench press').getByRole('button', { name: 'Set 1 done' })).toBeDisabled();
+  await reps.fill('9');
+  await exercise(page, 'Bench press').getByRole('button', { name: 'Set 1 done' }).click();
   await expect(page.getByLabel('Workout time')).toHaveText(/^\d+:\d{2}$/);
 });

@@ -1,7 +1,8 @@
 import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
-import { blockEnd, blockWeek, deleteBlock, saveBlock } from '$lib/workouts/blocks';
+import { adoptSources, blockEnd, blockWeek, deleteBlock, deleteSaved, refreshCopies, saveBlock } from '$lib/workouts/blocks';
+import { newSaved } from '$lib/workouts/saved';
 import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
 import { byPosition } from '$lib/workouts/order';
@@ -9,13 +10,19 @@ import { addSet, updateSet } from '$lib/workouts/sets';
 import { markActivity, newWorkout, updateWorkout } from '$lib/workouts/workouts';
 
 async function upperA() {
-  const id = await newWorkout(new Date(2026, 10, 23, 18, 0));
-  await updateWorkout(id, { name: 'Upper A', notes: 'felt tired' });
+  const id = await newSaved();
+  await updateWorkout(id, { name: 'Upper A', notes: 'a note on the plan' });
   const item = await addItem(id, 'Bench press');
   const [set] = await db.sets.where('itemId').equals(item).toArray();
-  await updateSet(set.id, { weight: 60, reps: 8, done: true });
+  await updateSet(set.id, { weight: 60, reps: 8 });
   return id;
 }
+
+const copiesOf = async (blockId: string) => (await db.workouts.toArray()).filter((w) => w.blockId === blockId).sort((a, b) => (a.date < b.date ? -1 : 1));
+const setsOf = async (workoutId: string) => {
+  const items = await db.items.where('workoutId').equals(workoutId).toArray();
+  return (await db.sets.where('itemId').anyOf(items.map((i) => i.id)).toArray()).sort((a, b) => (a.id < b.id ? -1 : 1));
+};
 
 const NOW = new Date(2026, 10, 29, 20, 0); // a Sunday
 
@@ -45,14 +52,24 @@ describe('saveBlock', () => {
     expect(await db.sets.where('itemId').equals(item.id).toArray()).toMatchObject([{ weight: 60, reps: 8, done: false }]);
   });
 
+  it('plans a range of reps as it is, to show until the reps done are typed', async () => {
+    const from = await upperA();
+    const [item] = await db.items.where('workoutId').equals(from).toArray();
+    const [set] = await db.sets.where('itemId').equals(item.id).toArray();
+    await updateSet(set.id, { reps: null, repsMin: 10, repsMax: 12 });
+    const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 1, days: [{ weekday: 1, from }] }, NOW);
+    const [copy] = await copiesOf(id);
+    expect(await setsOf(copy.id)).toMatchObject([{ weight: 60, reps: null, repsMin: 10, repsMax: 12, done: false }]);
+  });
+
   it('plans intervals with their times, distances and easy parts', async () => {
-    const from = await newWorkout(new Date(2026, 10, 23, 18, 0));
+    const from = await newSaved();
     const item = await addItem(from);
     await db.items.update(item, { nameAsTyped: 'Treadmill', exerciseId: 'treadmill' });
     await addSet(item);
     const [hard, easy] = (await db.sets.where('itemId').equals(item).toArray()).sort(byPosition);
-    await updateSet(hard.id, { seconds: 60, distance: 250, done: true });
-    await updateSet(easy.id, { seconds: 90, isWarmup: true, done: true });
+    await updateSet(hard.id, { seconds: 60, distance: 250 });
+    await updateSet(easy.id, { seconds: 90, isWarmup: true });
     const id = await saveBlock({ name: 'Intervals', start: '2026-11-30', weeks: 1, days: [{ weekday: 2, from }] }, NOW);
     const w = (await db.workouts.toArray()).find((x) => x.blockId === id)!;
     const [copy] = await db.items.where('workoutId').equals(w.id).toArray();
@@ -91,12 +108,92 @@ describe('saveBlock', () => {
 });
 
 describe('history', () => {
-  it('leaves out the planned copies', async () => {
+  it('leaves out the saved workout and its planned copies', async () => {
     const { exerciseHistory } = await import('$lib/workouts/history');
     const from = await upperA();
     await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
     const [item] = await db.items.where('workoutId').equals(from).toArray();
-    expect((await exerciseHistory(item.exerciseId)).sessions.map((s) => s.workout.id)).toEqual([from]);
+    expect((await exerciseHistory(item.exerciseId)).sessions).toEqual([]);
+  });
+});
+
+describe('refreshCopies', () => {
+  it('brings the copies not started yet in line with the saved workout, from today on', async () => {
+    const from = await upperA();
+    const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 3, days: [{ weekday: 1, from }] }, NOW);
+    const [started, later, last] = await copiesOf(id);
+    await markActivity(started.id, new Date(2026, 10, 30, 18, 0)); // Nov 30, started on its day
+
+    // The plan changes: a range of reps, another set, and a new name
+    await updateWorkout(from, { name: 'Upper A v2' });
+    const [item] = await db.items.where('workoutId').equals(from).toArray();
+    const [set] = await db.sets.where('itemId').equals(item.id).toArray();
+    await updateSet(set.id, { reps: null, repsMin: 10, repsMax: 12 });
+    await addSet(item.id);
+    await refreshCopies(from, new Date(2026, 10, 30, 19, 0));
+
+    expect((await setsOf(started.id)).map((s) => [s.reps, s.repsMin ?? null])).toEqual([[8, null]]);
+    for (const copy of [later, last]) {
+      expect((await db.workouts.get(copy.id))!.name).toBe('Upper A v2');
+      expect((await setsOf(copy.id)).map((s) => [s.reps, s.repsMin, s.repsMax, s.done])).toEqual([
+        [null, 10, 12, false],
+        [null, 10, 12, false],
+      ]);
+    }
+  });
+
+  it('writes nothing when nothing changed, and takes away a set taken from the plan', async () => {
+    const from = await upperA();
+    const [item] = await db.items.where('workoutId').equals(from).toArray();
+    await addSet(item.id);
+    const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 1, days: [{ weekday: 1, from }] }, NOW);
+    const before = JSON.stringify(await db.changes.toArray());
+    await refreshCopies(from, NOW);
+    expect(JSON.stringify(await db.changes.toArray())).toBe(before);
+    const sets = (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition);
+    await db.sets.delete(sets[1].id);
+    await refreshCopies(from, NOW);
+    const [copy] = await copiesOf(id);
+    expect(await setsOf(copy.id)).toHaveLength(1);
+  });
+});
+
+describe('adoptSources', () => {
+  it('turns a block from before saved workouts to repeat a saved copy of its logged workout', async () => {
+    const logged = await newWorkout(new Date(2026, 10, 23, 18, 0));
+    await updateWorkout(logged, { name: 'Upper A', notes: 'felt tired' });
+    const item = await addItem(logged, 'Bench press');
+    const [set] = await db.sets.where('itemId').equals(item).toArray();
+    await updateSet(set.id, { weight: 60, reps: 8, done: true });
+    const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from: logged }] }, NOW);
+
+    await adoptSources(NOW);
+    const block = (await db.blocks.get(id))!;
+    expect(block.days).toEqual([{ weekday: 1, from: `s${logged}` }]);
+    expect(await db.workouts.get(`s${logged}`)).toMatchObject({ name: 'Upper A', notes: '', saved: true, planned: true, date: '' });
+    expect(await setsOf(`s${logged}`)).toMatchObject([{ weight: 60, reps: 8, done: false }]);
+    const copies = await copiesOf(id);
+    expect(copies.map((w) => [w.date, w.id.endsWith(`-s${logged}`)])).toEqual([
+      ['2026-11-30', true],
+      ['2026-12-07', true],
+    ]);
+    // The logged workout stays as it was, and a second pass changes nothing
+    expect(await setsOf(logged)).toMatchObject([{ done: true }]);
+    const before = JSON.stringify(await db.changes.toArray());
+    await adoptSources(NOW);
+    expect(JSON.stringify(await db.changes.toArray())).toBe(before);
+  });
+});
+
+describe('deleteSaved', () => {
+  it('goes with its copies to come, and the blocks rest on its days', async () => {
+    const from = await upperA();
+    const other = await upperA();
+    const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 1, days: [{ weekday: 1, from }, { weekday: 3, from: other }] }, NOW);
+    await deleteSaved(from, NOW);
+    expect(await db.workouts.get(from)).toBeUndefined();
+    expect((await db.blocks.get(id))!.days).toEqual([{ weekday: 3, from: other }]);
+    expect((await copiesOf(id)).map((w) => w.date)).toEqual(['2026-12-02']);
   });
 });
 

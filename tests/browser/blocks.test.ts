@@ -1,24 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exercise, startWorkout } from './helpers.ts';
+import { exercise, saveWorkout } from './helpers.ts';
 
-// A training block: made from the list's Plan, planned on the calendar, changed and deleted
+// A training block: a saved workout made on Plan, a block repeating it, planned on the calendar,
+// changed and deleted
 
-test('plans a block from an earlier workout, changes it, then deletes it', async ({ page }) => {
+test('plans a block from a saved workout, changes it, then deletes it', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
-  await startWorkout(page);
-  await page.getByLabel('Workout name').fill('Upper A');
-  await addExercise(page, 'Squat');
-  await exercise(page, 'Squat').getByLabel('Set 1 weight in kg').fill('100');
-  await exercise(page, 'Squat').getByLabel('Set 1 reps').fill('5');
+  await page.goto('/');
+  await saveWorkout(page, 'Upper A', [['Squat', '100', '5']]);
 
-  await page.getByRole('link', { name: 'simple gains' }).click();
-  await page.getByRole('link', { name: 'Plan' }).click();
+  await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Name').fill('Hypertrophy');
   await page.getByLabel('Weeks').fill('2');
   await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // next Monday
-  await page.getByRole('combobox', { name: 'Monday' }).selectOption({ label: 'Upper A · Sun, Nov 29' });
-  await page.getByRole('combobox', { name: 'Thursday' }).selectOption({ label: 'Upper A · Sun, Nov 29' });
+  await page.getByRole('combobox', { name: 'Monday' }).selectOption({ label: 'Upper A' });
+  await page.getByRole('combobox', { name: 'Thursday' }).selectOption({ label: 'Upper A' });
   await page.getByRole('button', { name: 'Save' }).click();
 
   const card = page.getByRole('list', { name: 'Blocks' }).getByRole('link');
@@ -50,7 +47,7 @@ test('plans a block from an earlier workout, changes it, then deletes it', async
   await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
   await page.getByRole('button', { name: 'Delete block' }).click();
   await page.getByRole('button', { name: 'Delete block and its planned workouts?' }).click();
-  await expect(page.getByText('A block plans the same workouts')).toBeVisible();
+  await expect(page.getByText('A block repeats saved workouts')).toBeVisible();
   await page.getByRole('link', { name: 'simple gains' }).click();
   await expect(page.getByRole('button', { name: /^Nothing on Monday,? December 7$/ })).toBeVisible();
 });

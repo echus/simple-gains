@@ -4,12 +4,10 @@ import { db } from '../db';
 import type { Block, Workout } from '../types';
 import { addDays, localDate, mondayOf } from './dates';
 import { byPosition } from './order';
-import { byNewest } from './workouts';
 
-// Training blocks: a named run of weeks, the same each week - a workout on some weekdays,
-// repeated from an earlier one. A block plans its workouts from today to its end; changing it
-// plans them again, and planned workouts already started (or done) stay as they are. See SPEC
-// "Blocks".
+// Training blocks: a named run of weeks, the same each week - a saved workout on some weekdays
+// (see saved.ts). A block plans its workouts from today to its end; changing it plans them
+// again, and planned workouts already started (or done) stay as they are. See SPEC "Blocks".
 
 /** The block's last day: the Sunday of its last week. */
 export const blockEnd = (block: Pick<Block, 'start' | 'weeks'>) => addDays(block.start, block.weeks * 7 - 1);
@@ -18,13 +16,6 @@ export const blockEnd = (block: Pick<Block, 'start' | 'weeks'>) => addDays(block
 export function blockWeek(block: Pick<Block, 'start' | 'weeks'>, date: string): number | null {
   if (date < block.start || date > blockEnd(block)) return null;
   return Math.floor(Math.round((Date.parse(`${date}T12:00`) - Date.parse(`${block.start}T12:00`)) / 86_400_000) / 7) + 1;
-}
-
-/** The workouts a block repeats: the latest of each name, newest first. Planned ones aren't. */
-export async function workoutsToRepeat(): Promise<Workout[]> {
-  const all = (await db.workouts.toArray()).filter((w) => !w.planned).sort(byNewest);
-  const seen = new Set<string>();
-  return all.filter((w) => !seen.has(w.name) && seen.add(w.name));
 }
 
 /** Deletes planned workouts with their exercises and sets. */
@@ -43,10 +34,36 @@ async function dropWorkouts(ids: string[]): Promise<void> {
 const planId = (blockId: string, date: string, fromId: string) => `${blockId}-${date}-${fromId}`;
 
 /**
- * Plans a copy of an earlier workout on a day, for a block: its name, its exercises with their
- * notes, and its sets with their weight, reps and warm-ups, none done. Not its own note - that
- * was about its day.
+ * Writes a copy of a workout's exercises and sets into another workout, in place: its exercises
+ * with their notes, and its sets with their weight, reps (or range) and warm-ups, none done.
+ * Rows take ids from the copy and their place, so writing it again changes only what changed,
+ * and what is no longer there goes.
  */
+async function writeCopy(from: Workout, to: string): Promise<void> {
+  const keepItems = new Set<string>();
+  const keepSets = new Set<string>();
+  let n = 0;
+  for (const item of (await db.items.where('workoutId').equals(from.id).toArray()).sort(byPosition)) {
+    if (!item.nameAsTyped) continue;
+    const id = `${to}-${++n}`;
+    keepItems.add(id);
+    await db.items.put({ ...item, id, workoutId: to });
+    let position: string | null = null;
+    let m = 0;
+    for (const set of (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition)) {
+      position = generateKeyBetween(position, null);
+      const setId = `${id}-${++m}`;
+      keepSets.add(setId);
+      await db.sets.put({ ...set, id: setId, itemId: id, position, done: false });
+    }
+  }
+  const items = await db.items.where('workoutId').equals(to).toArray();
+  const sets = await db.sets.where('itemId').anyOf(items.map((i) => i.id)).toArray();
+  await db.sets.bulkDelete(sets.filter((s) => !keepSets.has(s.id)).map((s) => s.id));
+  await db.items.bulkDelete(items.filter((i) => !keepItems.has(i.id)).map((i) => i.id));
+}
+
+/** Plans a copy of a saved workout on a day, for a block. Not its note. */
 async function planCopy(from: Workout, date: string, blockId: string, now: Date): Promise<void> {
   const at = now.toISOString();
   const workout: Workout = {
@@ -62,18 +79,25 @@ async function planCopy(from: Workout, date: string, blockId: string, now: Date)
     blockId,
   };
   await db.workouts.add(workout);
-  let n = 0;
-  for (const item of (await db.items.where('workoutId').equals(from.id).toArray()).sort(byPosition)) {
-    if (!item.nameAsTyped) continue;
-    const id = `${workout.id}-${++n}`;
-    await db.items.add({ ...item, id, workoutId: workout.id });
-    let position: string | null = null;
-    let m = 0;
-    for (const set of (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition)) {
-      position = generateKeyBetween(position, null);
-      await db.sets.add({ ...set, id: `${id}-${++m}`, itemId: id, position, done: false });
+  await writeCopy(from, workout.id);
+}
+
+/**
+ * A saved workout changed: its copies that blocks planned and that haven't started yet, from
+ * today on, take its name, exercises and sets again. Started or done ones stay as they are.
+ */
+export async function refreshCopies(savedId: string, now = new Date()): Promise<void> {
+  await db.transaction('rw', [db.workouts, db.items, db.sets], async () => {
+    const saved = await db.workouts.get(savedId);
+    if (!saved?.saved) return;
+    const today = localDate(now);
+    // A copy's id ends with the workout it repeats (see planId)
+    const copies = await db.workouts.filter((w) => !!w.blockId && !!w.planned && w.date >= today && w.id.endsWith(`-${savedId}`)).toArray();
+    for (const copy of copies) {
+      if (copy.name !== saved.name) await db.workouts.update(copy.id, { name: saved.name });
+      await writeCopy(saved, copy.id);
     }
-  }
+  });
 }
 
 /**
@@ -114,6 +138,52 @@ export async function saveBlock(fields: Omit<Block, 'id' | 'createdAt'> & { id?:
     await db.blocks.put(block);
     await replan(block.id, block, localDate(now), now); // from today
     return block.id;
+  });
+}
+
+/**
+ * Blocks from before saved workouts repeat a logged workout. Each such workout becomes a saved
+ * one and the block repeats that, its planned workouts planned again. The saved workout's id
+ * comes from the logged one, so two devices that do this make the same rows.
+ */
+export async function adoptSources(now = new Date()): Promise<void> {
+  await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
+    for (const block of await db.blocks.toArray()) {
+      let changed = false;
+      const days: Block['days'] = [];
+      for (const day of block.days) {
+        const source = await db.workouts.get(day.from);
+        if (!source || source.saved) {
+          days.push(day);
+          continue;
+        }
+        const id = `s${source.id}`;
+        if (!(await db.workouts.get(id))) {
+          const at = now.toISOString();
+          await db.workouts.add({ id, date: '', time: null, name: source.name, notes: '', createdAt: at, updatedAt: at, lastActivityAt: at, planned: true, saved: true });
+          await writeCopy(source, id);
+        }
+        days.push({ ...day, from: id });
+        changed = true;
+      }
+      if (!changed) continue;
+      const adopted = { ...block, days };
+      await db.blocks.put(adopted);
+      await replan(block.id, adopted, localDate(now), now);
+    }
+  });
+}
+
+/** Deletes a saved workout. The blocks that repeat it rest on its days, their copies to come gone. */
+export async function deleteSaved(id: string, now = new Date()): Promise<void> {
+  await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
+    for (const block of await db.blocks.toArray()) {
+      if (!block.days.some((d) => d.from === id)) continue;
+      const kept = { ...block, days: block.days.filter((d) => d.from !== id) };
+      await db.blocks.put(kept);
+      await replan(block.id, kept, localDate(now), now);
+    }
+    await dropWorkouts([id]);
   });
 }
 

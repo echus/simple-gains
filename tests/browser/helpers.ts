@@ -41,3 +41,21 @@ export async function reloadSaved(page: Page) {
   );
   await page.reload();
 }
+
+/**
+ * Makes a saved workout from the list: on Plan, Saved workouts, New saved workout. Each exercise
+ * with the weight and reps of its first set - a range like "10-12" too. Ends back on Plan.
+ */
+export async function saveWorkout(page: Page, name: string, exercises: [string, string, string][]) {
+  await page.getByRole('link', { name: 'Plan' }).click();
+  await page.getByRole('tab', { name: 'Saved workouts' }).click();
+  await page.getByRole('button', { name: 'New saved workout' }).click();
+  await page.getByLabel('Workout name').fill(name);
+  for (const [called, weight, reps] of exercises) {
+    await addExercise(page, called);
+    await exercise(page, called).getByLabel('Set 1 weight in kg').fill(weight);
+    await exercise(page, called).getByLabel('Set 1 reps').fill(reps);
+  }
+  await page.getByRole('link', { name: 'Done' }).click();
+  await expect(page.getByRole('list', { name: 'Saved workouts' })).toContainText(name);
+}

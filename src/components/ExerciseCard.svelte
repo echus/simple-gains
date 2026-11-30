@@ -22,7 +22,8 @@
   // One exercise in a workout: its name, its note, its sets and a row to add a set. The ⋮ menu
   // beside the caret has delete; the caret folds it down to its name and a count of sets done
   // number: its place in the workout, from 1
-  let { item, sets, number }: { item: WorkoutItem; sets: WorkoutSet[]; number: number } = $props();
+  // plan: in a saved workout - its sets are what to aim for, never ticked
+  let { item, sets, number, plan = false }: { item: WorkoutItem; sets: WorkoutSet[]; number: number; plan?: boolean } = $props();
 
   // For the buttons' labels: one just added has no name yet
   const called = $derived(item.nameAsTyped || 'new exercise');
@@ -228,7 +229,7 @@
         use:sortable={{ handle: 'li > .row', move: (moved, before) => change(() => moveSet(moved, before)) }}
       >
         {#each sets as set, i (set.id)}
-          <SetRow {set} label={labels[i]} exercise={called} {cardio} {distanceUnit} {change} />
+          <SetRow {set} label={labels[i]} exercise={called} {cardio} {plan} {distanceUnit} {change} />
         {/each}
       </ul>
 

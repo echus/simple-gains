@@ -9,9 +9,11 @@
   import {
     deleteSet,
     formatNumber,
+    formatReps,
     formatTime,
     parseDistance,
     parseReps,
+    parseRepsGoal,
     parseTime,
     parseWeight,
     startTyping,
@@ -31,12 +33,14 @@
     label: string;
     exercise: string;
     cardio?: boolean;
+    /** In a saved workout: no tick, and reps can be a range to aim for - "10-12". */
+    plan?: boolean;
     distanceUnit?: DistanceUnit; // cardio's: km or miles, or metres or yards for a swim
     /** Runs a change through the workout's undo history (see ExerciseCard). */
     change: (action: () => Promise<unknown>, typing?: string | null) => Promise<unknown>;
   }
 
-  let { set, label, exercise, cardio = false, distanceUnit = 'km', change }: Props = $props();
+  let { set, label, exercise, cardio = false, plan = false, distanceUnit = 'km', change }: Props = $props();
 
   const easyName = $derived(cardio ? 'Easy' : 'Warm-up');
   const name = $derived(label === 'W' ? easyName : `Set ${label}`);
@@ -48,17 +52,20 @@
   const unit = $derived(units.value);
 
   /** One of the row's two fields: how it's typed, kept and shown. */
+  type RepsGoal = Pick<WorkoutSet, 'reps' | 'repsMin' | 'repsMax'>;
+  type Typed = number | RepsGoal;
   interface Field {
     key: SetField;
     aria: string;
     suffix: string;
     placeholder: string;
     inputmode: 'decimal' | 'numeric' | 'text';
-    parse: (text: string) => number | null | undefined; // as typed, in the unit shown
-    keep: (typed: number | null) => number | null; // as stored
+    parse: (text: string) => Typed | null | undefined; // as typed, in the unit shown
+    keep: (typed: Typed | null) => Partial<WorkoutSet>; // the changes to store
     shown: (set: WorkoutSet) => string;
-    format: (typed: number) => string; // a typed value as it will show
+    format: (typed: Typed) => string; // a typed value as it will show
   }
+  const asNumber = (typed: Typed | null) => typed as number | null;
 
   const fields = $derived<[Field, Field]>(
     cardio
@@ -70,9 +77,9 @@
             placeholder: '0m',
             inputmode: 'text', // letters too: "1h 30m", "30 mins"
             parse: parseTime,
-            keep: (n) => n,
+            keep: (n) => ({ seconds: asNumber(n) }),
             shown: (s) => formatTime(s.seconds),
-            format: formatTime,
+            format: (n) => formatTime(n as number),
           },
           {
             key: 'distance',
@@ -81,9 +88,9 @@
             placeholder: '–',
             inputmode: 'decimal',
             parse: parseDistance,
-            keep: (n) => distanceStored(n, distanceUnit),
+            keep: (n) => ({ distance: distanceStored(asNumber(n), distanceUnit) }),
             shown: (s) => formatNumber(distanceShown(s.distance, distanceUnit)),
-            format: formatNumber,
+            format: (n) => formatNumber(n as number),
           },
         ]
       : [
@@ -94,21 +101,35 @@
             placeholder: '–',
             inputmode: 'decimal',
             parse: parseWeight,
-            keep: (n) => fromShown(n, unit),
+            keep: (n) => ({ weight: fromShown(asNumber(n), unit) }),
             shown: (s) => formatNumber(toShown(s.weight, unit)),
-            format: formatNumber,
+            format: (n) => formatNumber(n as number),
           },
-          {
-            key: 'reps',
-            aria: 'reps',
-            suffix: 'reps',
-            placeholder: '–',
-            inputmode: 'numeric',
-            parse: parseReps,
-            keep: (n) => n,
-            shown: (s) => formatNumber(s.reps),
-            format: formatNumber,
-          },
+          plan
+            ? {
+                // A number or a range: the keypad has no dash, so the full keyboard
+                key: 'reps',
+                aria: 'reps',
+                suffix: 'reps',
+                placeholder: '–',
+                inputmode: 'text',
+                parse: parseRepsGoal,
+                keep: (goal) => (goal as RepsGoal | null) ?? { reps: null, repsMin: null, repsMax: null },
+                shown: formatReps,
+                format: (goal) => formatReps(goal as RepsGoal),
+              }
+            : {
+                // A planned copy's range shows until the reps done are typed
+                key: 'reps',
+                aria: 'reps',
+                suffix: 'reps',
+                placeholder: set.reps == null && set.repsMin != null ? formatReps(set) : '–',
+                inputmode: 'numeric',
+                parse: parseReps,
+                keep: (n) => ({ reps: asNumber(n) }),
+                shown: (s) => formatNumber(s.reps),
+                format: (n) => formatNumber(n as number),
+              },
         ],
   );
 
@@ -126,8 +147,8 @@
     drafts[f.key] = (e.currentTarget as HTMLInputElement).value;
     const typed = f.parse(drafts[f.key]!);
     if (typed !== undefined) {
-      const value = f.keep(typed);
-      change(() => updateSetAndBelow(set.id, { [f.key]: value }), `sets:${set.id}:${f.key}`);
+      const changes = f.keep(typed);
+      change(() => updateSetAndBelow(set.id, changes), `sets:${set.id}:${f.key}`);
     }
   }
 
@@ -314,6 +335,9 @@
       ><Icon svg={ui.x} size={12} /></button
     >
 
+    {#if plan}
+      <span class="tick-space" aria-hidden="true"></span>
+    {:else}
     <button
       class="tick"
       aria-label="{name} done"
@@ -324,6 +348,7 @@
       onanimationend={() => (popping = false)}
       onclick={toggleDone}><Icon svg={ui.check} size={14} /></button
     >
+    {/if}
   </div>
 </li>
 

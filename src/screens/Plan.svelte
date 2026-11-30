@@ -1,19 +1,24 @@
+<script module lang="ts">
+  // The tab picked, kept while the app is open: back from a saved workout comes back to it
+  export const planTab = $state<{ value: 'blocks' | 'saved' }>({ value: 'blocks' });
+</script>
+
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import { db } from '$lib/db';
   import type { Block, Workout } from '$lib/types';
   import { watch } from '$lib/ui/live';
-  import { go, planPath, workoutPath } from '$lib/ui/routes.svelte';
+  import { go, planPath, savedPath } from '$lib/ui/routes.svelte';
   import { plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
-  import { blockEnd, blockWeek, deleteBlock, saveBlock, workoutsToRepeat } from '$lib/workouts/blocks';
+  import { adoptSources, blockEnd, blockWeek, deleteBlock, refreshCopies, saveBlock } from '$lib/workouts/blocks';
   import { addDays, formatDate, localDate, mondayOf } from '$lib/workouts/dates';
-  import { dayNumbers, listWorkouts, type WorkoutSummary } from '$lib/workouts/workouts';
+  import { listSaved, newSaved, type SavedSummary } from '$lib/workouts/saved';
 
-  // Planning ahead: the workouts coming up and the training blocks that plan them. Or one block
-  // to change. A block is a run of weeks, the same each
-  // week - on some weekdays a copy of an earlier workout, the others rest. Saving plans its
-  // workouts from today to its end (see workouts/blocks.ts)
+  // Planning ahead, on two tabs: the training blocks, and the saved workouts they repeat. Or one
+  // block to change. A block is a run of weeks, the same each week - on some weekdays a saved
+  // workout, the others rest. Saving plans its workouts from today to its end (see
+  // workouts/blocks.ts)
 
   // id: null lists the blocks, 'new' makes one
   let { id }: { id: string | null } = $props();
@@ -41,7 +46,7 @@
   }
   let draft = $state<Draft | null>(null);
   let missing = $state(false);
-  let sources = $state.raw<Workout[]>([]);
+  let sources = $state.raw<SavedSummary[]>([]);
   let names = $state.raw<Map<string, string>>(new Map()); // workout id → its name, for the list
 
   /** What the editor starts from: the block, or a new one from next Monday (today on a Monday). */
@@ -55,20 +60,21 @@
     };
   }
 
-  /** The workouts a day can repeat: the latest of each name, and the block's own even if older. */
-  async function sourcesFor(block: Block | undefined): Promise<Workout[]> {
-    const repeat = await workoutsToRepeat();
-    const own = block ? (await db.workouts.bulkGet(block.days.map((d) => d.from))).filter((w) => !!w) : [];
-    return [...repeat, ...own.filter((w) => !repeat.some((r) => r.id === w.id))];
-  }
+  // Blocks from before saved workouts repeat logged ones: they're turned over first (see
+  // adoptSources), so the list and the editor only ever see saved workouts. Then the copies not
+  // started catch up with their saved workouts, in case the app closed before leaving one did it
+  const adopted = adoptSources().then(async () => {
+    for (const { workout } of await listSaved()) await refreshCopies(workout.id);
+  });
 
   // One block open: read once, as the screen opens (App keys it by id)
   $effect(() => {
     if (id === null) return;
     let current = true;
     (async () => {
+      await adopted;
       const block = id === 'new' ? undefined : await db.blocks.get(id);
-      const list = await sourcesFor(block);
+      const list = await listSaved();
       if (!current) return;
       if (id !== 'new' && !block) return void (missing = true);
       sources = list;
@@ -85,17 +91,21 @@
     );
   });
 
-  const sourceLabel = (w: Workout) => `${w.name || 'Workout'} · ${formatDate(w.date)}`;
-
-  // The page itself: every workout, for the ones coming up
-  let workouts = $state.raw<WorkoutSummary[] | undefined>(undefined);
+  // The saved workouts, for their tab
+  let saved = $state.raw<SavedSummary[] | undefined>(undefined);
   $effect(() => {
     if (id !== null) return;
-    return watch(listWorkouts, (read) => (workouts = read));
+    return watch(listSaved, (read) => (saved = read));
   });
-  const SOON = 8;
-  const comingUp = $derived((workouts ?? []).filter((w) => w.workout.planned && w.workout.date >= today).reverse());
-  const numbers = $derived(dayNumbers((workouts ?? []).map((w) => w.workout)));
+
+  async function newSavedWorkout() {
+    go(savedPath(await newSaved()));
+  }
+
+  const TABS = [
+    { value: 'blocks', title: 'Blocks' },
+    { value: 'saved', title: 'Saved workouts' },
+  ] as const;
   let saving = $state(false);
   async function save() {
     if (!draft) return;
@@ -126,51 +136,57 @@
 <main>
   {#if id === null}
     <h2>Plan</h2>
-    {#if comingUp.length}
-      <h3 id="coming-up">Coming up</h3>
-      <ul class="cards" aria-labelledby="coming-up">
-        {#each comingUp.slice(0, SOON) as { workout, exerciseNames } (workout.id)}
-          <li class="card">
-            <a href={workoutPath(workout.date, numbers.get(workout.id) ?? 1)}>
-              <span class="line">
-                <span class="name">{workout.name || 'Workout'}</span>
-                <span class="when">{formatDate(workout.date)}</span>
-              </span>
-              <span class="detail">{exerciseNames.length ? exerciseNames.join(', ') : 'No exercises yet'}</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-      {#if comingUp.length > SOON}<p class="note more">{comingUp.length - SOON} more later - they're on the calendar</p>{/if}
-    {/if}
-
-    <h3>Repeat weekly</h3>
-    <a class="action new" href={planPath('new')}><Icon svg={ui.plus} size={14} />New block</a>
-    {#if blocks?.length}
-      <ul class="cards" aria-label="Blocks">
-        {#each blocks as block (block.id)}
-          {@const week = blockWeek(block, today)}
-          <li class="card">
-            <a href={planPath(block.id)}>
-              <span class="line">
-                <span class="name">{block.name}</span>
-                <span class="when">
-                  {#if week}Week {week} of {block.weeks}{:else if block.start > today}Starts {formatDate(block.start)}{:else}Ended{/if}
-                </span>
-              </span>
-              <span class="detail">{range(block)} · {plural(block.weeks, 'week')}</span>
-              <span class="detail">
-                {block.days.length
-                  ? block.days.map((d) => `${WEEKDAYS[d.weekday - 1].short} ${names.get(d.from) ?? 'Workout'}`).join(', ')
-                  : 'Only rest days'}
-              </span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {:else if blocks}
-      <p class="empty">A block plans the same workouts each week for a run of weeks. Its workouts show on the calendar.</p>
-    {/if}
+    <div class="switch" role="tablist" aria-label="Plan">
+      {#each TABS as tab (tab.value)}
+        <button role="tab" aria-selected={planTab.value === tab.value} aria-controls="plan" onclick={() => (planTab.value = tab.value)}>{tab.title}</button>
+      {/each}
+    </div>
+    <div id="plan" role="tabpanel">
+      {#if planTab.value === 'blocks'}
+        <a class="action new" href={planPath('new')}><Icon svg={ui.plus} size={14} />New block</a>
+        {#if blocks?.length}
+          <ul class="cards" aria-label="Blocks">
+            {#each blocks as block (block.id)}
+              {@const week = blockWeek(block, today)}
+              <li class="card">
+                <a href={planPath(block.id)}>
+                  <span class="line">
+                    <span class="name">{block.name}</span>
+                    <span class="when">
+                      {#if week}Week {week} of {block.weeks}{:else if block.start > today}Starts {formatDate(block.start)}{:else}Ended{/if}
+                    </span>
+                  </span>
+                  <span class="detail">{range(block)} · {plural(block.weeks, 'week')}</span>
+                  <span class="detail">
+                    {block.days.length
+                      ? block.days.map((d) => `${WEEKDAYS[d.weekday - 1].short} ${names.get(d.from) ?? 'Workout'}`).join(', ')
+                      : 'Only rest days'}
+                  </span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+        {:else if blocks}
+          <p class="empty">A block repeats saved workouts on the same days each week for a run of weeks. Its workouts show on the calendar.</p>
+        {/if}
+      {:else}
+        <button class="action new" onclick={newSavedWorkout}><Icon svg={ui.plus} size={14} />New saved workout</button>
+        {#if saved?.length}
+          <ul class="cards" aria-label="Saved workouts">
+            {#each saved as { workout, exerciseNames } (workout.id)}
+              <li class="card">
+                <a href={savedPath(workout.id)}>
+                  <span class="line"><span class="name">{workout.name || 'Workout'}</span></span>
+                  <span class="detail">{exerciseNames.length ? exerciseNames.join(', ') : 'No exercises yet'}</span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+        {:else if saved}
+          <p class="empty">A saved workout is a plan - its exercises and the sets to aim for, reps as a range like 10-12 if you like. Blocks repeat them.</p>
+        {/if}
+      {/if}
+    </div>
   {:else if missing}
     <h2>Block</h2>
     <section class="card panel">
@@ -210,20 +226,22 @@
             <span>{day.long}</span>
             <select class="field-input" bind:value={draft.days[day.weekday]}>
               <option value="">Rest</option>
-              {#each sources as w (w.id)}
-                <option value={w.id}>{sourceLabel(w)}</option>
+              {#each sources as { workout } (workout.id)}
+                <option value={workout.id}>{workout.name || 'Workout'}</option>
               {/each}
             </select>
           </label>
         {/each}
         {#if !sources.length}
-          <p class="note">Log a workout first - each day repeats one done before.</p>
+          <p class="note">
+            Each day repeats a saved workout. <a href={planPath()} onclick={() => (planTab.value = 'saved')}>Make one first</a>.
+          </p>
         {/if}
       </fieldset>
 
       <p class="note">
-        Saving plans a copy of each day’s workout from today to the block’s end, with its exercises and sets. Workouts started or
-        done stay as they are.
+        Saving plans a copy of each day’s saved workout from today to the block’s end. A change to a saved workout reaches its
+        copies not started yet. Workouts started or done stay as they are.
       </p>
       <div class="buttons">
         <button class="action primary" type="submit" disabled={saving}>Save</button>
@@ -256,21 +274,18 @@
     font-weight: 500;
   }
 
-  h3 {
-    margin: 12px 0 0;
-    padding: 0 2px;
-    color: var(--muted);
-    font-size: 0.9rem;
-    font-weight: 500;
+  /* The tabs (.switch, app.css) across the page, a little apart from the title and the list */
+  .switch {
+    margin: 4px 0;
+  }
+
+  [role='tabpanel'] {
+    display: grid;
+    gap: 8px;
   }
 
   p {
     margin: 0;
-  }
-
-  .more {
-    padding: 0 2px;
-    font-size: 0.9em;
   }
 
 
