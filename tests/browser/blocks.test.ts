@@ -32,7 +32,9 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
 
   const card = page.getByRole('list', { name: 'Blocks' }).getByRole('link');
   await expect(card).toContainText('Hypertrophy');
-  await expect(card).toContainText('Mon Upper A, Thu Upper A');
+  await expect(card).toContainText('Upper A');
+  await expect(card).toContainText('Starts Mon, Nov 30');
+  await expect(card.getByRole('img')).toHaveAttribute('aria-label', 'On Mon, Thu');
 
   // Four planned workouts, with a band under the block's weeks and its name under the month
   await page.getByRole('link', { name: 'simple gains' }).click();
@@ -51,7 +53,7 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   await page.getByRole('button', { name: 'Take Upper A off Thursday' }).click();
   await expect(page.getByRole('listitem', { name: 'Thursday' })).not.toContainText('Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('list', { name: 'Blocks' }).getByRole('link')).toContainText('Mon Upper A');
+  await expect(page.getByRole('list', { name: 'Blocks' }).getByRole('link').getByRole('img')).toHaveAttribute('aria-label', 'On Mon');
   await page.getByRole('link', { name: 'simple gains' }).click(); // still on December
   await expect(page.getByRole('button', { name: /^Nothing on Thursday,? December 3$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^1 planned workout on Monday,? December 7$/ })).toBeVisible();

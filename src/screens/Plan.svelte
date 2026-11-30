@@ -37,7 +37,8 @@
     short: new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'short' }),
   }));
 
-  const range = (b: Pick<Block, 'start' | 'weeks'>) => `${formatDate(b.start)} – ${formatDate(blockEnd(b))}`;
+  /** A block's templates in the week's order, each once: "Upper A, Lower A". */
+  const templatesOf = (b: Block) => [...new Set([...b.days].sort((x, y) => x.weekday - y.weekday).map((d) => names.get(d.from) ?? 'Template'))].join(', ');
 
   // The block being changed: a copy, written only on Save. days: each template in the week and
   // its day, in the order added
@@ -224,19 +225,28 @@
           <ul class="cards" aria-label="Blocks">
             {#each blocks as block (block.id)}
               {@const week = blockWeek(block, today)}
+              {@const trains = new Set(block.days.map((d) => d.weekday))}
+              <!-- As a workout's card on the list: the name with where it's at beside it, its
+                   templates under it, and its week at the right where a workout has its day -->
               <li class="card">
-                <a href={planPath(block.id)}>
-                  <span class="line">
-                    <span class="name">{block.name}</span>
-                    <span class="when">
-                      {#if week}Week {week} of {block.weeks}{:else if block.start > today}Starts {formatDate(block.start)}{:else}Ended{/if}
+                <a class="block-card" href={planPath(block.id)}>
+                  <span class="body">
+                    <span class="line">
+                      <span class="name">{block.name}</span>
+                      {#if week}
+                        <span class="when running">Week {week} of {block.weeks}</span>
+                      {:else if block.start > today}
+                        <span class="when">Starts {formatDate(block.start)}</span>
+                      {:else}
+                        <span class="when">Ended</span>
+                      {/if}
                     </span>
+                    <span class="detail">{templatesOf(block) || 'Only rest days'}</span>
                   </span>
-                  <span class="detail">{range(block)} · {plural(block.weeks, 'week')}</span>
-                  <span class="detail">
-                    {block.days.length
-                      ? block.days.map((d) => `${WEEKDAYS[d.weekday - 1].short} ${names.get(d.from) ?? 'Workout'}`).join(', ')
-                      : 'Only rest days'}
+                  <span class="week-glyph" role="img" aria-label="On {WEEKDAYS.filter((d) => trains.has(d.weekday)).map((d) => d.short).join(', ') || 'no days'}">
+                    {#each WEEKDAYS as day (day.weekday)}
+                      <span class="glyph-day"><span class="glyph-letter">{day.short[0]}</span><span class="glyph-dot" class:on={trains.has(day.weekday)}></span></span>
+                    {/each}
                   </span>
                 </a>
               </li>
@@ -277,33 +287,8 @@
         save();
       }}
     >
-      <!-- The name as a title, and how long and from when as one quiet line under it: the week is
-           what matters -->
+      <!-- The name as a title, then the week - what matters. How long and from when sit under it -->
       <input class="block-name" aria-label="Block name" placeholder="Block name" autocomplete="off" bind:value={draft.name} />
-      <p class="length">
-        <span class="weeks">
-          <button type="button" class="step" aria-label="Fewer weeks" onclick={() => (draft!.weeks = Math.max(1, weeks - 1))}
-            ><Icon svg={ui.minus} size={10} /></button
-          ><span aria-live="polite">{plural(weeks, 'week')}</span><button
-            type="button"
-            class="step"
-            aria-label="More weeks"
-            onclick={() => (draft!.weeks = Math.min(52, weeks + 1))}><Icon svg={ui.plus} size={10} /></button
-          >
-        </span>
-        from
-        <!-- The date as words, the browser's own date picker over it, out of sight -->
-        <span class="date"
-          >{formatDate(start)}<input
-            type="date"
-            aria-label="Starts"
-            required
-            bind:value={draft.start}
-            onclick={(e) => (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.()}
-          /></span
-        >
-        <span class="ends">to {formatDate(blockEnd({ start, weeks }))}</span>
-      </p>
 
       <!-- A row for each day. A template is dragged from one to another, or moved with the
            arrow keys. The space after a day's templates adds one -->
@@ -371,6 +356,31 @@
           </li>
         {/each}
       </ul>
+
+      <div class="dates">
+        <span class="from"
+          >From <span class="date"
+            >{formatDate(start)}<input
+              type="date"
+              aria-label="Starts"
+              required
+              bind:value={draft.start}
+              onclick={(e) => (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.()}
+            /></span
+          ></span
+        >
+        <span class="weeks">
+          <button type="button" class="step" aria-label="Fewer weeks" onclick={() => (draft!.weeks = Math.max(1, weeks - 1))}
+            ><Icon svg={ui.minus} size={12} /></button
+          ><span aria-live="polite">{plural(weeks, 'week')}</span><button
+            type="button"
+            class="step"
+            aria-label="More weeks"
+            onclick={() => (draft!.weeks = Math.min(52, weeks + 1))}><Icon svg={ui.plus} size={12} /></button
+          >
+        </span>
+      </div>
+      <p class="ends">Ends {formatDate(blockEnd({ start, weeks }))}</p>
 
       <div class="buttons">
         <button class="action primary" type="submit" disabled={saving}>Save</button>
@@ -495,6 +505,57 @@
     white-space: nowrap;
   }
 
+  /* A block running reads as live, as a workout in progress does */
+  .when.running {
+    color: var(--done-ink);
+    font-weight: 500;
+  }
+
+  /* A block's card: its words on the left, its week at the right */
+  .cards li a.block-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .body {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* The block's week, small: each day's letter over a dot, filled on its training days */
+  .week-glyph {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(7, 10px);
+    gap: 2px;
+  }
+
+  .glyph-day {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+  }
+
+  .glyph-letter {
+    color: var(--muted);
+    font-size: 0.65rem;
+    line-height: 1;
+  }
+
+  .glyph-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--fill-quiet);
+  }
+
+  .glyph-dot.on {
+    background: var(--done-ink);
+  }
+
   /* A white panel, as an exercise on the workout screen */
   .panel {
     display: grid;
@@ -520,39 +581,48 @@
     color: var(--muted);
   }
 
-  /* How long and from when: one quiet line, each part tapped to change */
-  .length {
+  /* Under the week: from when on the left, how long on the right, the end under them */
+  .dates {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 2px 6px;
-    margin-top: -6px;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .from {
     color: var(--muted);
-    font-size: 0.9rem;
   }
 
   .weeks {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    color: var(--text);
+    gap: 4px;
   }
 
   .step {
     display: grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: var(--fill-quiet);
-    color: var(--text);
+    background: none;
+    color: var(--muted);
     cursor: pointer;
   }
 
-  .weeks span {
-    padding: 0 4px;
+  .step:hover {
+    background: var(--tint-focus);
+    color: var(--text);
+  }
+
+  .ends {
+    margin-top: -8px;
+    color: var(--muted);
+    font-size: 0.85rem;
   }
 
   .date {

@@ -480,12 +480,17 @@ src/components/MonthCalendar.svelte   the line naming each block in the month
 A block is a named run of weeks, the same each week. Each weekday is rest or a template -
 "Upper A" on Monday, "Lower A" on Wednesday.
 
+- Each block in the list is a card, as a workout's: its name with where it's at beside it -
+  "Week 2 of 4" in the done green while it runs, else "Starts Mon, Nov 30" or "Ended" - its
+  templates under it in the week's order, and at the right its week, small: each day's letter
+  over a dot, filled on its training days
 - Weeks run Monday to Sunday, so a block lines up with the calendar's rows. A start on another
   day moves back to its Monday
 - A new block starts next Monday, or today on a Monday, for 4 weeks. 1 to 52 weeks
-- The week leads the editor - the rest is detail. The name is its title, and under it one quiet
-  line says how long and from when: "− 4 weeks + from Mon, Nov 30 to Sun, Dec 27". − and + step
-  the weeks, and a tap on the date opens the browser's date picker
+- The week leads the editor - the rest is detail. The name is its title, the week under it.
+  Under the week, after a line: "From Mon, Nov 30" at the left, "− 4 weeks +" at the right, and
+  "Ends Sun, Dec 27" under them. A tap on the date opens the browser's date picker - − and +
+  step the weeks
 - The week is a row for each day, its templates as chips. A day with none says "Rest"
 - A tap in a day's empty space puts a pill there, as the day's templates are, to type a template's
   name in, as a tag. The template found finishes the typing in grey - one whose name starts with
