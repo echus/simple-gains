@@ -18,26 +18,6 @@ export function blockWeek(block: Pick<Block, 'start' | 'weeks'>, date: string): 
   return Math.floor(Math.round((Date.parse(`${date}T12:00`) - Date.parse(`${block.start}T12:00`)) / 86_400_000) / 7) + 1;
 }
 
-// Days for 1 to 7 workouts a week, spread out with rest between
-const SPREAD = [[], [1], [1, 4], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6, 7]];
-
-/** Days apart, round the week: Sunday is a day from Monday. */
-const apart = (a: number, b: number) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
-
-/**
- * The days of a block's week with one more workout, 1 Monday to 7 Sunday, the new one last.
- * Not yet arranged by hand, all are spread out again in the order added - an eighth goes on
- * Monday with the first. Arranged, they stay, and the new one goes on the rest day furthest
- * from the others - or with none, the day with the fewest.
- */
-export function daysWithOneMore(days: number[], arranged: boolean): number[] {
-  const n = days.length + 1;
-  if (!arranged) return Array.from({ length: n }, (_, i) => SPREAD[Math.min(n, 7)][i % 7]);
-  const score = (w: number) => (days.includes(w) ? -days.filter((d) => d === w).length : Math.min(7, ...days.map((d) => apart(d, w))));
-  const best = [1, 2, 3, 4, 5, 6, 7].reduce((b, w) => (score(w) > score(b) ? w : b), 1);
-  return [...days, best];
-}
-
 /** Deletes planned workouts with their exercises and sets. */
 async function dropWorkouts(ids: string[]): Promise<void> {
   const items = await db.items.where('workoutId').anyOf(ids).toArray();

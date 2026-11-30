@@ -472,7 +472,7 @@ for, none done.
 ### Blocks
 
 ```
-src/lib/workouts/blocks.ts         save and delete a block, plan its workouts, pick a day for each
+src/lib/workouts/blocks.ts         save and delete a block, and plan its workouts
 src/lib/ui/gestures/day-drag.ts    a template dragged from one day of the week to another
 src/components/MonthCalendar.svelte   the line naming each block in the month
 ```
@@ -483,17 +483,12 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a t
 - Weeks run Monday to Sunday, so a block lines up with the calendar's rows. A start on another
   day moves back to its Monday
 - A new block starts next Monday, or today on a Monday, for 4 weeks. 1 to 52 weeks
-- Templates are added from a list under a search field, any number and the same one again. With
-  none, the editor links to the Templates tab
-- Each week shows as a row for each day, its templates as chips. A day with none says "Rest"
+- The week is a row for each day, its templates as chips. A day with none says "Rest"
+- A tap in a day's empty space opens a field there to find a template by name, as a tag is
+  typed. The templates that match show under it - a tap or Enter adds one to that day. It stays
+  open for another until focus leaves it. With no templates yet, it links to the Templates tab
 - Chips are dragged from one day to another - or moved a day at a time with the up and down
   arrows. The × on a chip takes it off. A template goes on a day once - its copies would be one
-
-| Added | Goes on |
-| --- | --- |
-| Before any chip is moved by hand | The week spread out again, rest between - 1: Mon. 2: Mon, Thu. 3: Mon, Wed, Fri. 4: Mon, Tue, Thu, Fri. 5 to 7: from Monday on. An eighth on Monday with the first |
-| After a chip is moved, or in a saved block | The rest day furthest from the others, or with none the day with the fewest |
-
 
 ```
 Save

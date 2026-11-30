@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { exercise, makeTemplate } from './helpers.ts';
+import { addToDay, exercise, makeTemplate } from './helpers.ts';
 
 // A training block: a template made on Plan, a block repeating it, planned on the calendar,
 // changed and deleted
@@ -14,10 +14,14 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   await page.getByLabel('Name').fill('Hypertrophy');
   await page.getByLabel('Weeks').fill('2');
   await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // next Monday
-  // Added twice, it spreads over the week: Monday and Thursday
-  for (let i = 0; i < 2; i++) await page.getByLabel('Templates to add').getByRole('button', { name: 'Upper A' }).click();
-  await expect(page.getByRole('listitem', { name: 'Monday' })).toContainText('Upper A');
+  await addToDay(page, 'Monday', 'Upper A');
+  // Picked from what the typing finds
+  await page.getByRole('button', { name: 'Add a template on Thursday' }).click();
+  await page.getByLabel('Find a template for Thursday').fill('upp');
+  await page.getByRole('group', { name: 'Templates for Thursday' }).getByRole('button', { name: 'Upper A' }).click();
   await expect(page.getByRole('listitem', { name: 'Thursday' })).toContainText('Upper A');
+  // Once a day: on it already, it isn't found again
+  await expect(page.getByRole('group', { name: 'Templates for Thursday' })).toContainText('No template called that');
   await page.getByRole('button', { name: 'Save' }).click();
 
   const card = page.getByRole('list', { name: 'Blocks' }).getByRole('link');

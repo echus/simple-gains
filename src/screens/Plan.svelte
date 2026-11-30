@@ -11,7 +11,7 @@
   import { go, planPath, savedPath } from '$lib/ui/routes.svelte';
   import { plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
-  import { adoptSources, blockEnd, blockWeek, daysWithOneMore, deleteBlock, saveBlock } from '$lib/workouts/blocks';
+  import { adoptSources, blockEnd, blockWeek, deleteBlock, saveBlock } from '$lib/workouts/blocks';
   import { addDays, formatDate, localDate, mondayOf } from '$lib/workouts/dates';
   import { listSaved, newSaved, type SavedSummary } from '$lib/workouts/saved';
   import { dayDrag } from '$lib/ui/gestures/day-drag';
@@ -40,8 +40,7 @@
   const range = (b: Pick<Block, 'start' | 'weeks'>) => `${formatDate(b.start)} – ${formatDate(blockEnd(b))}`;
 
   // The block being changed: a copy, written only on Save. days: each template in the week and
-  // its day, in the order added. arranged: a day has been picked by hand - until then the days
-  // are spread out again as each template is added
+  // its day, in the order added
   interface Placed {
     key: number;
     from: string;
@@ -52,7 +51,6 @@
     start: string;
     weeks: number;
     days: Placed[];
-    arranged: boolean;
   }
   let draft = $state<Draft | null>(null);
   let missing = $state(false);
@@ -67,22 +65,44 @@
       start: block?.start ?? (monday === today ? today : addDays(monday, 7)),
       weeks: block?.weeks ?? 4,
       days: (block?.days ?? []).map((d, key) => ({ key, from: d.from, weekday: d.weekday })),
-      arranged: !!block,
     };
   }
 
   let nextKey = 1000;
 
-  /** Adds a template to the week, on a day picked for it (see daysWithOneMore). */
-  function addTemplate(from: string) {
-    if (!draft) return;
-    const weekdays = daysWithOneMore(
-      draft.days.map((d) => d.weekday),
-      draft.arranged,
-    );
-    draft.days = [...draft.days, { key: nextKey++, from, weekday: 0 }].map((d, i) => ({ ...d, weekday: weekdays[i] }));
+  // A tap in a day's empty space opens a field there to find a template by name, as a tag is
+  // typed. It stays open for another until focus leaves it
+  let adding = $state<number | null>(null);
+  let query = $state('');
+
+  async function startAdding(weekday: number) {
+    adding = weekday;
     query = '';
+    await tick();
+    document.querySelector<HTMLInputElement>(`[data-weekday="${weekday}"] input`)?.focus();
   }
+
+  // Focus gone from a day's field: it closes - unless another day's has opened meanwhile, as the
+  // field going takes its focus with it. Left by a press elsewhere, it closes once the press is
+  // over: closed at once, the rows below would move up and the press miss what it was on (Save)
+  let pressing = false;
+  function stopAdding(e: FocusEvent, weekday: number) {
+    if ((e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) return;
+    const close = () => {
+      if (adding === weekday) adding = null;
+    };
+    if (pressing) addEventListener('pointerup', () => setTimeout(close), { once: true });
+    else close();
+  }
+
+  function addTemplate(from: string, weekday: number) {
+    if (!draft || onDay(weekday).some((d) => d.from === from)) return;
+    draft.days = [...draft.days, { key: nextKey++, from, weekday }];
+    query = '';
+    document.querySelector<HTMLInputElement>(`[data-weekday="${weekday}"] input`)?.focus();
+  }
+
+  const onDay = (weekday: number) => draft?.days.filter((d) => d.weekday === weekday) ?? [];
 
   async function moveTemplate(key: number, weekday: number) {
     if (!draft) return;
@@ -90,7 +110,6 @@
     // A template once a day: planned twice on one day, its copies would be one
     if (draft.days.some((d) => d.key !== key && d.weekday === weekday && d.from === placed.from)) return;
     placed.weekday = weekday;
-    draft.arranged = true;
     // Moved by the keyboard, it keeps the focus in its new day
     const focused = document.activeElement?.closest('[data-key]');
     await tick();
@@ -101,9 +120,15 @@
     if (draft) draft.days = draft.days.filter((d) => d.key !== key);
   }
 
-  // The templates to add, those that match what's typed
-  let query = $state('');
-  const matching = $derived(sources.filter(({ workout }) => (workout.name || 'Template').toLowerCase().includes(query.trim().toLowerCase())));
+  // The templates to add to the day: those that match what's typed and aren't on it already
+  const matching = $derived(
+    adding === null
+      ? []
+      : sources.filter(
+          ({ workout }) =>
+            (workout.name || 'Template').toLowerCase().includes(query.trim().toLowerCase()) && !onDay(adding!).some((d) => d.from === workout.id),
+        ),
+  );
   const nameOf = (from: string) => sources.find((s) => s.workout.id === from)?.workout.name || 'Template';
   let over = $state<number | null>(null); // the day a template is dragged over
 
@@ -174,6 +199,8 @@
   const start = $derived(draft ? mondayOf(draft.start || today) : today);
   const weeks = $derived(draft ? Math.max(1, Math.min(52, Math.round(draft.weeks || 1))) : 1);
 </script>
+
+<svelte:window onpointerdowncapture={() => (pressing = true)} onpointerupcapture={() => setTimeout(() => (pressing = false))} />
 
 <main>
   {#if id === null}
@@ -261,50 +288,79 @@
       <!-- Weeks run Monday to Sunday, so a block lines up with the calendar's rows -->
       <p class="note">{range({ start, weeks })}</p>
 
-      <fieldset class="days">
-        <legend class="label">Each week</legend>
-        {#if sources.length}
-          <input class="field-input" type="search" placeholder="Add a template" aria-label="Find a template" autocomplete="off" bind:value={query} />
-          <div class="templates" aria-label="Templates to add">
-            {#each matching as { workout } (workout.id)}
-              <button type="button" class="action add" onclick={() => addTemplate(workout.id)}><Icon svg={ui.plus} size={12} />{workout.name || 'Template'}</button>
-            {:else}
-              <p class="note">No template called that</p>
-            {/each}
-          </div>
-        {:else}
-          <p class="note">
-            Each day repeats a template. <a href={planPath()} onclick={() => (planTab.value = 'saved')}>Make one first</a>.
-          </p>
-        {/if}
-        <!-- A row for each day. A template is dragged from one to another, or moved with the
-             arrow keys -->
-        <ul class="week" aria-label="Week">
-          {#each WEEKDAYS as day (day.weekday)}
-            {@const placed = draft.days.filter((d) => d.weekday === day.weekday)}
-            <li class="day" class:over={over === day.weekday} data-weekday={day.weekday} aria-label={day.long}>
-              <span class="day-name">{day.short}</span>
-              <span class="slots">
-                {#each placed as p (p.key)}
-                  <span
-                    class="chip"
-                    role="button"
-                    tabindex="0"
-                    data-key={p.key}
-                    aria-label="{nameOf(p.from)} on {day.long}. Drag or use the arrow keys to move it"
-                    use:dayDrag={{ weekday: p.weekday, over: (w) => (over = w), move: (w) => moveTemplate(p.key, w) }}
-                    >{nameOf(p.from)}<button type="button" class="remove" aria-label="Take {nameOf(p.from)} off {day.long}" onclick={() => removeTemplate(p.key)}
-                      ><Icon svg={ui.x} size={10} /></button
-                    ></span
-                  >
-                {:else}
-                  <span class="rest">Rest</span>
-                {/each}
-              </span>
-            </li>
-          {/each}
-        </ul>
-      </fieldset>
+      <!-- A row for each day. A template is dragged from one to another, or moved with the
+           arrow keys. The space after a day's templates adds one -->
+      <ul class="week" aria-label="Week">
+        {#each WEEKDAYS as day (day.weekday)}
+          {@const placed = onDay(day.weekday)}
+          <li class="day" class:over={over === day.weekday} data-weekday={day.weekday} aria-label={day.long}>
+            <span class="day-name">{day.short}</span>
+            <span class="slots">
+              {#each placed as p (p.key)}
+                <span
+                  class="chip"
+                  role="button"
+                  tabindex="0"
+                  data-key={p.key}
+                  aria-label="{nameOf(p.from)} on {day.long}. Drag or use the arrow keys to move it"
+                  use:dayDrag={{ weekday: p.weekday, over: (w) => (over = w), move: (w) => moveTemplate(p.key, w) }}
+                  >{nameOf(p.from)}<button type="button" class="remove" aria-label="Take {nameOf(p.from)} off {day.long}" onclick={() => removeTemplate(p.key)}
+                    ><Icon svg={ui.x} size={10} /></button
+                  ></span
+                >
+              {/each}
+              {#if adding === day.weekday}
+                <span class="adding" onfocusout={(e) => stopAdding(e, day.weekday)}>
+                  <input
+                    class="find"
+                    placeholder="Template"
+                    aria-label="Find a template for {day.long}"
+                    autocomplete="off"
+                    enterkeyhint="done"
+                    bind:value={query}
+                    onkeydown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (matching[0]) addTemplate(matching[0].workout.id, day.weekday);
+                      } else if (e.key === 'Escape') adding = null;
+                    }}
+                  />
+                  <span class="found" role="group" aria-label="Templates for {day.long}">
+                    {#each matching as { workout } (workout.id)}
+                      <!-- Held down, the field keeps focus, so the keyboard stays up -->
+                      <button
+                        type="button"
+                        class="match"
+                        onpointerdown={(e) => e.preventDefault()}
+                        onclick={() => addTemplate(workout.id, day.weekday)}><Icon svg={ui.plus} size={10} />{workout.name || 'Template'}</button
+                      >
+                    {:else}
+                      <span class="none">
+                        {#if sources.length}No template called that{:else}No templates yet. <a href={planPath()} onclick={() => (planTab.value = 'saved')}>Make one</a>{/if}
+                      </span>
+                    {/each}
+                  </span>
+                </span>
+              {:else}
+                <!-- Opened as it's pressed: on release, another day's field closing could have moved
+                     the rows from under the finger -->
+                <button
+                  type="button"
+                  class="space"
+                  aria-label="Add a template on {day.long}"
+                  onpointerdown={(e) => {
+                    if (e.button !== 0) return;
+                    e.preventDefault();
+                    startAdding(day.weekday);
+                  }}
+                  onclick={() => startAdding(day.weekday)}
+                  >{placed.length ? '' : 'Rest'}</button
+                >
+              {/if}
+            </span>
+          </li>
+        {/each}
+      </ul>
 
       <div class="buttons">
         <button class="action primary" type="submit" disabled={saving}>Save</button>
@@ -459,30 +515,6 @@
     gap: 10px;
   }
 
-  .days {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    border: none;
-  }
-
-  .days legend {
-    margin-bottom: 4px;
-  }
-
-  .templates {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .add {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
   /* The week: a row for each day, its templates as chips */
   .week {
     display: grid;
@@ -520,7 +552,68 @@
     padding: 4px 0;
   }
 
-  .rest {
+  /* The rest of a day's row, after its templates: a tap there adds one */
+  .space {
+    flex: 1 1 40px;
+    align-self: stretch;
+    min-height: 32px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: text;
+  }
+
+  /* The field to find a template, inline with the day's templates as a tag being typed, and the
+     ones it finds under it */
+  .adding {
+    flex: 1 1 100%;
+    display: grid;
+    gap: 6px;
+  }
+
+  .find {
+    min-width: 0;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 999px;
+    outline: 1px solid var(--border-strong);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+  }
+
+  .found {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Unlike a template on a day: a + in place of its ×, and only an edge */
+  .match {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .match:hover {
+    background: var(--tint-focus);
+  }
+
+  .none {
     color: var(--muted);
     font-size: 0.9rem;
   }
