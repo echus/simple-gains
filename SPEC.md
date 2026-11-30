@@ -36,7 +36,7 @@ src/
     Exercises.svelte        every exercise logged, each opening its history
     ExerciseHistory.svelte  every session of one exercise and its chart
     Import.svelte           CSV review and summary
-    Plan.svelte             planning ahead - tabs for the blocks and the saved workouts, and one
+    Plan.svelte             planning ahead - tabs for the blocks and the templates, and one
                             block to change
   components/
     ExerciseCard.svelte     one exercise in a workout with its set rows and last time
@@ -175,19 +175,19 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt }
 | --- | --- |
 | Row ids | ULID |
 | `Exercise.id` | Built-in - readable snake case such as `barbell_bench_press` that never changes. Custom - `custom_` and the first typed name in snake case, e.g. `custom_cable_y_raise`. A number is added if that id is taken |
-| `Workout.date` | `YYYY-MM-DD` in local time. `''` for a saved workout |
+| `Workout.date` | `YYYY-MM-DD` in local time. `''` for a template |
 | `Workout.time` | `HH:MM` or null - imported workouts can have no time |
 | `Workout.createdAt` | The start - the timer counts from here |
 | `Workout.lastActivityAt` | The last change while the workout had not ended (see Ending) |
 | `position` | Fractional index (fractional-indexing) within the workout or the item |
 | `Set.weight` | Always kg, whatever unit it is shown in. Per hand for dumbbells. 0 or the added load for bodyweight. Negative for assistance. Null until typed |
 | `Set.reps` | Null until typed |
-| `Set.repsMin`, `Set.repsMax` | A range of reps to aim for, in a saved workout and its planned copies. `reps` is null with it. Absent otherwise |
+| `Set.repsMin`, `Set.repsMax` | A range of reps to aim for, in a template and its planned copies. `reps` is null with it. Absent otherwise |
 | `Set.seconds`, `Set.distance` | Cardio only - its time, and its distance in metres whatever unit it is shown in. Absent on a lift's set, null until typed |
 | `Set.isWarmup` | A warm-up - or for cardio, an easy part |
 | `Set.done` | False until ticked. Imported sets are done unless the file says otherwise |
 | `Block.start` | A Monday, `YYYY-MM-DD` |
-| `Block.days` | `weekday` 1 (Monday) to 7, `from` - the id of the saved workout that day repeats |
+| `Block.days` | `weekday` 1 (Monday) to 7, `from` - the id of the template that day repeats |
 
 ### Storage
 
@@ -213,7 +213,7 @@ Hash routes keep the system back button inside the installed app.
 | `#/e/<exerciseId>` | History of one exercise |
 | `#/import` | Import review |
 | `#/plan`, `#/plan/<blockId>`, `#/plan/new` | Plan, one block, a new block. `#/blocks` from before goes to the same |
-| `#/w/<id>` | A saved workout |
+| `#/w/<id>` | A template |
 
 - A link finds its workout once, as the screen opens. Deleting an earlier workout that day
   shifts the numbers after it - an old link to the last one then shows nothing
@@ -416,19 +416,19 @@ heavier the second week - so the list, last time and history show what the app d
 ### Plan
 
 ```
-src/screens/Plan.svelte        the Plan page: tabs for Blocks and Saved workouts, and one block
-src/lib/workouts/saved.ts      a new saved workout, and the list of them
+src/screens/Plan.svelte        the Plan page: tabs for Blocks and Templates, and one block
+src/lib/workouts/saved.ts      a new template, and the list of them
 src/lib/workouts/blocks.ts     blocks, and the copies they plan
 ```
 
-Reached from Plan beside New workout on the list. Two tabs - Blocks and Saved workouts. Tabs and
+Reached from Plan beside New workout on the list. Two tabs - Blocks and Templates. Tabs and
 switches across the app give each option the same width, whatever its words. The tab
-picked stays while the app is open, so Done in a saved workout comes back to it.
+picked stays while the app is open, so Done in a template comes back to it.
 
-### Saved workouts
+### Templates
 
-A saved workout is a plan with no day - its exercises and the sets to aim for. Blocks repeat
-them. It is made from scratch with New saved workout, never from a logged workout.
+A template is a plan with no day - its exercises and the sets to aim for. Blocks repeat
+them. It is made from scratch with New template, never from a logged workout.
 
 - Stored as a workout with `saved` true, `planned` true and no date - the calendar, history,
   last time, CSV and resuming read done or dated workouts, so they never see it
@@ -449,7 +449,7 @@ them. It is made from scratch with New saved workout, never from a logged workou
 src/lib/workouts/workouts.ts   a planned workout starting (markActivity)
 ```
 
-A copy of a saved workout on a day, planned by a block (see Blocks). Its sets are what to aim
+A copy of a template on a day, planned by a block (see Blocks). Its sets are what to aim
 for, none done.
 
 - `Workout.planned` - true until it starts. Its time is blank
@@ -476,13 +476,13 @@ src/lib/workouts/blocks.ts         save and delete a block, and plan its workout
 src/components/MonthCalendar.svelte   the line naming each block in the month
 ```
 
-A block is a named run of weeks, the same each week. Each weekday is rest or a saved workout -
+A block is a named run of weeks, the same each week. Each weekday is rest or a template -
 "Upper A" on Monday, "Lower A" on Wednesday.
 
 - Weeks run Monday to Sunday, so a block lines up with the calendar's rows. A start on another
   day moves back to its Monday
 - A new block starts next Monday, or today on a Monday, for 4 weeks. 1 to 52 weeks
-- A day picks from the saved workouts. With none, the editor links to the Saved workouts tab
+- A day picks from the templates. With none, the editor links to the Templates tab
 
 ```
 Save
@@ -490,26 +490,26 @@ Save
   ↓  plan a copy for each of its days from today to its end where the block has none
 ```
 
-- A copy has the saved workout's name, its exercises with their notes, and every set with its
-  weight, reps or range and warm-up, none done. Not the saved workout's note
+- A copy has the template's name, its exercises with their notes, and every set with its
+  weight, reps or range and warm-up, none done. Not the template's note
 - A copy is a planned workout (see Planned workouts) with `Workout.blockId` set
 - Saving writes only what changed - a planned copy the block still wants stays as it is, as
-  another device may have started it. Its id comes from the block, the day and the saved workout
+  another device may have started it. Its id comes from the block, the day and the template
   it repeats, so a day changed to another workout gets a new copy
-- Leaving a saved workout changed on that visit brings its copies not started yet, from today
+- Leaving a template changed on that visit brings its copies not started yet, from today
   on, in line with it - name, exercises and sets. Once on leaving, after the last edit is
   written - not on each key
-- A copy changed by hand before its day keeps its changes until its saved workout changes - then
+- A copy changed by hand before its day keeps its changes until its template changes - then
   it takes the plan again
 - The copy's rows take ids from the copy and their place, so this writes only what changed and
   takes away what the plan no longer has
-- Workouts started or done stay as they are when the block or its saved workouts change, or the
+- Workouts started or done stay as they are when the block or its templates change, or the
   block is deleted
 - Deleting a block takes its planned workouts with it. Delete asks once on the same button
 - No progression - the weights stay as planned until changed by hand
 
-Blocks from before saved workouts repeat a logged workout. Opening Plan turns each such workout
-into a saved one with the id `s<workout id>` and plans the block again from it. The id is the
+Blocks from before templates repeat a logged workout. Opening Plan turns each such workout
+into a template with the id `s<workout id>` and plans the block again from it. The id is the
 same on every device, so sync makes one of it, and a second pass changes nothing. The logged
 workout stays as it was.
 
@@ -1023,7 +1023,7 @@ Change   { key: "<table>/<id>", table, id, at: { field: time }, deleted, deleted
 | Delete, then added back (undo) | Back - the add-back is the later change to `deleted` |
 | Set added to a workout deleted elsewhere | Dropped after the merge, as a normal delete |
 | Same block saved on two devices | One copy - planned workouts get ids from the block, day and source workout |
-| A block from before saved workouts opened on two devices | One saved workout - its id comes from the logged workout |
+| A block from before templates opened on two devices | One template - its id comes from the logged workout |
 | Same custom exercise on two devices | One - `custom_<slug>` ids match |
 
 - Each field and `deleted` are decided on their own, so the merge is the same in any order or
@@ -1040,7 +1040,7 @@ Change   { key: "<table>/<id>", table, id, at: { field: time }, deleted, deleted
 - Device files with no change for 90 days are deleted
 - A file from a newer version of the app is skipped until a reload. A file that can't be read
   is skipped, and the sync menu says so
-- The file has a version. Version 2 added saved workouts, with no date, and rep ranges - a file
+- The file has a version. Version 2 added templates, with no date, and rep ranges - a file
   of version 1 needs no change
 - First sync with a device that has workouts - the two sets of workouts are merged. There is
   one log per person, so no question is asked

@@ -26,7 +26,7 @@
   import { deleteSaved, dropSavedIfEmpty, refreshCopies } from '$lib/workouts/blocks';
   import { planTab } from './Plan.svelte';
 
-  // One workout: logging it and editing it later are the same screen. A saved workout too - a
+  // One workout: logging it and editing it later are the same screen. A template too - a
   // plan with no day, so no date, timer, note or ticks, and Done goes back to Plan
   let { id }: { id: string } = $props();
 
@@ -44,7 +44,7 @@
   // Undo and redo cover this workout only, while it's open
   clearHistory();
 
-  // Left with nothing in it: it goes, so stray taps on New don't fill the list. A saved workout
+  // Left with nothing in it: it goes, so stray taps on New don't fill the list. A template
   // changed on this visit brings the block copies not started yet in line with it - once, not
   // on each key, and after the last key's write. Left unchanged, it leaves them be: a copy
   // changed by hand keeps its changes until the plan itself changes
@@ -65,7 +65,7 @@
     });
   });
 
-  // The blocks that repeat a saved workout, named in the question before it's deleted - they rest
+  // The blocks that repeat a template, named in the question before it's deleted - they rest
   // on its days after
   let usedIn = $state.raw<string[]>([]);
   $effect(() => {
@@ -111,7 +111,7 @@
 
 <main>
   {#if loaded === null}
-    <p class="gone">{router.route.screen === 'saved' ? 'This saved workout is' : 'This workout is'} not on this device.</p>
+    <p class="gone">{router.route.screen === 'saved' ? 'This template is' : 'This workout is'} not on this device.</p>
   {:else if loaded}
     {@const { workout, items } = loaded}
     {@const state = workoutState(workout, now)}
@@ -126,8 +126,8 @@
         <TextField
           wrap
           class="workout-name"
-          label="Workout name"
-          placeholder="Workout name"
+          label={saved ? 'Template name' : 'Workout name'}
+          placeholder={saved ? 'Template name' : 'Workout name'}
           value={workout.name}
           save={(name) => edit(id, () => updateWorkout(id, { name }), `workouts:${id}:name`)}
         />
@@ -150,10 +150,10 @@
                   ? saved
                     ? usedIn.length
                       ? `Delete? ${usedIn.join(', ')} will rest on its days`
-                      : 'Delete this saved workout?'
+                      : 'Delete this template?'
                     : 'Delete this workout?'
                   : saved
-                    ? 'Delete saved workout'
+                    ? 'Delete template'
                     : 'Delete workout'}</button
               >
             </div>
@@ -257,7 +257,7 @@
     font-weight: 500;
   }
 
-  /* A long question - the blocks a saved workout is in - wraps inside the page */
+  /* A long question - the blocks a template is in - wraps inside the page */
   .menu-panel {
     width: max-content;
     max-width: min(280px, calc(100vw - 48px));
@@ -267,7 +267,7 @@
     white-space: normal;
   }
 
-  /* A saved workout's way back to Plan, where the date would be */
+  /* A template's way back to Plan, where the date would be */
   .done-link {
     color: var(--text);
     text-decoration: none;

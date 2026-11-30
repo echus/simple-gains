@@ -138,7 +138,7 @@ describe('parseDataFile', () => {
     expect(() => parseDataFile(JSON.stringify(bad))).toThrow('damaged');
   });
 
-  it('takes a saved workout with no date and a range of reps, and a dated one only with its date', async () => {
+  it('takes a template with no date and a range of reps, and a dated one only with its date', async () => {
     const saved = await newSaved();
     const item = await addItem(saved, 'Squat');
     const [set] = await db.sets.where('itemId').equals(item).toArray();
@@ -149,7 +149,7 @@ describe('parseDataFile', () => {
     expect(() => parseDataFile(JSON.stringify(undated))).toThrow('damaged');
   });
 
-  it('reads a file from before saved workouts', async () => {
+  it('reads a file from before templates', async () => {
     await newWorkout();
     const file = await exportData();
     expect(parseDataFile(JSON.stringify({ ...file, schemaVersion: 1 })).tables.workouts).toHaveLength(1);

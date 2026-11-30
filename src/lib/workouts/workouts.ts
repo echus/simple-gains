@@ -37,7 +37,7 @@ export function workoutLength(workout: StateOf & Pick<Workout, 'createdAt'>, now
 /** Notes a change to a workout, while it hasn't ended. Call inside a transaction. */
 export async function markActivity(id: string, now = new Date()): Promise<void> {
   const workout = await db.workouts.get(id);
-  if (!workout || workout.saved) return; // a saved workout never starts
+  if (!workout || workout.saved) return; // a template never starts
   if (workout.planned) return startPlanned(workout, now);
   if (workoutState(workout, now.getTime()) !== 'ended') {
     await db.workouts.update(id, { lastActivityAt: now.toISOString() });
@@ -204,7 +204,7 @@ export async function workoutOnDay(date: string, n: number): Promise<string | un
   return day[n - 1]?.id;
 }
 
-/** Every workout on a day, newest first, with the names of its exercises in order. Not saved ones. */
+/** Every workout on a day, newest first, with the names of its exercises in order. Not templates. */
 export async function listWorkouts(): Promise<WorkoutSummary[]> {
   return db.transaction('r', db.workouts, db.items, async () => {
     const [workouts, items] = await Promise.all([db.workouts.filter((w) => !w.saved).toArray(), db.items.toArray()]);

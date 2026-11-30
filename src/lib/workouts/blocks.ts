@@ -5,7 +5,7 @@ import type { Block, Workout } from '../types';
 import { addDays, localDate, mondayOf } from './dates';
 import { byPosition } from './order';
 
-// Training blocks: a named run of weeks, the same each week - a saved workout on some weekdays
+// Training blocks: a named run of weeks, the same each week - a template on some weekdays
 // (see saved.ts). A block plans its workouts from today to its end; changing it plans them
 // again, and planned workouts already started (or done) stay as they are. See SPEC "Blocks".
 
@@ -63,7 +63,7 @@ async function writeCopy(from: Workout, to: string): Promise<void> {
   await db.items.bulkDelete(items.filter((i) => !keepItems.has(i.id)).map((i) => i.id));
 }
 
-/** Plans a copy of a saved workout on a day, for a block. Not its note. */
+/** Plans a copy of a template on a day, for a block. Not its note. */
 async function planCopy(from: Workout, date: string, blockId: string, now: Date): Promise<void> {
   const at = now.toISOString();
   const workout: Workout = {
@@ -83,7 +83,7 @@ async function planCopy(from: Workout, date: string, blockId: string, now: Date)
 }
 
 /**
- * A saved workout changed: its copies that blocks planned and that haven't started yet, from
+ * A template changed: its copies that blocks planned and that haven't started yet, from
  * today on, take its name, exercises and sets again. Started or done ones stay as they are.
  */
 export async function refreshCopies(savedId: string, now = new Date()): Promise<void> {
@@ -142,8 +142,8 @@ export async function saveBlock(fields: Omit<Block, 'id' | 'createdAt'> & { id?:
 }
 
 /**
- * Blocks from before saved workouts repeat a logged workout. Each such workout becomes a saved
- * one and the block repeats that, its planned workouts planned again. The saved workout's id
+ * Blocks from before templates repeat a logged workout. Each such workout becomes a saved
+ * one and the block repeats that, its planned workouts planned again. The template's id
  * comes from the logged one, so two devices that do this make the same rows.
  */
 export async function adoptSources(now = new Date()): Promise<void> {
@@ -175,7 +175,7 @@ export async function adoptSources(now = new Date()): Promise<void> {
 }
 
 /**
- * Deletes a saved workout left with no name, note or exercise - as a new workout left empty goes.
+ * Deletes a template left with no name, note or exercise - as a new workout left empty goes.
  * Returns whether it did. As deleteSaved, so no block is left repeating nothing.
  */
 export async function dropSavedIfEmpty(id: string, now = new Date()): Promise<boolean> {
@@ -186,7 +186,7 @@ export async function dropSavedIfEmpty(id: string, now = new Date()): Promise<bo
   return true;
 }
 
-/** Deletes a saved workout. The blocks that repeat it rest on its days, their copies to come gone. */
+/** Deletes a template. The blocks that repeat it rest on its days, their copies to come gone. */
 export async function deleteSaved(id: string, now = new Date()): Promise<void> {
   await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
     for (const block of await db.blocks.toArray()) {

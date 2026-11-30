@@ -3,11 +3,11 @@ import { db } from '../db';
 import type { Workout, WorkoutItem } from '../types';
 import { byPosition } from './order';
 
-// Saved workouts: plans with no day - exercises and the sets to aim for, reps as a range if need
+// Templates: plans with no day - exercises and the sets to aim for, reps as a range if need
 // be. Blocks repeat them (see blocks.ts). Each is a workout kept planned with no date, so the
 // calendar, history, last time and CSV, which read done or dated workouts, never see it.
 
-/** A new, empty saved workout. Returns its id. */
+/** A new, empty template. Returns its id. */
 export async function newSaved(now = new Date()): Promise<string> {
   const at = now.toISOString();
   const workout: Workout = { id: ulid(now.getTime()), date: '', time: null, name: '', notes: '', createdAt: at, updatedAt: at, lastActivityAt: at, planned: true, saved: true };
@@ -20,7 +20,7 @@ export interface SavedSummary {
   exerciseNames: string[];
 }
 
-/** Every saved workout by name, with the names of its exercises in order. */
+/** Every template by name, with the names of its exercises in order. */
 export async function listSaved(): Promise<SavedSummary[]> {
   return db.transaction('r', db.workouts, db.items, async () => {
     const saved = await db.workouts.filter((w) => !!w.saved).toArray();
@@ -28,7 +28,7 @@ export async function listSaved(): Promise<SavedSummary[]> {
     const byWorkout = new Map<string, WorkoutItem[]>();
     for (const item of items) byWorkout.set(item.workoutId, [...(byWorkout.get(item.workoutId) ?? []), item]);
     return saved
-      .sort((a, b) => (a.name || 'Workout').localeCompare(b.name || 'Workout') || (a.createdAt < b.createdAt ? -1 : 1))
+      .sort((a, b) => (a.name || 'Template').localeCompare(b.name || 'Template') || (a.createdAt < b.createdAt ? -1 : 1))
       .map((workout) => ({
         workout,
         exerciseNames: (byWorkout.get(workout.id) ?? [])

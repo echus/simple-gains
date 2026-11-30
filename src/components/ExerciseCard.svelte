@@ -22,7 +22,7 @@
   // One exercise in a workout: its name, its note, its sets and a row to add a set. The ⋮ menu
   // beside the caret has delete; the caret folds it down to its name and a count of sets done
   // number: its place in the workout, from 1
-  // plan: in a saved workout - its sets are what to aim for, never ticked
+  // plan: in a template - its sets are what to aim for, never ticked
   let { item, sets, number, plan = false }: { item: WorkoutItem; sets: WorkoutSet[]; number: number; plan?: boolean } = $props();
 
   // For the buttons' labels: one just added has no name yet

@@ -1,5 +1,5 @@
 <script module lang="ts">
-  // The tab picked, kept while the app is open: back from a saved workout comes back to it
+  // The tab picked, kept while the app is open: back from a template comes back to it
   export const planTab = $state<{ value: 'blocks' | 'saved' }>({ value: 'blocks' });
 </script>
 
@@ -15,7 +15,7 @@
   import { addDays, formatDate, localDate, mondayOf } from '$lib/workouts/dates';
   import { listSaved, newSaved, type SavedSummary } from '$lib/workouts/saved';
 
-  // Planning ahead, on two tabs: the training blocks, and the saved workouts they repeat. Or one
+  // Planning ahead, on two tabs: the training blocks, and the templates they repeat. Or one
   // block to change. A block is a run of weeks, the same each week - on some weekdays a saved
   // workout, the others rest. Saving plans its workouts from today to its end (see
   // workouts/blocks.ts)
@@ -60,8 +60,8 @@
     };
   }
 
-  // Blocks from before saved workouts repeat logged ones: they're turned over first (see
-  // adoptSources), so the list and the editor only ever see saved workouts
+  // Blocks from before templates repeat logged ones: they're turned over first (see
+  // adoptSources), so the list and the editor only ever see templates
   const adopted = adoptSources();
 
   // One block open: read once, as the screen opens (App keys it by id)
@@ -83,12 +83,12 @@
   $effect(() => {
     if (id !== null) return;
     return watch(
-      async () => new Map((await db.workouts.toArray()).map((w) => [w.id, w.name || 'Workout'])),
+      async () => new Map((await db.workouts.toArray()).map((w) => [w.id, w.name || (w.saved ? 'Template' : 'Workout')])),
       (read) => (names = read),
     );
   });
 
-  // The saved workouts, for their tab
+  // The templates, for their tab
   let saved = $state.raw<SavedSummary[] | undefined>(undefined);
   $effect(() => {
     if (id !== null) return;
@@ -101,7 +101,7 @@
 
   const TABS = [
     { value: 'blocks', title: 'Blocks' },
-    { value: 'saved', title: 'Saved workouts' },
+    { value: 'saved', title: 'Templates' },
   ] as const;
   let saving = $state(false);
   async function save() {
@@ -164,23 +164,23 @@
             {/each}
           </ul>
         {:else if blocks}
-          <p class="empty">A block repeats saved workouts on the same days each week for a run of weeks. Its workouts show on the calendar.</p>
+          <p class="empty">A block repeats templates on the same days each week for a run of weeks. Its workouts show on the calendar.</p>
         {/if}
       {:else}
-        <button class="action new" onclick={newSavedWorkout}><Icon svg={ui.plus} size={14} />New saved workout</button>
+        <button class="action new" onclick={newSavedWorkout}><Icon svg={ui.plus} size={14} />New template</button>
         {#if saved?.length}
-          <ul class="cards" aria-label="Saved workouts">
+          <ul class="cards" aria-label="Templates">
             {#each saved as { workout, exerciseNames } (workout.id)}
               <li class="card">
                 <a href={savedPath(workout.id)}>
-                  <span class="line"><span class="name">{workout.name || 'Workout'}</span></span>
+                  <span class="line"><span class="name">{workout.name || 'Template'}</span></span>
                   <span class="detail">{exerciseNames.length ? exerciseNames.join(', ') : 'No exercises yet'}</span>
                 </a>
               </li>
             {/each}
           </ul>
         {:else if saved}
-          <p class="empty">A saved workout is a plan - its exercises and the sets to aim for, reps as a range like 10-12 if you like. Blocks repeat them.</p>
+          <p class="empty">A template is a plan - its exercises and the sets to aim for, reps as a range like 10-12 if you like. Blocks repeat them.</p>
         {/if}
       {/if}
     </div>
@@ -224,20 +224,20 @@
             <select class="field-input" bind:value={draft.days[day.weekday]}>
               <option value="">Rest</option>
               {#each sources as { workout } (workout.id)}
-                <option value={workout.id}>{workout.name || 'Workout'}</option>
+                <option value={workout.id}>{workout.name || 'Template'}</option>
               {/each}
             </select>
           </label>
         {/each}
         {#if !sources.length}
           <p class="note">
-            Each day repeats a saved workout. <a href={planPath()} onclick={() => (planTab.value = 'saved')}>Make one first</a>.
+            Each day repeats a template. <a href={planPath()} onclick={() => (planTab.value = 'saved')}>Make one first</a>.
           </p>
         {/if}
       </fieldset>
 
       <p class="note">
-        Saving plans a copy of each day’s saved workout from today to the block’s end. A change to a saved workout reaches its
+        Saving plans a copy of each day’s template from today to the block’s end. A change to a template reaches its
         copies not started yet. Workouts started or done stay as they are.
       </p>
       <div class="buttons">

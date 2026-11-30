@@ -33,7 +33,7 @@
     label: string;
     exercise: string;
     cardio?: boolean;
-    /** In a saved workout: no tick, and reps can be a range to aim for - "10-12". */
+    /** In a template: no tick, and reps can be a range to aim for - "10-12". */
     plan?: boolean;
     distanceUnit?: DistanceUnit; // cardio's: km or miles, or metres or yards for a swim
     /** Runs a change through the workout's undo history (see ExerciseCard). */

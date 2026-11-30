@@ -37,7 +37,7 @@ export interface Alias {
 
 export interface Workout {
   id: string; // ULID
-  date: string; // YYYY-MM-DD in local time. '' for a saved workout
+  date: string; // YYYY-MM-DD in local time. '' for a template
   time: string | null; // HH:MM. Imported workouts can have none
   name: string;
   notes: string;
@@ -46,7 +46,7 @@ export interface Workout {
   updatedAt: string;
   planned?: boolean; // planned for its day and not started yet. Absent: false
   blockId?: string; // the training block that planned it, if one did
-  // A saved workout: a plan with no day, which blocks repeat. Kept planned with no date, so
+  // A template: a plan with no day, which blocks repeat. Kept planned with no date, so
   // nothing that reads done or dated workouts sees it (see workouts/saved.ts)
   saved?: boolean;
 }
@@ -81,7 +81,7 @@ export interface WorkoutSet {
   position: string; // fractional index within the item
   weight: number | null; // kg, whatever unit it's shown in. Per hand for dumbbells. Negative for assistance. Null until typed
   reps: number | null; // null until typed
-  // A range of reps to aim for, in a saved workout and its planned copies - reps is null with it
+  // A range of reps to aim for, in a template and its planned copies - reps is null with it
   repsMin?: number | null;
   repsMax?: number | null;
   // Cardio has these in place of weight and reps. Absent on a lift's set, null until typed

@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { exercise, saveWorkout } from './helpers.ts';
+import { exercise, makeTemplate } from './helpers.ts';
 
-// A training block: a saved workout made on Plan, a block repeating it, planned on the calendar,
+// A training block: a template made on Plan, a block repeating it, planned on the calendar,
 // changed and deleted
 
-test('plans a block from a saved workout, changes it, then deletes it', async ({ page }) => {
+test('plans a block from a template, changes it, then deletes it', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
   await page.goto('/');
-  await saveWorkout(page, 'Upper A', [['Squat', '100', '5']]);
+  await makeTemplate(page, 'Upper A', [['Squat', '100', '5']]);
 
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
@@ -47,7 +47,7 @@ test('plans a block from a saved workout, changes it, then deletes it', async ({
   await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
   await page.getByRole('button', { name: 'Delete block' }).click();
   await page.getByRole('button', { name: 'Delete block and its planned workouts?' }).click();
-  await expect(page.getByText('A block repeats saved workouts')).toBeVisible();
+  await expect(page.getByText('A block repeats templates')).toBeVisible();
   await page.getByRole('link', { name: 'simple gains' }).click();
   await expect(page.getByRole('button', { name: /^Nothing on Monday,? December 7$/ })).toBeVisible();
 });

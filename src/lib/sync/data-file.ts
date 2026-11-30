@@ -19,7 +19,7 @@ export interface DataFile {
 // updates, as it may not know what the new shape means
 type Migration = (data: any) => void; // older shapes have no types
 const MIGRATIONS: Migration[] = [
-  // 1 → 2: saved workouts, with no date, and rep ranges on sets. Nothing to change in an older
+  // 1 → 2: templates, with no date, and rep ranges on sets. Nothing to change in an older
   // file - the step is there so an older app refuses a newer file
   () => {},
 ];

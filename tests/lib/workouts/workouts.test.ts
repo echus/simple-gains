@@ -68,7 +68,7 @@ describe('workoutState and workoutLength', () => {
   });
 });
 
-describe('a saved workout', () => {
+describe('a template', () => {
   it('stays saved when changed, and is left out of the list, history and CSV', async () => {
     const id = await newSaved();
     await edit(id, () => updateWorkout(id, { name: 'Upper A' }));

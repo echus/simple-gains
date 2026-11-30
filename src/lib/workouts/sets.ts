@@ -142,7 +142,7 @@ export function parseReps(text: string): number | null | undefined {
 }
 
 /**
- * Typed reps in a saved workout: a number, or a range to aim for - "10-12", "10–12" or "10 to
+ * Typed reps in a template: a number, or a range to aim for - "10-12", "10–12" or "10 to
  * 12". Null when blank, undefined for anything else.
  */
 export function parseRepsGoal(text: string): Pick<WorkoutSet, 'reps' | 'repsMin' | 'repsMax'> | null | undefined {

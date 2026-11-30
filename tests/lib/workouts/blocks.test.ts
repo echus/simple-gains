@@ -108,7 +108,7 @@ describe('saveBlock', () => {
 });
 
 describe('history', () => {
-  it('leaves out the saved workout and its planned copies', async () => {
+  it('leaves out the template and its planned copies', async () => {
     const { exerciseHistory } = await import('$lib/workouts/history');
     const from = await upperA();
     await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
@@ -118,7 +118,7 @@ describe('history', () => {
 });
 
 describe('refreshCopies', () => {
-  it('brings the copies not started yet in line with the saved workout, from today on', async () => {
+  it('brings the copies not started yet in line with the template, from today on', async () => {
     const from = await upperA();
     const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 3, days: [{ weekday: 1, from }] }, NOW);
     const [started, later, last] = await copiesOf(id);
@@ -159,7 +159,7 @@ describe('refreshCopies', () => {
 });
 
 describe('adoptSources', () => {
-  it('turns a block from before saved workouts to repeat a saved copy of its logged workout', async () => {
+  it('turns a block from before templates to repeat a saved copy of its logged workout', async () => {
     const logged = await newWorkout(new Date(2026, 10, 23, 18, 0));
     await updateWorkout(logged, { name: 'Upper A', notes: 'felt tired' });
     const item = await addItem(logged, 'Bench press');
@@ -186,7 +186,7 @@ describe('adoptSources', () => {
 });
 
 describe('dropSavedIfEmpty', () => {
-  it('drops a saved workout emptied out as deleteSaved does, and keeps one with anything in it', async () => {
+  it('drops a template emptied out as deleteSaved does, and keeps one with anything in it', async () => {
     const from = await upperA();
     const id = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 1, days: [{ weekday: 1, from }] }, NOW);
     expect(await dropSavedIfEmpty(from, NOW)).toBe(false);

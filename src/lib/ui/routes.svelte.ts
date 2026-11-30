@@ -9,7 +9,7 @@ export type Route =
   | { screen: 'exercise'; id: string }
   | { screen: 'import' }
   | { screen: 'plan'; block: string | null } // block: one block open, 'new' for a new one
-  | { screen: 'saved'; id: string }; // a saved workout
+  | { screen: 'saved'; id: string }; // a template
 
 function parseRoute(hash: string): Route {
   const workout = hash.match(/^#\/(\d{4}-\d{2}-\d{2})(?:\/(\d+))?$/);
