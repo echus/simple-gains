@@ -44,10 +44,15 @@ function webdav() {
 
 /** Syncs until the list shows what another device pushed - its push may still be on the way. */
 async function syncUntil(page: Page, check: () => Promise<void>) {
+  const now = page.getByRole('button', { name: 'Sync now' });
   await expect(async () => {
-    await page.getByRole('button', { name: 'Sync now' }).click();
+    if (!(await now.isVisible())) await page.getByRole('button', { name: 'Synced with WebDAV' }).click();
+    await now.click();
     await check();
   }).toPass({ timeout: 15_000 });
+  // Closed again: open, it lies over Today at the top of the page
+  await page.getByRole('button', { name: 'Synced with WebDAV' }).click();
+  await expect(now).toHaveCount(0);
 }
 
 async function connect(page: Page) {
@@ -59,6 +64,9 @@ async function connect(page: Page) {
   await page.getByLabel('Password').fill('secret');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByText(/^Synced/)).toBeVisible();
+  // Closed again: open, it lies over Today at the top of the page
+  await page.getByRole('button', { name: 'Synced with WebDAV' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sync and backup' })).toHaveCount(0);
 }
 
 test('syncs workouts, changes and deletes between two devices', async ({ browser }) => {
@@ -79,7 +87,7 @@ test('syncs workouts, changes and deletes between two devices', async ({ browser
   // B connects and gets it
   await b.goto('/');
   await connect(b);
-  const list = b.getByRole('list', { name: 'Workouts' });
+  const list = b.getByRole('list', { name: 'Today' });
   await expect(list).toContainText('Legs');
   await expect(list).toContainText('Squat');
 
@@ -89,16 +97,16 @@ test('syncs workouts, changes and deletes between two devices', async ({ browser
   await b.getByRole('link', { name: 'simple gains' }).click();
   await b.getByRole('button', { name: 'Synced with WebDAV' }).click();
   await b.getByRole('button', { name: 'Sync now' }).click();
-  await syncUntil(a, () => expect(a.getByRole('list', { name: 'Workouts' })).toContainText('Heavy legs', { timeout: 1_000 }));
+  await syncUntil(a, () => expect(a.getByRole('list', { name: 'Today' })).toContainText('Heavy legs', { timeout: 1_000 }));
 
   // A deletes it, B drops it too
-  await a.getByRole('list', { name: 'Workouts' }).getByRole('link').click();
+  await a.getByRole('list', { name: 'Today' }).getByRole('link').click();
   await a.getByRole('button', { name: 'More for workout' }).click();
   await a.getByRole('menuitem', { name: 'Delete workout' }).click();
   await a.getByRole('menuitem', { name: 'Delete this workout?' }).click();
   await a.getByRole('button', { name: 'Synced with WebDAV' }).click();
   await a.getByRole('button', { name: 'Sync now' }).click();
-  await syncUntil(b, () => expect(b.getByRole('list', { name: 'Workouts' })).toHaveCount(0, { timeout: 1_000 }));
+  await syncUntil(b, () => expect(b.getByRole('list', { name: 'Today' })).toHaveCount(0, { timeout: 1_000 }));
 });
 
 test('the sign-in Worker answers the app only, and says when Drive is not set up', async ({ page }) => {

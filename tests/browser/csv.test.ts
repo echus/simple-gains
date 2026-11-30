@@ -34,6 +34,7 @@ test('exports every workout to a CSV file, as a download where files can\'t be s
 });
 
 test('imports a file after a summary, and adds nothing the second time', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 30, 12, 0) });
   await page.goto('/');
   const csv = 'date,workout,exercise,weight,reps\n2026-11-20T18:05,Upper A,Bench press,60,8\n2026-11-20T18:05,Upper A,Bench press,60,8\n2026-11-20T18:05,Upper A,Bench press,bad,8\n';
   await chooseFile(page, 'old.csv', csv);
@@ -43,6 +44,7 @@ test('imports a file after a summary, and adds nothing the second time', async (
   await page.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(page.getByText('Imported 2 sets across 1 workout.')).toBeVisible();
   await page.getByRole('button', { name: 'Back to workouts' }).click();
+  await page.getByRole('button', { name: 'Show every workout in November' }).click();
   await expect(page.getByRole('list', { name: 'Workouts' })).toContainText('Upper A');
 
   await chooseFile(page, 'old.csv', csv);

@@ -18,10 +18,12 @@
   import { isSample, removeSamples } from '$lib/workouts/samples';
   import { shown } from '$lib/ui/calendar.svelte';
   import { exercisesPath, go, planPath, workoutPath } from '$lib/ui/routes.svelte';
+  import { blockWeek } from '$lib/workouts/blocks';
   import * as ui from '$lib/ui/icons';
 
-  // A month's calendar, and under it that month's workouts, newest first - or one day's, picked
-  // on the calendar. Each shows its name first with its length beside it - or, while it hasn't
+  // Today first: the blocks running and their week, today's workouts, and the buttons to start
+  // or plan. Then a month's calendar. Under it, once asked for, that month's workouts newest
+  // first - or one day's, picked on the calendar. Each shows its name first with its length beside it - or, while it hasn't
   // ended, a green dot that it's in progress - its exercises under the name, and its day in a
   // small calendar block at the right
 
@@ -70,6 +72,16 @@
     shown.day = shown.day === day ? null : day;
   }
 
+  // The month's name lists the whole month - or, listed already, hides it
+  function listMonth() {
+    shown.listed = shown.day ? true : !shown.listed;
+    shown.day = null;
+  }
+
+  // Today: the blocks running and their week, and today's workouts
+  const running = $derived(blocks.filter((b) => blockWeek(b, today)));
+  const todays = $derived((workouts ?? []).filter((w) => w.workout.date === today));
+
   // "Thu, Nov 26"
   const shortDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -92,61 +104,104 @@
   }
 </script>
 
+{#snippet card({ workout, exerciseNames }: WorkoutSummary, leaf: boolean)}
+  {@const day = dayParts(workout.date)}
+  {@const state = workoutState(workout, now)}
+  {@const going = state === 'going' || state === 'paused'}
+  <li class="card">
+    <a href={workoutPath(workout.date, numbers.get(workout.id) ?? 1)}>
+      <span class="body">
+        <span class="line">
+          <span class="name">{workout.name || 'Workout'}</span>
+          {#if going}
+            <span class="state"><span class="dot" aria-hidden="true"></span>In progress</span>
+          {:else if state === 'planned'}
+            <span class="length">Planned</span>
+          {:else if state === 'missed'}
+            <span class="length">Missed</span>
+          {:else}
+            <span class="length">{formatDuration(workoutLength(workout, now))}</span>
+          {/if}
+        </span>
+        {#if exerciseNames.length}
+          <span class="exercises">{exerciseNames.join(', ')}</span>
+        {/if}
+      </span>
+      {#if leaf}
+        <span class="day" aria-hidden="true">
+          <span class="weekday">{day.weekday}</span>
+          <span class="date">{day.day}</span>
+        </span>
+      {/if}
+    </a>
+  </li>
+{/snippet}
+
 <main>
   {#if workouts}
-    <MonthCalendar {month} picked={shown.day} {counts} {plannedDays} {blocks} {first} {today} {show} pick={pickDay} />
-
-    <!-- The eye goes to the number; the words after are quieter -->
-    <div class="listed">
-      <h2 id="listed"><span class="n">{heading.n}</span> {heading.words}</h2>
-      {#if shown.day}<button class="text-button" onclick={() => (shown.day = null)}>Whole month</button>{/if}
-    </div>
-    {#if samples}
-      <p class="samples">Sample workouts to look around. They go when you start your own. <button class="text-button" onclick={removeSamples}>Remove now</button></p>
-    {/if}
-    <!-- At the top of the list, where the new workout will show - newest first. Beside it
-         planning ahead, and every exercise's history. New workout starts today, whatever day
-         is picked -->
-    <div class="actions">
-      <button class="action new" onclick={start}
-        ><Icon svg={ui.plus} size={14} />New workout</button
-      >
-      <a class="action" href={planPath()}>Plan</a>
-      <a class="action" href={exercisesPath}>Exercises</a>
-    </div>
-    {#if listed.length}
-      <ul class="cards" aria-label="Workouts">
-        {#each listed as { workout, exerciseNames } (workout.id)}
-          {@const day = dayParts(workout.date)}
-          {@const state = workoutState(workout, now)}
-          {@const going = state === 'going' || state === 'paused'}
-          <li class="card">
-            <a href={workoutPath(workout.date, numbers.get(workout.id) ?? 1)}>
-              <span class="body">
-                <span class="line">
-                  <span class="name">{workout.name || 'Workout'}</span>
-                  {#if going}
-                    <span class="state"><span class="dot" aria-hidden="true"></span>In progress</span>
-                  {:else if state === 'planned'}
-                    <span class="length">Planned</span>
-                  {:else if state === 'missed'}
-                    <span class="length">Missed</span>
-                  {:else}
-                    <span class="length">{formatDuration(workoutLength(workout, now))}</span>
-                  {/if}
-                </span>
-                {#if exerciseNames.length}
-                  <span class="exercises">{exerciseNames.join(', ')}</span>
-                {/if}
-              </span>
-              <span class="day" aria-hidden="true">
-                <span class="weekday">{day.weekday}</span>
-                <span class="date">{day.day}</span>
-              </span>
-            </a>
-          </li>
+    <!-- Today: the blocks running, today's workouts, and what to do next -->
+    <section class="today" aria-labelledby="today">
+      <div class="today-head">
+        <h2 id="today">Today</h2>
+        {#each running as b (b.id)}
+          <a class="running" href={planPath(b.id)}><span class="block-name">{b.name}</span> · week {blockWeek(b, today)} of {b.weeks}</a>
         {/each}
-      </ul>
+      </div>
+      <!-- New workout starts today, whatever day is picked. Beside it planning ahead, and every
+           exercise's history -->
+      <div class="actions">
+        <button class="action new" onclick={start}>New workout</button>
+        <a class="action" href={planPath()}>Plan</a>
+        <a class="action" href={exercisesPath}>Exercises</a>
+      </div>
+      {#if todays.length}
+        <ul class="cards" aria-label="Today">
+          {#each todays as summary (summary.workout.id)}
+            {@render card(summary, false)}
+          {/each}
+        </ul>
+      {:else if running.length}
+        <p class="rest">Rest day</p>
+      {/if}
+      {#if samples}
+        <p class="samples">Sample workouts to look around - tap a day on the calendar. They go when you start your own. <button class="text-button" onclick={removeSamples}>Remove now</button></p>
+      {/if}
+    </section>
+
+    <MonthCalendar
+      {month}
+      picked={shown.day}
+      {counts}
+      {plannedDays}
+      {blocks}
+      {first}
+      {today}
+      listed={shown.listed}
+      {show}
+      pick={pickDay}
+      list={listMonth}
+    />
+
+    <!-- Asked for: a day's workouts, or the month's. The eye goes to the number; the words after
+         are quieter -->
+    {#if shown.day || shown.listed}
+      <div class="listed">
+        <h2 id="listed"><span class="n">{heading.n}</span> {heading.words}</h2>
+        {#if shown.day}<button
+            class="text-button"
+            onclick={() => {
+              shown.day = null;
+              shown.listed = true;
+            }}>Whole month</button
+          >{/if}
+      </div>
+      {#if listed.length}
+        <ul class="cards" aria-label="Workouts">
+          {#each listed as summary (summary.workout.id)}
+            {@render card(summary, true)}
+          {/each}
+        </ul>
+      {/if}
     {/if}
   {/if}
 
@@ -158,28 +213,60 @@
     padding: 16px 0 64px;
   }
 
-  /* New workout leads: a pill (.action, app.css) as Add exercise, a size up so it is easy to
-     find. Blocks and Exercises sit at the row's right, as plain pills in grey */
-  .actions {
+  /* Today, over the calendar: its heading with the blocks running at its right, today's
+     workouts, then the buttons */
+  .today {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .today-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin: 4px 0 14px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 0 2px;
   }
 
-  .new {
+  .today-head h2 {
+    color: var(--text);
+  }
+
+  .running {
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+
+  .block-name {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .rest {
+    margin: 0;
+    padding: 0 2px;
+    color: var(--muted);
+  }
+
+  /* Three pills (.action, app.css) of one size, side by side across the page */
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .actions .action {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    margin-right: auto;
-    padding: 10px 20px;
-    font-size: 1rem;
-  }
-
-  .actions a {
-    color: var(--muted);
+    justify-content: center;
+    padding: 9px 4px;
+    color: var(--text);
+    font-size: 0.875rem;
     text-decoration: none;
+    white-space: nowrap;
   }
 
   /* Over the list: how many, and when. Plain above its sheet, as the bucket names in Dumb Tasks */
@@ -208,7 +295,7 @@
 
   /* Over the list, quiet: the samples are not the user's */
   .samples {
-    margin: 0 0 10px;
+    margin: 0;
     padding: 0 2px;
     color: var(--muted);
     font-size: 0.9rem;

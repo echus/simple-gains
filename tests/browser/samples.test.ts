@@ -7,6 +7,7 @@ test('shows sample workouts on a first visit, gone once a workout of my own star
   await page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
   await page.clock.install({ time: new Date(2026, 10, 30, 12, 0) });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Show every workout in November' }).click();
   const list = page.getByRole('list', { name: 'Workouts' });
   await expect(list.getByRole('listitem')).toHaveCount(4);
   await expect(page.getByText('Sample workouts to look around')).toBeVisible();

@@ -811,23 +811,27 @@ src/lib/workouts/history.ts          exercises logged, sessions of one exercise,
 src/lib/exercises/region.ts          upper body, lower body or core for an exercise
 ```
 
-- Home - a month's calendar and that month's workouts under it, newest first. As the done
-  history in Dumb Tasks. "New workout" is a larger pill at the top of the list, where the new
-  workout will show. It always starts a workout today, whatever day is picked. Small grey pills
-  for Plan and Exercises sit at the right of its row
+- Home - Today at the top, then a month's calendar. Its workouts list under it only once asked
+  for: a day tapped, or the month's name
+- Today - its heading with each block running at its right ("Hypertrophy · week 2 of 4", opening
+  the block). Under it New workout, Plan and Exercises - three pills of one size across the page.
+  Then today's workouts, planned or under way or done, each opening it. A day with none while a
+  block runs says "Rest day"
+- New workout always starts a workout today, whatever day is picked
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at
   most 40px, with the month centred straight on the page - no panel behind it
 - Days with a workout are filled with a wash of the done green - today has a dot under its date and
-  days still to come are fainter. A tap on a workout day lists only that day, ringed in green.
-  "Whole month" beside the line over the list, the month's name or the same day again lists
-  the month again. The
-  month shown is kept while the app is open
+  days still to come are fainter. A tap on a workout day lists only that day, ringed in green -
+  the same day again hides the list. The month's name lists the whole month, and again hides
+  it. "Whole month" beside the line over a day's list lists the month. The month shown, and
+  whether its list is open, are kept while the app is open
 - Over the list a line says how many and when, e.g. "10 workouts in November" or "2 workouts on
   Wed, Nov 25"
 - Each workout is a card of its own, with a little room between. It leads with its name and its
   length just after it, e.g. "52 min", its exercises
-  under the name and its day in a small calendar block at the right ("Thu" over "26")
+  under the name and its day in a small calendar block at the right ("Thu" over "26") - not in
+  Today, where every card is today
 - A workout that has not ended shows a green dot that breathes and "In progress" in place of its
   length
 - A past workout opens in the same screen as logging - editing it works the same

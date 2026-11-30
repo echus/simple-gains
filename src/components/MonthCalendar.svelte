@@ -20,11 +20,13 @@
     blocks: Block[];
     first: string; // the first month to step back to
     today: string; // YYYY-MM-DD
+    listed: boolean; // the month's workouts listed under it
     show: (month: string) => void;
     pick: (day: string) => void;
+    list: () => void; // the month's name tapped: its workouts listed, or not
   }
 
-  let { month, picked, counts, plannedDays, blocks, first, today, show, pick }: Props = $props();
+  let { month, picked, counts, plannedDays, blocks, first, today, listed, show, pick, list }: Props = $props();
 
   const weekdays = weekdayLabels();
   const lastMonth = $derived(addMonths(today.slice(0, 7), 12));
@@ -52,9 +54,9 @@
     <button class="arrow" aria-label="Previous month" disabled={month <= first} onclick={() => show(addMonths(month, -1))}>
       <Icon svg={ui.caretLeft} size={16} />
     </button>
-    <!-- The month's name lists the whole month, after a day was picked -->
+    <!-- The month's name lists the whole month, or hides the list -->
     <h2 class="month-heading">
-      <button class="month" aria-label="Show every workout in {monthLabel(month)}" onclick={() => show(month)}
+      <button class="month" aria-label="Show every workout in {monthLabel(month)}" aria-pressed={listed && !picked} onclick={list}
         >{monthLabel(month)}</button
       >
     </h2>
