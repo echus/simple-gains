@@ -80,6 +80,11 @@ describe('parseTime', () => {
     [' 20:00 ', 1200],
     ['1.20', 80], // a dot as a colon
     ['1.05.00', 3900],
+    ['1.5', 90], // any other decimal is minutes
+    ['1,5', 90],
+    ['.5', 30],
+    ['1.75', 105],
+    ['1.333', 80],
     ['1h 30m 5s', 5405],
     ['1h30m5s', 5405],
     ['30 mins', 1800],
@@ -99,7 +104,7 @@ describe('parseTime', () => {
 
   it('is null for a blank field and undefined for anything else', () => {
     expect(parseTime('')).toBeNull();
-    for (const text of ['1:', '1.5', 'abc', '1:2:3:4', '1:0130', '1:75', '1:60:00', '30s 1m', '1h 2h', '1 2', 'm', '5x', '30s 5', '30 mi', '1h 30 5s'])
+    for (const text of ['1:', '1.', 'abc', '1:2:3:4', '1:0130', '1:75', '1:60:00', '30s 1m', '1h 2h', '1 2', 'm', '5x', '30s 5', '30 mi', '1h 30 5s'])
       expect(parseTime(text), text).toBeUndefined();
   });
 });

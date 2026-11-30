@@ -357,9 +357,10 @@ sync. Only a built-in exercise is cardio - a custom one is always a lift.
 | "28.5 mins", "28,5 min" | 28m 30s |
 | "1h 30" | 1h 30m - a number left bare last takes the next unit down |
 | "1:30", "1.20", "1:05:00" | 1m 30s, 1m 20s, 1h 5m - a dot counts as a colon. Each part after the first is under 60 |
+| "1.5", "1.75" | 1m 30s, 1m 45s - any other decimal is minutes |
 | "130", "2000" | 1m 30s, 20m - plain digits fill from the right as on a timer |
 
-- Each unit once and biggest first - "30s 1m" is refused, as is "1.5" with no unit
+- Each unit once and biggest first - "30s 1m" is refused
 - A time field empties as it gets focus and shows its time in grey behind - digits fill from the
   right, so a time is always typed afresh. Selecting the old time instead is unreliable - Safari
   drops the selection on a tap. Left without a key pressed, the field keeps its time

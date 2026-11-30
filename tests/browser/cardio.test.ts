@@ -111,6 +111,7 @@ test('takes a time written with units or a dot, and shows it with units', async 
     ['28.5 mins', '28m 30s'],
     ['1h 30m 5s', '1h 30m 5s'],
     ['1.20', '1m 20s'],
+    ['1.5', '1m 30s'],
     ['1h', '1h'],
     ['30 seconds', '30s'],
   ]) {

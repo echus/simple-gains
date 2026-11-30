@@ -155,6 +155,7 @@ export function parseDistance(text: string): number | null | undefined {
  *     number left without one takes the unit after the one before it
  *   "1:30", "1.20", "1:05:00" - minutes and seconds, or hours too. Each part after the first is
  *     under 60: "1:0130" is a slip, not 3:10
+ *   "1.5", "1.75" - any other decimal is minutes: 1m 30s, 1m 45s
  *   "130", "2000" - plain digits fill from the right as on a timer: 1m 30s, 20m
  */
 export function parseTime(text: string): number | null | undefined {
@@ -164,9 +165,10 @@ export function parseTime(text: string): number | null | undefined {
   if (/^\d+$/.test(t)) {
     const d = t.padStart(6, '0');
     parts = [Number(d.slice(0, -4)), Number(d.slice(-4, -2)), Number(d.slice(-2))];
-  } else if (/^\d*([:.]\d{2}){1,2}$/.test(t)) {
-    parts = t.split(/[:.]/).map(Number);
-    if (parts.slice(1).some((n) => n >= 60)) return undefined;
+  } else if (/^\d*([:.,]\d{2}){1,2}$/.test(t) && t.split(/[:.,]/).slice(1).every((n) => Number(n) < 60)) {
+    parts = t.split(/[:.,]/).map(Number);
+  } else if (/^\d*[.,]\d+$/.test(t)) {
+    return Math.round(Number(t.replace(',', '.')) * 60);
   } else return withUnits(t);
   return parts.reduce((total, n) => total * 60 + n, 0);
 }
