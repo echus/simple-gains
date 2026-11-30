@@ -11,14 +11,16 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
 
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
-  await page.getByLabel('Name').fill('Hypertrophy');
-  await page.getByLabel('Weeks').fill('2');
+  await page.getByLabel('Block name').fill('Hypertrophy');
+  // 4 weeks to begin with
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
+  await expect(page.getByText('2 weeks')).toBeVisible();
   await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // next Monday
   await addToDay(page, 'Monday', 'Upper A');
   // A few letters, finished in grey, and Tab takes it
   await page.getByRole('button', { name: 'Add a template on Thursday' }).click();
   await page.keyboard.type('upp');
-  await expect(page.getByRole('listitem', { name: 'Thursday' })).toContainText('upper A');
+  await expect(page.locator('.ghost')).toHaveText('upper A');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toBeVisible();
   // Once a day: on it already, it isn't found again
@@ -46,8 +48,10 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   // Thursdays become rest
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
+  // A tap shows it in full under the week, with its ×
+  await page.getByRole('button', { name: /^Upper A on Thursday/ }).click();
   await page.getByRole('button', { name: 'Take Upper A off Thursday' }).click();
-  await expect(page.getByRole('listitem', { name: 'Thursday' })).toContainText('Rest');
+  await expect(page.getByRole('listitem', { name: 'Thursday' })).not.toContainText('Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('list', { name: 'Blocks' }).getByRole('link')).toContainText('Mon Upper A');
   await page.getByRole('link', { name: 'simple gains' }).click(); // still on December

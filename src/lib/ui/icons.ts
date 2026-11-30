@@ -6,6 +6,7 @@ export { default as check } from '@phosphor-icons/core/assets/bold/check-bold.sv
 export { default as trash } from '@phosphor-icons/core/assets/bold/trash-bold.svg?raw';
 export { default as undo } from '@phosphor-icons/core/assets/bold/arrow-u-up-left-bold.svg?raw';
 export { default as plus } from '@phosphor-icons/core/assets/bold/plus-bold.svg?raw';
+export { default as minus } from '@phosphor-icons/core/assets/bold/minus-bold.svg?raw';
 export { default as x } from '@phosphor-icons/core/assets/bold/x-bold.svg?raw';
 export { default as more } from '@phosphor-icons/core/assets/bold/dots-three-vertical-bold.svg?raw';
 export { default as exportFile } from '@phosphor-icons/core/assets/bold/download-simple-bold.svg?raw';

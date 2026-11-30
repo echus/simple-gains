@@ -17,12 +17,14 @@ test('plans from a template with a range of reps, and starts it on its day', asy
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
-  await page.getByLabel('Weeks').fill('2');
+  // 4 weeks to begin with
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
+  await expect(page.getByText('2 weeks')).toBeVisible();
   await addToDay(page, 'Monday', 'Upper A');
   // Dragged to Thursday
   await page.getByRole('button', { name: /^Upper A on Monday/ }).dragTo(page.getByRole('listitem', { name: 'Thursday' }));
   await expect(page.getByRole('listitem', { name: 'Thursday' })).toContainText('Upper A');
-  await expect(page.getByRole('listitem', { name: 'Monday' })).toContainText('Rest');
+  await expect(page.getByRole('listitem', { name: 'Monday' })).not.toContainText('Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
 
   // The plan changes: 8-10 reps. Its copies not started follow it
@@ -63,11 +65,11 @@ test('keeps a planned day changed by hand until its template changes', async ({ 
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
-  await page.getByLabel('Weeks').fill('1');
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
   await addToDay(page, 'Monday', 'Upper A');
-  // Moved to Thursday with the arrow keys
+  // Moved to Thursday with the arrow keys, a day at a time
   await page.getByRole('button', { name: /^Upper A on Monday/ }).focus();
-  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toBeFocused();
   await page.getByRole('button', { name: 'Save' }).click();
 
@@ -109,7 +111,7 @@ test('names the blocks that repeat a template before deleting it', async ({ page
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
   await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
-  await page.getByLabel('Name').fill('Hypertrophy');
+  await page.getByLabel('Block name').fill('Hypertrophy');
   await addToDay(page, 'Monday', 'Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
 
