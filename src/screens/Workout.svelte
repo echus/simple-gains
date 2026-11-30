@@ -24,7 +24,6 @@
   import { go, listPath, planPath, router } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
   import { deleteSaved, dropSavedIfEmpty, refreshCopies } from '$lib/workouts/blocks';
-  import { planTab } from './Plan.svelte';
 
   // One workout: logging it and editing it later are the same screen. A template too - a
   // plan with no day, so no date, timer, note or ticks, and Done goes back to Plan
@@ -133,7 +132,7 @@
           save={(name) => edit(id, () => updateWorkout(id, { name }), `workouts:${id}:name`)}
         />
         {#if saved}
-          <a class="started done-link" href={planPath()} onclick={() => (planTab.value = 'saved')}>Done</a>
+          <a class="started done-link" href={planPath()}>Done</a>
         {:else}
           <p class="started">
             {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}

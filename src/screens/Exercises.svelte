@@ -1,12 +1,5 @@
-<script module lang="ts">
-  import type { Region } from '$lib/exercises/region';
-
-  // The tab picked, kept while the app is open: back from an exercise's history comes back to it
-  const picked = $state<{ group: Region | 'other' | null }>({ group: null });
-</script>
-
 <script lang="ts">
-  import { REGIONS } from '$lib/exercises/region';
+  import { REGIONS, type Region } from '$lib/exercises/region';
   import { units } from '$lib/unit-setting.svelte';
   import { watch } from '$lib/ui/live';
   import { exercisePath } from '$lib/ui/routes.svelte';
@@ -15,7 +8,7 @@
   import { loggedExercises, type Logged } from '$lib/workouts/history';
   import { setRow } from '$lib/workouts/last-time';
 
-  // Every exercise logged, a tab for each part of the body, the latest done first in each.
+  // Every exercise logged, a section for each part of the body, the latest done first in each.
   // Each opens its history. One that can't be told goes under Other (see region.ts)
 
   let exercises = $state.raw<Logged[] | undefined>(undefined);
@@ -28,42 +21,36 @@
       .map((region) => ({ region, list: (exercises ?? []).filter((e) => (e.region ?? 'other') === region) }))
       .filter((g) => g.list.length),
   );
-  const shown = $derived(groups.find((g) => g.region === picked.group) ?? groups[0]);
 </script>
 
 <main>
-  <h2>Exercises</h2>
-  {#if shown}
-    {#if groups.length > 1}
-      <div class="switch" role="tablist" aria-label="Part of the body">
-        {#each groups as group (group.region)}
-          <button role="tab" aria-selected={group === shown} aria-controls="exercises" onclick={() => (picked.group = group.region)}
-            >{TITLES[group.region]}</button
-          >
-        {/each}
-      </div>
-    {/if}
-    <div id="exercises" role="tabpanel">
-      <ul class="cards" aria-label={TITLES[shown.region]}>
-        {#each shown.list as e (e.exerciseId)}
-          <li class="card">
-            <a href={exercisePath(e.exerciseId)}>
-              <span class="line">
-                <span class="name">{e.name}</span>
-                {#if e.best}
-                  {@const row = setRow(e.best, units.value)}
-                  <span class="best"
-                    ><span class="label">Best</span><span class="reps">{row.reps}</span><span class="times">×</span><span>{row.weight}</span></span
-                  >
-                {/if}
-              </span>
-              <span class="detail">{plural(e.sessions, 'session')} · last on {formatDate(e.last)}</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    </div>
+  {#if groups.length}
+    <!-- A section for each part of the body, as Today's: its heading, then its exercises -->
+    {#each groups as group (group.region)}
+      <section class="section" aria-labelledby="group-{group.region}">
+        <h2 id="group-{group.region}">{TITLES[group.region]}</h2>
+        <ul class="cards" aria-label={TITLES[group.region]}>
+          {#each group.list as e (e.exerciseId)}
+            <li class="card">
+              <a href={exercisePath(e.exerciseId)}>
+                <span class="line">
+                  <span class="name">{e.name}</span>
+                  {#if e.best}
+                    {@const row = setRow(e.best, units.value)}
+                    <span class="best"
+                      ><span class="label">Best</span><span class="reps">{row.reps}</span><span class="times">×</span><span>{row.weight}</span></span
+                    >
+                  {/if}
+                </span>
+                <span class="detail">{plural(e.sessions, 'session')} · last on {formatDate(e.last)}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/each}
   {:else if exercises}
+    <h2>Exercises</h2>
     <p class="empty">Exercises show here once they're in a workout, each with its history.</p>
   {/if}
 </main>
@@ -82,13 +69,15 @@
     padding: 0 2px;
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 500;
   }
 
-  /* The tabs (.switch, app.css) across the page, a little apart from the title and the list */
-  .switch {
-    margin: 4px 0;
+  /* A section for each group, as Today's: its heading, then its cards */
+  .section {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 20px;
   }
 
   .empty {

@@ -61,22 +61,18 @@ test('lists every exercise logged on a tab for its part of the body, each openin
   await page.getByRole('link', { name: 'Exercises' }).click();
 
   await expect(page).toHaveURL(/#\/e$/);
-  await expect(page.getByRole('tab')).toHaveText(['Upper', 'Lower']);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Upper', 'Lower']); // a section each
   const upper = page.getByRole('list', { name: 'Upper' }).getByRole('link');
   await expect(upper).toHaveCount(1);
   await expect(upper).toContainText('Bench press');
   await expect(upper).toContainText(/Best\s*8\s*×\s*62.5 kg/); // in columns, so the spaces may not show in its text
   await expect(upper).toContainText('3 sessions · last on Mon, Nov 16');
 
-  await page.getByRole('tab', { name: 'Lower' }).click();
   const lower = page.getByRole('list', { name: 'Lower' }).getByRole('link');
   await expect(lower).toHaveCount(1);
   await expect(lower).toContainText('Back squat');
   await expect(lower).toContainText('1 session · last on Fri, Nov 20');
 
-  // Back from a history, the same tab
   await lower.click();
   await expect(page).toHaveURL(/#\/e\/barbell_back_squat$/);
-  await page.goBack();
-  await expect(page.getByRole('tab', { name: 'Lower' })).toHaveAttribute('aria-selected', 'true');
 });

@@ -9,7 +9,6 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   await page.goto('/');
   await makeTemplate(page, 'Upper A', [['Squat', '100', '5']]);
 
-  await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Block name').fill('Hypertrophy');
   // 4 weeks to begin with

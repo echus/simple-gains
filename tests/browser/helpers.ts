@@ -48,7 +48,6 @@ export async function reloadSaved(page: Page) {
  */
 export async function makeTemplate(page: Page, name: string, exercises: [string, string, string][]) {
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('tab', { name: 'Templates' }).click();
   await page.getByRole('button', { name: 'New template' }).click();
   await page.getByLabel('Template name').fill(name);
   for (const [called, weight, reps] of exercises) {

@@ -17,7 +17,6 @@ test('plans from a template with a range of reps, and starts it on its day', asy
   await page.getByRole('button', { name: 'Show every workout in November' }).click(); // hidden again
 
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   // 4 weeks to begin with
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
@@ -30,14 +29,13 @@ test('plans from a template with a range of reps, and starts it on its day', asy
   await page.getByRole('button', { name: 'Save' }).click();
 
   // The plan changes: 8-10 reps. Its copies not started follow it
-  await page.getByRole('tab', { name: 'Templates' }).click();
   await page.getByRole('list', { name: 'Templates' }).getByRole('link').click();
   await expect(page.getByLabel('Workout time')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Set 1 done' })).toHaveCount(0);
   await expect(exercise(page, 'Bench press').getByLabel('Set 1 reps')).toHaveValue('10–12');
   await exercise(page, 'Bench press').getByLabel('Set 1 reps').fill('8-10');
   await page.getByRole('link', { name: 'Done' }).click();
-  await expect(page.getByRole('tab', { name: 'Templates' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('list', { name: 'Templates' })).toBeVisible(); // back on Plan
   // The copy has it before the clock moves on - a reload straight after Done could cut off the write
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('button', { name: 'Next month' }).click();
@@ -65,7 +63,6 @@ test('keeps a planned day changed by hand until its template changes', async ({ 
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
   await page.goto('/');
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
-  await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
   await addToDay(page, 'Monday', 'Upper A');
@@ -93,7 +90,6 @@ test('keeps a planned day changed by hand until its template changes', async ({ 
   // The template opened and left as it was: Thursday keeps its weight
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('tab', { name: 'Templates' }).click();
   await page.getByRole('list', { name: 'Templates' }).getByRole('link').click();
   await page.getByRole('link', { name: 'Done' }).click();
   await expect(await thursday()).toHaveValue('50');
@@ -111,20 +107,17 @@ test('names the blocks that repeat a template before deleting it', async ({ page
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
   await page.goto('/');
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
-  await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Block name').fill('Hypertrophy');
   await addToDay(page, 'Monday', 'Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
 
-  await page.getByRole('tab', { name: 'Templates' }).click();
   await page.getByRole('list', { name: 'Templates' }).getByRole('link').click();
   await page.getByRole('button', { name: 'More for workout' }).click();
   await page.getByRole('menuitem', { name: 'Delete template' }).click();
   await page.getByRole('menuitem', { name: 'Delete? Hypertrophy will rest on its days' }).click();
-  await expect(page.getByRole('tab', { name: 'Templates' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Templates' })).toBeVisible(); // back on Plan
   await expect(page.getByText('A template is a plan')).toBeVisible();
-  await page.getByRole('tab', { name: 'Blocks' }).click();
   await expect(page.getByRole('list', { name: 'Blocks' }).getByRole('link')).toContainText('Only rest days');
 });
 
@@ -140,7 +133,6 @@ test("puts today's planned workout first, and marks a done one", async ({ page }
   await page.clock.fastForward(3 * 60 * 60_000); // ended two hours after its last change
 
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
-  await page.getByRole('tab', { name: 'Blocks' }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await addToDay(page, 'Monday', 'Upper A');
   await page.getByRole('button', { name: 'Save' }).click();

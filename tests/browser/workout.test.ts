@@ -559,7 +559,7 @@ test('moves between Today, Plan and Exercises by the tab bar, which a workout hi
   const tabs = page.getByRole('navigation', { name: 'Sections' });
   await expect(tabs.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
   await tabs.getByRole('link', { name: 'Plan' }).click();
-  await expect(page.getByRole('heading', { name: 'Plan' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Blocks' })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
   await tabs.getByRole('link', { name: 'Exercises' }).click();
   await expect(page.getByRole('heading', { name: 'Exercises' })).toBeVisible();

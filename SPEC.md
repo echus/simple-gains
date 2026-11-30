@@ -36,8 +36,8 @@ src/
     Exercises.svelte        every exercise logged, each opening its history
     ExerciseHistory.svelte  every session of one exercise and its chart
     Import.svelte           CSV review and summary
-    Plan.svelte             planning ahead - tabs for the blocks and the templates, and one
-                            block to change
+    Plan.svelte             planning ahead - the blocks and the templates, and one block to
+                            change
   components/
     ExerciseCard.svelte     one exercise in a workout with its set rows and last time
     SetRow.svelte           set number, weight, reps and done
@@ -417,14 +417,15 @@ heavier the second week - so the list, last time and history show what the app d
 ### Plan
 
 ```
-src/screens/Plan.svelte        the Plan page: tabs for Blocks and Templates, and one block
+src/screens/Plan.svelte        the Plan page: Blocks and Templates, and one block
 src/lib/workouts/saved.ts      a new template, and the list of them
 src/lib/workouts/blocks.ts     blocks, and the copies they plan
 ```
 
-Reached from Plan in the tab bar. Two tabs - Blocks and Templates. Tabs and
-switches across the app give each option the same width, whatever its words. The tab
-picked stays while the app is open, so Done in a template comes back to it.
+Reached from Plan in the tab bar. Two sections, as Today's - Blocks, then Templates. Each has
+its heading with a quiet "+ New block" or "+ New template" at its right, then its cards. No tabs
+at the top - under the tab bar they would read as a second one. Switches across the app give
+each option the same width, whatever its words.
 
 ### Templates
 
@@ -845,11 +846,9 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
 - A workout that has not ended shows a green dot that breathes and "In progress" in place of its
   length
 - A past workout opens in the same screen as logging - editing it works the same
-- Exercises (`#/e`) lists every exercise in a workout done or under way. A switch under the
-  title has a tab for each group - Upper, Lower, Core and Other - and shows one group at a time.
-  A group with nothing in it has no tab, and with one group there is no switch. The latest done
-  is first in each
-- The tab picked is kept while the app is open, so back from a history comes back to it
+- Exercises (`#/e`) lists every exercise in a workout done or under way, a section for each
+  group - Upper, Lower, Core, Cardio and Other - with its heading, as Today's. A group with
+  nothing in it has no section. The latest done is first in each
 - Each card has the name as on its history page, its best set at the right, then how many
   sessions and the day of the last. A tap opens its history
 - Exercise history (`#/e/<exerciseId>`) opens from the Exercises list, the Best chip on an

@@ -1,8 +1,3 @@
-<script module lang="ts">
-  // The tab picked, kept while the app is open: back from a template comes back to it
-  export const planTab = $state<{ value: 'blocks' | 'saved' }>({ value: 'blocks' });
-</script>
-
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import { db } from '$lib/db';
@@ -179,10 +174,6 @@
     go(savedPath(await newSaved()));
   }
 
-  const TABS = [
-    { value: 'blocks', title: 'Blocks' },
-    { value: 'saved', title: 'Templates' },
-  ] as const;
   let saving = $state(false);
   async function save() {
     if (!draft) return;
@@ -212,67 +203,69 @@
 
 <main>
   {#if id === null}
-    <h2>Plan</h2>
-    <div class="switch" role="tablist" aria-label="Plan">
-      {#each TABS as tab (tab.value)}
-        <button role="tab" aria-selected={planTab.value === tab.value} aria-controls="plan" onclick={() => (planTab.value = tab.value)}>{tab.title}</button>
-      {/each}
-    </div>
-    <div id="plan" role="tabpanel">
-      {#if planTab.value === 'blocks'}
-        <a class="action new" href={planPath('new')}><Icon svg={ui.plus} size={14} />New block</a>
-        {#if blocks?.length}
-          <ul class="cards" aria-label="Blocks">
-            {#each blocks as block (block.id)}
-              {@const week = blockWeek(block, today)}
-              {@const trains = new Set(block.days.map((d) => d.weekday))}
-              <!-- As a workout's card on the list: the name with where it's at beside it, its
-                   templates under it, and its week at the right where a workout has its day -->
-              <li class="card">
-                <a class="block-card" href={planPath(block.id)}>
-                  <span class="body">
-                    <span class="line">
-                      <span class="name">{block.name}</span>
-                      {#if week}
-                        <span class="when running">Week {week} of {block.weeks}</span>
-                      {:else if block.start > today}
-                        <span class="when">Starts {formatDate(block.start)}</span>
-                      {:else}
-                        <span class="when">Ended</span>
-                      {/if}
-                    </span>
-                    <span class="detail">{templatesOf(block) || 'Only rest days'}</span>
+    <!-- Two sections, as Today's: the blocks, and the templates they repeat - each with its
+         heading, a quiet New at its right, and its cards -->
+    <section class="section" aria-labelledby="blocks-heading">
+      <div class="section-head">
+        <h2 id="blocks-heading">Blocks</h2>
+        <a class="add" href={planPath('new')}><Icon svg={ui.plus} size={12} />New block</a>
+      </div>
+      {#if blocks?.length}
+        <ul class="cards" aria-label="Blocks">
+          {#each blocks as block (block.id)}
+            {@const week = blockWeek(block, today)}
+            {@const trains = new Set(block.days.map((d) => d.weekday))}
+            <!-- As a workout's card on the list: the name with where it's at beside it, its
+                 templates under it, and its week at the right where a workout has its day -->
+            <li class="card">
+              <a class="block-card" href={planPath(block.id)}>
+                <span class="body">
+                  <span class="line">
+                    <span class="name">{block.name}</span>
+                    {#if week}
+                      <span class="when running">Week {week} of {block.weeks}</span>
+                    {:else if block.start > today}
+                      <span class="when">Starts {formatDate(block.start)}</span>
+                    {:else}
+                      <span class="when">Ended</span>
+                    {/if}
                   </span>
-                  <span class="week-glyph" role="img" aria-label="On {WEEKDAYS.filter((d) => trains.has(d.weekday)).map((d) => d.short).join(', ') || 'no days'}">
-                    {#each WEEKDAYS as day (day.weekday)}
-                      <span class="glyph-day"><span class="glyph-letter">{day.short[0]}</span><span class="glyph-dot" class:on={trains.has(day.weekday)}></span></span>
-                    {/each}
-                  </span>
-                </a>
-              </li>
-            {/each}
-          </ul>
-        {:else if blocks}
-          <p class="empty">A block repeats templates on the same days each week for a run of weeks. Its workouts show on the calendar.</p>
-        {/if}
-      {:else}
-        <button class="action new" onclick={newSavedWorkout}><Icon svg={ui.plus} size={14} />New template</button>
-        {#if saved?.length}
-          <ul class="cards" aria-label="Templates">
-            {#each saved as { workout, exerciseNames } (workout.id)}
-              <li class="card">
-                <a href={savedPath(workout.id)}>
-                  <span class="line"><span class="name">{workout.name || 'Template'}</span></span>
-                  <span class="detail">{exerciseNames.length ? exerciseNames.join(', ') : 'No exercises yet'}</span>
-                </a>
-              </li>
-            {/each}
-          </ul>
-        {:else if saved}
-          <p class="empty">A template is a plan - its exercises and the sets to aim for, reps as a range like 10-12 if you like. Blocks repeat them.</p>
-        {/if}
+                  <span class="detail">{templatesOf(block) || 'Only rest days'}</span>
+                </span>
+                <span class="week-glyph" role="img" aria-label="On {WEEKDAYS.filter((d) => trains.has(d.weekday)).map((d) => d.short).join(', ') || 'no days'}">
+                  {#each WEEKDAYS as day (day.weekday)}
+                    <span class="glyph-day"><span class="glyph-letter">{day.short[0]}</span><span class="glyph-dot" class:on={trains.has(day.weekday)}></span></span>
+                  {/each}
+                </span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {:else if blocks}
+        <p class="empty">A block repeats templates on the same days each week for a run of weeks. Its workouts show on the calendar.</p>
       {/if}
-    </div>
+    </section>
+
+    <section class="section" aria-labelledby="templates-heading">
+      <div class="section-head">
+        <h2 id="templates-heading">Templates</h2>
+        <button class="add" onclick={newSavedWorkout}><Icon svg={ui.plus} size={12} />New template</button>
+      </div>
+      {#if saved?.length}
+        <ul class="cards" aria-label="Templates">
+          {#each saved as { workout, exerciseNames } (workout.id)}
+            <li class="card">
+              <a href={savedPath(workout.id)}>
+                <span class="line"><span class="name">{workout.name || 'Template'}</span></span>
+                <span class="detail">{exerciseNames.length ? exerciseNames.join(', ') : 'No exercises yet'}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {:else if saved}
+        <p class="empty">A template is a plan - its exercises and the sets to aim for, reps as a range like 10-12 if you like. Blocks repeat them.</p>
+      {/if}
+    </section>
   {:else if missing}
     <h2>Block</h2>
     <section class="card panel">
@@ -413,32 +406,50 @@
     font-weight: 500;
   }
 
-  /* The tabs (.switch, app.css) across the page, a little apart from the title and the list */
-  .switch {
-    margin: 4px 0;
+  /* A section as Today's: its heading and a quiet New at its right, then its cards */
+  .section {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 20px;
   }
 
-  [role='tabpanel'] {
-    display: grid;
-    gap: 8px;
+  /* As Today's heading on the home page */
+  .section-head h2 {
+    padding: 0;
+    font-size: 0.95rem;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 2px;
+  }
+
+  .add {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .add:hover {
+    color: var(--text);
   }
 
   p {
     margin: 0;
   }
 
-
-  /* As New workout on the list */
-  .new {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    margin: 4px 0 6px;
-    padding: 10px 20px;
-    font-size: 1rem;
-    text-decoration: none;
-  }
 
   .back {
     justify-self: start;

@@ -55,7 +55,7 @@ test('charts total time or distance, and lists cardio on its own tab with no bes
 
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('link', { name: 'Exercises' }).click();
-  await expect(page.getByRole('tab')).toHaveCount(0); // one group: no switch
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Cardio']); // one group, one section
   const row = page.getByRole('list', { name: 'Cardio' }).getByRole('link');
   await expect(row).toContainText('Treadmill');
   await expect(row).toContainText('2 sessions · last on Mon, Nov 23');
