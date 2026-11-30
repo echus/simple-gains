@@ -6,10 +6,10 @@ import { addDays, localDate, mondayOf } from './dates';
 import { byPosition } from './order';
 import { byNewest } from './workouts';
 
-// Planned copies of earlier workouts: one on its own (planRepeat), or a block's - a named run of
-// weeks, the same each week, a workout on some weekdays repeated from an earlier one. A block
-// plans its workouts from today to its end; changing it plans them again, and planned workouts
-// already started (or done) stay as they are. See SPEC "Planned workouts" and "Blocks".
+// Training blocks: a named run of weeks, the same each week - a workout on some weekdays,
+// repeated from an earlier one. A block plans its workouts from today to its end; changing it
+// plans them again, and planned workouts already started (or done) stay as they are. See SPEC
+// "Blocks".
 
 /** The block's last day: the Sunday of its last week. */
 export const blockEnd = (block: Pick<Block, 'start' | 'weeks'>) => addDays(block.start, block.weeks * 7 - 1);
@@ -20,7 +20,7 @@ export function blockWeek(block: Pick<Block, 'start' | 'weeks'>, date: string): 
   return Math.floor(Math.round((Date.parse(`${date}T12:00`) - Date.parse(`${block.start}T12:00`)) / 86_400_000) / 7) + 1;
 }
 
-/** The workouts to repeat: the latest of each name, newest first. Planned ones aren't. */
+/** The workouts a block repeats: the latest of each name, newest first. Planned ones aren't. */
 export async function workoutsToRepeat(): Promise<Workout[]> {
   const all = (await db.workouts.toArray()).filter((w) => !w.planned).sort(byNewest);
   const seen = new Set<string>();
@@ -43,13 +43,14 @@ async function dropWorkouts(ids: string[]): Promise<void> {
 const planId = (blockId: string, date: string, fromId: string) => `${blockId}-${date}-${fromId}`;
 
 /**
- * Plans a copy of an earlier workout on a day: its name, its exercises with their notes, and its
- * sets with their weight, reps and warm-ups, none done. Not its own note - that was about its day.
+ * Plans a copy of an earlier workout on a day, for a block: its name, its exercises with their
+ * notes, and its sets with their weight, reps and warm-ups, none done. Not its own note - that
+ * was about its day.
  */
-async function planCopy(from: Workout, date: string, id: string, blockId: string | undefined, now: Date): Promise<void> {
+async function planCopy(from: Workout, date: string, blockId: string, now: Date): Promise<void> {
   const at = now.toISOString();
   const workout: Workout = {
-    id,
+    id: planId(blockId, date, from.id),
     date,
     time: null,
     name: from.name,
@@ -58,7 +59,7 @@ async function planCopy(from: Workout, date: string, id: string, blockId: string
     updatedAt: at,
     lastActivityAt: at,
     planned: true,
-    ...(blockId && { blockId }),
+    blockId,
   };
   await db.workouts.add(workout);
   let n = 0;
@@ -96,18 +97,7 @@ async function replan(blockId: string, block: Block | null, from: string, now: D
   }
   await dropWorkouts(own.filter((w) => w.planned && w.date >= from && !wanted.has(w.id)).map((w) => w.id));
   const have = new Set(own.map((w) => w.id));
-  for (const [id, { date, source }] of wanted) if (!have.has(id)) await planCopy(source, date, id, blockId, now);
-}
-
-/** Plans a copy of an earlier workout on a day, on its own. Returns the new workout's id. */
-export async function planRepeat(fromId: string, date: string, now = new Date()): Promise<string> {
-  return db.transaction('rw', [db.workouts, db.items, db.sets], async () => {
-    const from = await db.workouts.get(fromId);
-    if (!from) throw new Error(`No workout ${fromId}`);
-    const id = ulid(now.getTime());
-    await planCopy(from, date, id, undefined, now);
-    return id;
-  });
+  for (const [id, { date, source }] of wanted) if (!have.has(id)) await planCopy(source, date, blockId, now);
 }
 
 /** Saves a new or changed block, and plans its workouts again from today. */

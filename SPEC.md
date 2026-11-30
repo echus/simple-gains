@@ -414,18 +414,16 @@ heavier the second week - so the list, last time and history show what the app d
 ### Planned workouts
 
 ```
-src/lib/workouts/workouts.ts   planWorkout, and a planned workout starting (markActivity)
-src/lib/workouts/blocks.ts     planRepeat - a copy of an earlier workout on a day
+src/lib/workouts/workouts.ts   a planned workout starting (markActivity)
 src/screens/Plan.svelte        the Plan page
 ```
 
-A workout can be planned for a later day, with its exercises and the sets to aim for - weight
-and reps filled in, none done. Planning happens only on the Plan page, reached from Plan beside
-New workout on the list.
+A workout planned for a later day, with its exercises and the sets to aim for - weight and reps
+filled in, none done. Only a block plans workouts (see Blocks). The Plan page is reached from
+Plan beside New workout on the list.
 
 | Plan page | |
 | --- | --- |
-| Plan a workout | A day (tomorrow at first, today at the earliest) and a workout - Blank, or a copy of the latest of each name (see Blocks for what a copy holds). It opens the planned workout, to fill in as any other |
 | Coming up | Planned workouts from today on, soonest first, each opening its workout. The first 8 - a line says how many more are on the calendar |
 | Repeat weekly | The blocks, and New block (see Blocks) |
 

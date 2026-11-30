@@ -1,7 +1,7 @@
 import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
-import { blockEnd, blockWeek, deleteBlock, planRepeat, saveBlock } from '$lib/workouts/blocks';
+import { blockEnd, blockWeek, deleteBlock, saveBlock } from '$lib/workouts/blocks';
 import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
 import { byPosition } from '$lib/workouts/order';
@@ -28,21 +28,6 @@ describe('dates', () => {
     expect(blockEnd(block)).toBe('2027-01-24');
     expect(blockWeek(block, '2026-12-16')).toBe(3);
     expect(blockWeek(block, '2027-01-25')).toBeNull();
-  });
-});
-
-describe('planRepeat', () => {
-  it('plans a copy of a workout on a day, on its own: sets not done, no workout note', async () => {
-    const from = await upperA();
-    const id = await planRepeat(from, '2026-12-03', NOW);
-    const w = (await db.workouts.get(id))!;
-    expect([w.date, w.name, w.notes, w.planned, w.time, w.blockId]).toEqual(['2026-12-03', 'Upper A', '', true, null, undefined]);
-    const [item] = await db.items.where('workoutId').equals(id).toArray();
-    expect(item.nameAsTyped).toBe('Bench press');
-    const sets = await db.sets.where('itemId').equals(item.id).toArray();
-    expect(sets.map((s) => [s.weight, s.reps, s.done])).toEqual([[60, 8, false]]);
-    // The workout it copies stays as it was
-    expect((await db.sets.toArray()).filter((s) => s.done)).toHaveLength(1);
   });
 });
 

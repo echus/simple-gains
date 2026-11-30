@@ -6,12 +6,12 @@
   import { go, planPath, workoutPath } from '$lib/ui/routes.svelte';
   import { plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
-  import { blockEnd, blockWeek, deleteBlock, planRepeat, saveBlock, workoutsToRepeat } from '$lib/workouts/blocks';
+  import { blockEnd, blockWeek, deleteBlock, saveBlock, workoutsToRepeat } from '$lib/workouts/blocks';
   import { addDays, formatDate, localDate, mondayOf } from '$lib/workouts/dates';
-  import { dayNumbers, listWorkouts, placeInDay, planWorkout, type WorkoutSummary } from '$lib/workouts/workouts';
+  import { dayNumbers, listWorkouts, type WorkoutSummary } from '$lib/workouts/workouts';
 
-  // Planning ahead: a workout on a day - blank, or a copy of an earlier one - the workouts coming
-  // up, and the training blocks. Or one block to change. A block is a run of weeks, the same each
+  // Planning ahead: the workouts coming up and the training blocks that plan them. Or one block
+  // to change. A block is a run of weeks, the same each
   // week - on some weekdays a copy of an earlier workout, the others rest. Saving plans its
   // workouts from today to its end (see workouts/blocks.ts)
 
@@ -87,7 +87,7 @@
 
   const sourceLabel = (w: Workout) => `${w.name || 'Workout'} · ${formatDate(w.date)}`;
 
-  // The page itself: every workout, for the ones coming up and the ones to repeat
+  // The page itself: every workout, for the ones coming up
   let workouts = $state.raw<WorkoutSummary[] | undefined>(undefined);
   $effect(() => {
     if (id !== null) return;
@@ -96,27 +96,6 @@
   const SOON = 8;
   const comingUp = $derived((workouts ?? []).filter((w) => w.workout.planned && w.workout.date >= today).reverse());
   const numbers = $derived(dayNumbers((workouts ?? []).map((w) => w.workout)));
-  // The latest of each name, as a block's days offer (workoutsToRepeat)
-  const repeatable = $derived.by(() => {
-    const seen = new Set<string>();
-    return (workouts ?? []).map((w) => w.workout).filter((w) => !w.planned && !seen.has(w.name) && seen.add(w.name));
-  });
-
-  // A workout to plan: a day from today, tomorrow at first, and '' for a blank one
-  let planDay = $state(addDays(today, 1));
-  let planFrom = $state('');
-  let planning = $state(false);
-  async function plan() {
-    planning = true;
-    try {
-      const id = planFrom ? await planRepeat(planFrom, planDay) : await planWorkout(planDay);
-      const place = (await placeInDay(id))!;
-      go(workoutPath(place.date, place.n));
-    } finally {
-      planning = false;
-    }
-  }
-
   let saving = $state(false);
   async function save() {
     if (!draft) return;
@@ -147,34 +126,6 @@
 <main>
   {#if id === null}
     <h2>Plan</h2>
-    <form
-      class="card panel"
-      aria-label="Plan a workout"
-      onsubmit={(e) => {
-        e.preventDefault();
-        plan();
-      }}
-    >
-      <div class="pair choose">
-        <label class="field">
-          <span class="label">Day</span>
-          <input class="field-input" type="date" min={today} bind:value={planDay} required />
-        </label>
-        <label class="field">
-          <span class="label">Workout</span>
-          <select class="field-input" bind:value={planFrom}>
-            <option value="">Blank</option>
-            {#each repeatable as w (w.id)}
-              <option value={w.id}>{sourceLabel(w)}</option>
-            {/each}
-          </select>
-        </label>
-      </div>
-      <button class="action primary plan" type="submit" disabled={planning || !planDay || planDay < today}
-        ><Icon svg={ui.plus} size={14} />Plan a workout</button
-      >
-    </form>
-
     {#if comingUp.length}
       <h3 id="coming-up">Coming up</h3>
       <ul class="cards" aria-labelledby="coming-up">
@@ -322,12 +273,6 @@
     font-size: 0.9em;
   }
 
-  .plan {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-  }
 
   /* As New workout on the list */
   .new {
@@ -434,11 +379,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) 90px;
     gap: 10px;
-  }
-
-  /* The day, and the wider list of workouts beside it */
-  .choose {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   }
 
   .days {
