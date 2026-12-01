@@ -7,7 +7,9 @@
   import { parseCsv } from '$lib/csv/parse';
   import { planImport } from '$lib/csv/plan';
   import { pending } from '$lib/csv/pending.svelte';
-  import { go, importPath } from '$lib/ui/routes.svelte';
+  import { deleteAllData } from '$lib/delete-all';
+  import { sync } from '$lib/sync/sync.svelte';
+  import { go, importPath, listPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
 
   // The app's options behind a button at the end of the header, as the menu in Dumb Tasks - the
@@ -55,6 +57,18 @@
       : { fileName: file.name, parsed };
     open = false;
     go(importPath);
+  }
+
+  // Starting again: two presses, the first asking, as Delete block does. Closing the menu forgets it
+  let confirming = $state(false);
+  $effect(() => {
+    if (!open) confirming = false;
+  });
+  async function deleteAll() {
+    if (!confirming) return void (confirming = true);
+    await deleteAllData();
+    open = false;
+    go(listPath);
   }
 
   function onwindowclick(e: MouseEvent) {
@@ -108,6 +122,14 @@
             ><span class="icon"><Icon svg={ui.importFile} size={14} /></span>Import CSV</button
           >
           <input bind:this={fileInput} class="file" type="file" accept=".csv,text/csv" aria-label="CSV file to import" onchange={importFile} />
+          <button class="menu-item delete" onclick={deleteAll} onblur={() => (confirming = false)}
+            ><span class="icon"><Icon svg={ui.trash} size={14} /></span>{confirming ? 'Delete everything?' : 'Delete all data'}</button
+          >
+          {#if confirming}
+            <p class="hint" role="status">
+              Every workout, template and block{sync.service ? ', on your synced devices too' : ''}. Export a CSV first to keep a copy.
+            </p>
+          {/if}
         </div>
       {/if}
       <!-- Where to send feedback, the privacy page, where to donate and which version this is
@@ -180,6 +202,24 @@
   /* A heading further down (Info) starts a new part, so more room above it */
   .panel > h2:not(:first-child) {
     padding-top: 14px;
+  }
+
+  .delete {
+    color: var(--danger);
+  }
+
+  .delete .icon {
+    color: inherit;
+  }
+
+  /* Under the row it explains, in line with its words past the icon (14px) and gap (8px). Wraps
+     to the menu's width */
+  .hint {
+    margin: 0;
+    padding: 0 10px 6px 32px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.45;
   }
 
   /* Only there to check a device has updated, so small and faint, in line with the links' words */

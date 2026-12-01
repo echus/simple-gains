@@ -43,7 +43,8 @@ src/
     SetRow.svelte           set number, weight, reps and done
     UndoButton.svelte       undo in the header
     SyncMenu.svelte         the header's sync and backup menu, its tabs in sync-menu/
-    AppMenu.svelte          the header's Options menu (gear) - theme, units, install, data (CSV), info
+    AppMenu.svelte          the header's Options menu (gear) - theme, units, install, data (CSV,
+                            delete all), info
     Chart.svelte            SVG line chart
     MonthCalendar.svelte    the home screen's month of days
     TabBar.svelte           the tab bar at the foot - Today, Plan and Exercises
@@ -54,6 +55,7 @@ src/
     unit-setting.svelte.ts  metric or imperial, kept on the device
     units.ts                weights kept in kg, shown in kg or lb
     startup.ts              persistent storage request
+    delete-all.ts           deleting everything, to start again
     workouts/               workouts, exercises in them and sets, undo, order, dates, last time,
                             history, blocks, samples
     exercises/              built-in list, normalising, matching, aliases
@@ -195,6 +197,21 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt }
 - Persistent storage is requested on first run - the browser can clear the data otherwise
 - A database that fails to open or gives no answer in 10 seconds shows a message in place of
   the list - an empty list would look like lost workouts
+
+### Deleting everything
+
+```
+src/lib/delete-all.ts   every synced table cleared in one transaction
+```
+
+- "Delete all data" under Data in the Options menu - to start again, e.g. before importing a
+  file again
+- Two presses - the first turns it into "Delete everything?" with a note on what goes, and on
+  synced devices too when sync is connected. Closing the menu or leaving the row forgets it
+- Workouts, templates, blocks, custom exercises and aliases go. Settings stay - units, theme and
+  the sync connection belong to the device
+- Each delete is recorded as any delete is, so sync takes it to the other devices
+- Undo is cleared. The sample workouts don't come back - they are added once per device
 
 ## Screens
 
