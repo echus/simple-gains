@@ -107,6 +107,21 @@ describe('saveBlock', () => {
   });
 });
 
+describe('an inactive block', () => {
+  it('keeps its days with no start and plans nothing, and its copies to come go once it is made inactive', async () => {
+    const upper = await upperA();
+    const id = await saveBlock({ name: 'Later', start: '', weeks: 6, days: [{ weekday: 1, from: upper }] }, NOW);
+    expect(await db.blocks.get(id)).toMatchObject({ start: '', weeks: 6, days: [{ weekday: 1, from: upper }] });
+    expect(await copiesOf(id)).toEqual([]);
+    expect(blockWeek({ start: '', weeks: 6 }, '2026-11-30')).toBeNull();
+
+    await saveBlock({ id, name: 'Later', start: '2026-11-30', weeks: 6, days: [{ weekday: 1, from: upper }] }, NOW);
+    expect(await copiesOf(id)).toHaveLength(6);
+    await saveBlock({ id, name: 'Later', start: '', weeks: 6, days: [{ weekday: 1, from: upper }] }, NOW);
+    expect(await copiesOf(id)).toEqual([]);
+  });
+});
+
 describe('history', () => {
   it('leaves out the template and its planned copies', async () => {
     const { exerciseHistory } = await import('$lib/workouts/history');

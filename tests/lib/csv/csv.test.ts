@@ -359,6 +359,16 @@ describe('templates and blocks', () => {
     expect([await templates(), await blocks()]).toEqual(before);
   });
 
+  it('reads a block with no start as inactive, and exports it the same', async () => {
+    const parsed = ok(parseCsv([PLAN.split('\n').slice(0, 5).join('\n'), 'block,,Upper A,,,,,,,,,Someday,,3,Tue'].join('\n')));
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.blocks).toMatchObject([{ name: 'Someday', start: '', weeks: 3 }]);
+    expect(await commitImport(await planImport(parsed.workouts, parsed.errors, parsed.blocks), new Map())).toMatchObject({ blocksAdded: 1 });
+    expect(await blocks()).toEqual([['Someday', '', 3, [[2, 'Upper A']]]]);
+    expect(await db.workouts.filter((w) => !!w.blockId).count()).toBe(0);
+    expect((await buildCsv('kg')).split('\n').at(-1)).toBe(',Upper A,,,,,,,,,,,,,,block,,Someday,,3,Tue');
+  });
+
   it('numbers a template name used twice, so both come back', async () => {
     for (const _ of [1, 2]) {
       const id = await newSaved();

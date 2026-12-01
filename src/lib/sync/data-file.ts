@@ -22,6 +22,8 @@ const MIGRATIONS: Migration[] = [
   // 1 → 2: templates, with no date, and rep ranges on sets. Nothing to change in an older
   // file - the step is there so an older app refuses a newer file
   () => {},
+  // 2 → 3: inactive blocks, with no start. Nothing to change, as above
+  () => {},
 ];
 const SCHEMA_VERSION = MIGRATIONS.length + 1;
 
@@ -85,7 +87,7 @@ const ROW_CHECKS: Record<SyncedTable, (r: any) => boolean> = {
   workouts: (r) => isText(r.id) && (r.saved === true ? r.date === '' : isDate(r.date)) && isText(r.name) && isTime(r.createdAt),
   items: (r) => isText(r.id) && isText(r.workoutId) && isText(r.exerciseId) && isText(r.nameAsTyped) && isText(r.position),
   sets: (r) => isText(r.id) && isText(r.itemId) && isText(r.position) && isNumberOrNull(r.weight) && isNumberOrNull(r.reps) && isNumberOrNull(r.repsMin ?? null) && isNumberOrNull(r.repsMax ?? null) && isNumberOrNull(r.seconds ?? null) && isNumberOrNull(r.distance ?? null) && typeof r.done === 'boolean',
-  blocks: (r) => isText(r.id) && isText(r.name) && isDate(r.start) && Number.isInteger(r.weeks) && Array.isArray(r.days),
+  blocks: (r) => isText(r.id) && isText(r.name) && (isDate(r.start) || r.start === '') && Number.isInteger(r.weeks) && Array.isArray(r.days),
 };
 
 function isEntry(name: SyncedTable, e: any): e is Entry {

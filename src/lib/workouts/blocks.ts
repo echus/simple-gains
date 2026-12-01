@@ -9,12 +9,12 @@ import { byPosition } from './order';
 // (see saved.ts). A block plans its workouts from today to its end; changing it plans them
 // again, and planned workouts already started (or done) stay as they are. See SPEC "Blocks".
 
-/** The block's last day: the Sunday of its last week. */
+/** The block's last day: the Sunday of its last week. Only for a block with a start. */
 export const blockEnd = (block: Pick<Block, 'start' | 'weeks'>) => addDays(block.start, block.weeks * 7 - 1);
 
 /** Which week of the block a date is in, from 1 - or null outside it. */
 export function blockWeek(block: Pick<Block, 'start' | 'weeks'>, date: string): number | null {
-  if (date < block.start || date > blockEnd(block)) return null;
+  if (!block.start || date < block.start || date > blockEnd(block)) return null;
   return Math.floor(Math.round((Date.parse(`${date}T12:00`) - Date.parse(`${block.start}T12:00`)) / 86_400_000) / 7) + 1;
 }
 
@@ -110,7 +110,8 @@ async function replan(blockId: string, block: Block | null, from: string, now: D
   const own = (await db.workouts.toArray()).filter((w) => w.blockId === blockId);
   const doneDays = new Set(own.filter((w) => !w.planned).map((w) => w.date));
   const wanted = new Map<string, { date: string; source: Workout }>();
-  if (block) {
+  // An inactive block (no start) wants nothing, so its planned workouts to come go
+  if (block?.start) {
     const sources = new Map((await db.workouts.bulkGet(block.days.map((d) => d.from))).filter((w) => !!w).map((w) => [w.id, w]));
     for (let week = 0; week < block.weeks; week++)
       for (const day of block.days) {
@@ -130,7 +131,7 @@ export async function saveBlock(fields: Omit<Block, 'id' | 'createdAt'> & { id?:
     const block: Block = {
       id: fields.id ?? ulid(),
       name: fields.name.trim() || 'Block',
-      start: mondayOf(fields.start),
+      start: fields.start ? mondayOf(fields.start) : '',
       weeks: Math.max(1, Math.min(52, Math.round(fields.weeks))),
       days: [...fields.days].sort((a, b) => a.weekday - b.weekday),
       createdAt: (fields.id && (await db.blocks.get(fields.id))?.createdAt) || now.toISOString(),

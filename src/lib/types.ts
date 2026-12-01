@@ -58,7 +58,7 @@ export interface Workout {
 export interface Block {
   id: string; // ULID
   name: string;
-  start: string; // YYYY-MM-DD, a Monday
+  start: string; // YYYY-MM-DD, a Monday. '' for an inactive block: kept, planning nothing
   weeks: number;
   days: { weekday: number; from: string }[]; // 1 Monday to 7 Sunday, and the workout to repeat
   createdAt: string;

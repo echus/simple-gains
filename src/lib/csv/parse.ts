@@ -38,7 +38,7 @@ export interface ParsedWorkout {
 export interface ParsedBlock {
   line: number; // its first row
   name: string;
-  start: string; // YYYY-MM-DD as in the file - saving moves it to its Monday
+  start: string; // YYYY-MM-DD as in the file - saving moves it to its Monday. '' for an inactive block
   weeks: number;
   days: { line: number; weekday: number; template: string }[]; // the template by name
 }
@@ -84,7 +84,8 @@ export function parseCsv(text: string): Parsed {
   function blockRow(row: string[], line: number): RowError | undefined {
     const name = cell(row, 'block');
     if (!name) return { line, reason: 'No block name' };
-    const start = parseDate(cell(row, 'block_start'));
+    // No start: an inactive block
+    const start = cell(row, 'block_start') ? parseDate(cell(row, 'block_start')) : { date: '', time: null };
     if (!start || start.time) return { line, reason: 'Bad block start' };
     const weeks = parseNumber(cell(row, 'block_weeks'));
     if (weeks === undefined || !Number.isInteger(weeks) || weeks < 1 || weeks > 52) return { line, reason: 'Bad block weeks' };

@@ -44,6 +44,7 @@
   }
   interface Draft {
     name: string;
+    active: boolean; // inactive: kept with no start, planning nothing
     start: string;
     weeks: number;
     days: Placed[];
@@ -58,7 +59,8 @@
     const monday = mondayOf(today);
     return {
       name: block?.name ?? '',
-      start: block?.start ?? (monday === today ? today : addDays(monday, 7)),
+      active: block ? block.start !== '' : true,
+      start: block?.start || (monday === today ? today : addDays(monday, 7)),
       weeks: block?.weeks ?? 4,
       days: (block?.days ?? []).map((d, key) => ({ key, from: d.from, weekday: d.weekday })),
     };
@@ -180,7 +182,7 @@
     saving = true;
     try {
       const days = draft.days.map(({ weekday, from }) => ({ weekday, from }));
-      await saveBlock({ id: id === 'new' ? undefined : id!, name: draft.name, start: draft.start, weeks: draft.weeks, days });
+      await saveBlock({ id: id === 'new' ? undefined : id!, name: draft.name, start: draft.active ? draft.start : '', weeks: draft.weeks, days });
       go(planPath());
     } finally {
       saving = false;
@@ -222,7 +224,9 @@
                 <span class="body">
                   <span class="line">
                     <span class="name">{block.name}</span>
-                    {#if week}
+                    {#if !block.start}
+                      <span class="when">Inactive</span>
+                    {:else if week}
                       <span class="when running">Week {week} of {block.weeks}</span>
                     {:else if block.start > today}
                       <span class="when">Starts {formatDate(block.start)}</span>
@@ -350,30 +354,42 @@
         {/each}
       </ul>
 
-      <div class="dates">
-        <span class="from"
-          >From <span class="date"
-            >{formatDate(start)}<input
-              type="date"
-              aria-label="Starts"
-              required
-              bind:value={draft.start}
-              onclick={(e) => (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.()}
-            /></span
-          ></span
-        >
-        <span class="weeks">
-          <button type="button" class="step" aria-label="Fewer weeks" onclick={() => (draft!.weeks = Math.max(1, weeks - 1))}
-            ><Icon svg={ui.minus} size={12} /></button
-          ><span aria-live="polite">{plural(weeks, 'week')}</span><button
-            type="button"
-            class="step"
-            aria-label="More weeks"
-            onclick={() => (draft!.weeks = Math.min(52, weeks + 1))}><Icon svg={ui.plus} size={12} /></button
-          >
-        </span>
+      <!-- When it runs, under a line: Active plans its workouts from its start, Inactive keeps
+           the block with no dates -->
+      <div class="schedule">
+        <div class="switch" role="group" aria-label="Status">
+          <button type="button" aria-pressed={draft.active} onclick={() => (draft!.active = true)}>Active</button>
+          <button type="button" aria-pressed={!draft.active} onclick={() => (draft!.active = false)}>Inactive</button>
+        </div>
+        <div class="dates">
+          {#if draft.active}
+            <span class="from"
+              >From <span class="date"
+                >{formatDate(start)}<input
+                  type="date"
+                  aria-label="Starts"
+                  required
+                  bind:value={draft.start}
+                  onclick={(e) => (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.()}
+                /></span
+              ></span
+            >
+          {:else}
+            <span class="from">No dates</span>
+          {/if}
+          <span class="weeks">
+            <button type="button" class="step" aria-label="Fewer weeks" onclick={() => (draft!.weeks = Math.max(1, weeks - 1))}
+              ><Icon svg={ui.minus} size={12} /></button
+            ><span aria-live="polite">{plural(weeks, 'week')}</span><button
+              type="button"
+              class="step"
+              aria-label="More weeks"
+              onclick={() => (draft!.weeks = Math.min(52, weeks + 1))}><Icon svg={ui.plus} size={12} /></button
+            >
+          </span>
+        </div>
+        {#if draft.active}<p class="ends">Ends {formatDate(blockEnd({ start, weeks }))}</p>{/if}
       </div>
-      <p class="ends">Ends {formatDate(blockEnd({ start, weeks }))}</p>
 
       <div class="buttons">
         <button class="action primary" type="submit" disabled={saving}>Save</button>
@@ -593,13 +609,23 @@
   }
 
   /* Under the week: from when on the left, how long on the right, the end under them */
+  .schedule {
+    display: grid;
+    justify-items: stretch;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .schedule > .switch {
+    justify-self: start;
+  }
+
   .dates {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-top: 10px;
-    border-top: 1px solid var(--hairline);
   }
 
   .from {
@@ -631,7 +657,7 @@
   }
 
   .ends {
-    margin-top: -8px;
+    margin: -6px 0 0;
     color: var(--muted);
     font-size: 0.85rem;
   }

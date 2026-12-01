@@ -36,7 +36,7 @@
   // The blocks with a day in this month, earliest first
   const shownBlocks = $derived(
     blocks
-      .filter((b) => b.start <= `${month}-31` && blockEnd(b) >= `${month}-01`)
+      .filter((b) => b.start && b.start <= `${month}-31` && blockEnd(b) >= `${month}-01`)
       .toSorted((a, b) => (a.start < b.start ? -1 : 1)),
   );
 

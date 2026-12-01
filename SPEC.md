@@ -187,7 +187,7 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt }
 | `Set.seconds`, `Set.distance` | Cardio only - its time, and its distance in metres whatever unit it is shown in. Absent on a lift's set, null until typed |
 | `Set.isWarmup` | A warm-up - or for cardio, an easy part |
 | `Set.done` | False until ticked. Imported sets are done unless the file says otherwise |
-| `Block.start` | A Monday, `YYYY-MM-DD` |
+| `Block.start` | A Monday, `YYYY-MM-DD`. `''` for an inactive block |
 | `Block.days` | `weekday` 1 (Monday) to 7, `from` - the id of the template that day repeats |
 
 ### Storage
@@ -487,13 +487,17 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a t
   "Week 2 of 4" in the done green while it runs, else "Starts Mon, Nov 30" or "Ended" - its
   templates under it in the week's order, and at the right its week, small: each day's letter
   over a dot, filled on its training days
+- Active or inactive - a switch under the week. An inactive block keeps its days and weeks
+  with no start - it plans nothing and is not on the calendar. Made inactive, its planned
+  workouts to come go, as on a delete. Its card says "Inactive"
 - Weeks run Monday to Sunday, so a block lines up with the calendar's rows. A start on another
   day moves back to its Monday
 - A new block starts next Monday, or today on a Monday, for 4 weeks. 1 to 52 weeks
 - The week leads the editor - the rest is detail. The name is its title, the week under it.
-  Under the week, after a line: "From Mon, Nov 30" at the left, "− 4 weeks +" at the right, and
-  "Ends Sun, Dec 27" under them. A tap on the date opens the browser's date picker - − and +
-  step the weeks
+  Under the week, after a line: the Active and Inactive switch, then "From Mon, Nov 30" at the
+  left, "− 4 weeks +" at the right, and "Ends Sun, Dec 27" under them. A tap on the date opens
+  the browser's date picker - − and + step the weeks. Inactive shows "No dates" in place of the
+  dates
 - The week is a row for each day, its templates as chips. A day with none says "Rest"
 - A tap in a day's empty space puts a pill there, as the day's templates are, to type a template's
   name in, as a tag. The template found finishes the typing in grey - one whose name starts with
@@ -937,7 +941,7 @@ date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,wor
 | `row_type` | No | `workout` | Added - `workout`, `template` or `block` |
 | `reps_max` | No | Blank | Added - the top of a template's rep range. `reps` is its bottom |
 | `block` | No | Blank | Added - block name |
-| `block_start` | No | Blank | Added - `YYYY-MM-DD` |
+| `block_start` | No | Blank | Added - `YYYY-MM-DD`. Blank for an inactive block |
 | `block_weeks` | No | Blank | Added - 1 to 52 |
 | `weekday` | No | Blank | Added - `Mon` to `Sun`. Import also reads full names and 1 to 7 |
 
@@ -955,7 +959,7 @@ block,,Upper A,,,,,,,Strength,2026-11-30,4,Mon
 - A template's weight and reps may be blank. A range is `reps` and `reps_max` - "8-10" in one
   cell would turn into a date in a spreadsheet
 - A block's row is one training day - its template by name in `workout`. A block of rest days
-  only is one row with `weekday` and `workout` blank
+  only is one row with `weekday` and `workout` blank. A blank `block_start` is an inactive block
 - Same `block` and `block_start` - one block. Its `block_weeks` comes from its first row
 - A block day names a template in the file or one already here. Any other day is left out and
   listed with its line
@@ -1105,8 +1109,8 @@ Change   { key: "<table>/<id>", table, id, at: { field: time }, deleted, deleted
 - Device files with no change for 90 days are deleted
 - A file from a newer version of the app is skipped until a reload. A file that can't be read
   is skipped, and the sync menu says so
-- The file has a version. Version 2 added templates, with no date, and rep ranges - a file
-  of version 1 needs no change
+- The file has a version. Version 2 added templates, with no date, and rep ranges. Version 3
+  added inactive blocks, with no start. An older file needs no change
 - First sync with a device that has workouts - the two sets of workouts are merged. There is
   one log per person, so no question is asked
 

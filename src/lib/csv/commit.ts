@@ -141,7 +141,7 @@ async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
   // Blocks by name and start: those already here are kept as they are
   const blocks = await db.blocks.toArray();
   for (const pb of plan.blocks) {
-    const start = mondayOf(pb.start);
+    const start = pb.start ? mondayOf(pb.start) : ''; // none: inactive
     if (blocks.some((b) => b.name === pb.name && b.start === start)) {
       outcome.blocksExisting++;
       continue;
