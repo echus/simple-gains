@@ -53,10 +53,22 @@
     go(listPath);
   }
 
+  // "42 sets across 6 workouts, 3 templates and 1 block" - only the parts the file adds to
   const summary = (o: Outcome) => {
     const workouts = o.workoutsAdded + o.workoutsJoined;
-    return `${plural(o.setsAdded, 'set')} across ${plural(workouts, 'workout')}`;
+    const parts = [
+      ...(o.setsAdded || !(o.templatesAdded || o.blocksAdded) ? [`${plural(o.setsAdded, 'set')} across ${plural(workouts, 'workout')}`] : []),
+      ...(o.templatesAdded ? [plural(o.templatesAdded, 'template')] : []),
+      ...(o.blocksAdded ? [plural(o.blocksAdded, 'block')] : []),
+    ];
+    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
   };
+
+  const adds = (o: Outcome) => o.setsAdded + o.templatesAdded + o.blocksAdded > 0;
+
+  /** Templates and blocks of the same name already here, left as they are. */
+  const kept = (o: Outcome) =>
+    [...(o.templatesExisting ? [plural(o.templatesExisting, 'template')] : []), ...(o.blocksExisting ? [plural(o.blocksExisting, 'block')] : [])].join(' and ');
 </script>
 
 <main>
@@ -66,6 +78,7 @@
     <section class="card panel">
       <p class="lead">Imported {summary(done)}.</p>
       {#if done.duplicates}<p class="note">{plural(done.duplicates, 'set')} already here, left out.</p>{/if}
+      {#if kept(done)}<p class="note">{kept(done)} with the same name already here, left as they are.</p>{/if}
       <button class="action" onclick={() => go(listPath)}>Back to workouts</button>
     </section>
   {:else if !file}
@@ -121,6 +134,7 @@
           <p class="note">{plural(preview.workoutsJoined, 'workout')} already here - the new sets join {preview.workoutsJoined === 1 ? 'it' : 'them'}.</p>
         {/if}
         {#if preview.duplicates}<p class="note">{plural(preview.duplicates, 'set')} already here, left out.</p>{/if}
+        {#if kept(preview)}<p class="note">{kept(preview)} with the same name already here, left as they are.</p>{/if}
       {:else}
         <p class="note">Reading…</p>
       {/if}
@@ -134,7 +148,7 @@
       {/if}
       {#if failed}<p class="failed" role="alert">Nothing was imported: {failed}</p>{/if}
       <div class="buttons">
-        <button class="action primary" onclick={importAll} disabled={importing || !preview || !preview.setsAdded}>Import</button>
+        <button class="action primary" onclick={importAll} disabled={importing || !preview || !adds(preview)}>Import</button>
         <button class="text-button" onclick={leave}>Cancel</button>
       </div>
     </section>

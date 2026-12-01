@@ -2,7 +2,7 @@ import { db } from '../db';
 import { normalise } from '../exercises/normalise';
 import { loadCatalog, resolveIn } from '../exercises/match';
 import type { Exercise } from '../types';
-import type { ParsedWorkout, RowError } from './parse';
+import type { ParsedBlock, ParsedWorkout, RowError } from './parse';
 
 // What an import will do, before anything is written: each exercise name's exercise, and the
 // names the user is asked about (see SPEC "Import" and "Review"). Matching is the same as typing
@@ -24,12 +24,23 @@ export interface NameEntry {
 }
 
 export interface ImportPlan {
-  workouts: ParsedWorkout[];
+  workouts: ParsedWorkout[]; // templates too
+  blocks: ParsedBlock[]; // each day's template is in the file or already here
   errors: RowError[];
   names: NameEntry[];
 }
 
-export async function planImport(workouts: ParsedWorkout[], errors: RowError[]): Promise<ImportPlan> {
+export async function planImport(workouts: ParsedWorkout[], errors: RowError[], blocks: ParsedBlock[] = []): Promise<ImportPlan> {
+  // A block's day names a template in the file or one already here. Any other day is left out
+  const templates = new Set(workouts.filter((w) => w.template).map((w) => w.name));
+  for (const w of await db.workouts.filter((w) => !!w.saved).toArray()) templates.add(w.name);
+  const dayErrors: RowError[] = [];
+  blocks = blocks.map((b) => ({
+    ...b,
+    days: b.days.filter((d) => templates.has(d.template) || !dayErrors.push({ line: d.line, reason: `No template "${d.template}"` })),
+  }));
+  errors = [...errors, ...dayErrors].sort((a, b) => a.line - b.line);
+
   const catalog = await loadCatalog();
   const logged = new Set((await db.items.toArray()).map((i) => i.exerciseId).filter(Boolean));
   const names = new Map<string, NameEntry & { ids: string[] }>();
@@ -52,5 +63,5 @@ export async function planImport(workouts: ParsedWorkout[], errors: RowError[]):
       entry.plan = r.kind === 'exercise' ? { kind: 'exercise', exerciseId: r.exerciseId, alias: false } : r;
     }
   }
-  return { workouts, errors, names: [...names.values()].map(({ ids: _, ...e }) => e) };
+  return { workouts, blocks, errors, names: [...names.values()].map(({ ids: _, ...e }) => e) };
 }

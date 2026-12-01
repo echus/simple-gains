@@ -69,7 +69,7 @@ describe('workoutState and workoutLength', () => {
 });
 
 describe('a template', () => {
-  it('stays saved when changed, and is left out of the list, history and CSV', async () => {
+  it('stays saved when changed, left out of the list and history, and in the CSV as a template', async () => {
     const id = await newSaved();
     await edit(id, () => updateWorkout(id, { name: 'Upper A' }));
     const itemId = await addItem(id, 'Squat');
@@ -79,7 +79,8 @@ describe('a template', () => {
     expect(workoutState((await db.workouts.get(id))!)).toBe('planned');
     expect(await listWorkouts()).toEqual([]);
     expect(await loggedExercises()).toEqual([]);
-    expect((await buildCsv('kg')).split('\n').slice(1).filter(Boolean)).toEqual([]);
+    // Only as a template: no date, so no logged workout
+    expect((await buildCsv('kg')).split('\n').slice(1).filter(Boolean).map((r) => r.split(',')[0] + '|' + r.split(',')[15])).toEqual(['|template']);
     expect((await listSaved()).map((s) => [s.workout.name, s.exerciseNames])).toEqual([['Upper A', ['Squat']]]);
   });
 

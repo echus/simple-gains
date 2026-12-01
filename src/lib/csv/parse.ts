@@ -1,16 +1,18 @@
 import Papa from 'papaparse';
 import { KG_PER_LB, METRES_IN, type DistanceUnit } from '../units';
 import { parseTime } from '../workouts/sets';
-import { COLUMNS, parseBool, parseDate, parseNumber, REQUIRED, type Column } from './columns';
+import { COLUMNS, parseBool, parseDate, parseNumber, parseWeekday, REQUIRED, ROW_TYPES, type Column, type RowType } from './columns';
 
-// Reading a CSV file into workouts, before anything is matched or written (see plan.ts). See
-// SPEC "Grouping" for how rows become workouts, items and sets.
+// Reading a CSV file into workouts, templates and blocks, before anything is matched or written
+// (see plan.ts). See SPEC "Grouping" for how rows become workouts, items and sets.
 
 export interface ParsedSet {
   line: number; // in the file, the header being 1
   setNumber: number | null; // as in the file
-  weight: number | null; // kg. Null for cardio
+  weight: number | null; // kg. Null for cardio, and in a template when blank
   reps: number | null;
+  repsMin?: number; // a template's range to aim for - reps is null with it
+  repsMax?: number;
   seconds?: number | null; // cardio only
   distance?: number | null; // metres
   isWarmup: boolean;
@@ -25,11 +27,20 @@ export interface ParsedItem {
 }
 
 export interface ParsedWorkout {
-  date: string;
+  date: string; // '' for a template
   time: string | null;
   name: string;
   notes: string;
   items: ParsedItem[];
+  template?: boolean;
+}
+
+export interface ParsedBlock {
+  line: number; // its first row
+  name: string;
+  start: string; // YYYY-MM-DD as in the file - saving moves it to its Monday
+  weeks: number;
+  days: { line: number; weekday: number; template: string }[]; // the template by name
 }
 
 export interface RowError {
@@ -38,7 +49,7 @@ export interface RowError {
 }
 
 export type Parsed =
-  | { ok: true; workouts: ParsedWorkout[]; errors: RowError[]; rows: number }
+  | { ok: true; workouts: ParsedWorkout[]; blocks: ParsedBlock[]; errors: RowError[]; rows: number }
   | { ok: false; message: string };
 
 /** Notes from several rows, joined in row order with repeats dropped. */
@@ -67,21 +78,52 @@ export function parseCsv(text: string): Parsed {
   const errors: RowError[] = [];
   const workouts = new Map<string, ParsedWorkout & { workoutNotes: string[]; itemNotes: Map<ParsedItem, string[]> }>();
   const lastSet = new Map<ParsedItem, number>(); // the last set number seen for an item
+  const blocks = new Map<string, ParsedBlock>();
+
+  /** A block's row: one of its days, or a block with no days when weekday and workout are blank. */
+  function blockRow(row: string[], line: number): RowError | undefined {
+    const name = cell(row, 'block');
+    if (!name) return { line, reason: 'No block name' };
+    const start = parseDate(cell(row, 'block_start'));
+    if (!start || start.time) return { line, reason: 'Bad block start' };
+    const weeks = parseNumber(cell(row, 'block_weeks'));
+    if (weeks === undefined || !Number.isInteger(weeks) || weeks < 1 || weeks > 52) return { line, reason: 'Bad block weeks' };
+    const template = cell(row, 'workout');
+    const weekday = cell(row, 'weekday') || template ? parseWeekday(cell(row, 'weekday')) : null;
+    if (weekday === undefined) return { line, reason: 'Bad weekday' };
+    if (weekday !== null && !template) return { line, reason: 'No template' };
+    const key = `${name}\u0000${start.date}`;
+    const block = blocks.get(key) ?? { line, name, start: start.date, weeks, days: [] };
+    blocks.set(key, block);
+    if (weekday !== null) block.days.push({ line, weekday, template });
+  }
 
   rows.forEach((row, i) => {
     const line = i + 2;
-    const when = parseDate(cell(row, 'date'));
+    const typeText = cell(row, 'row_type').toLowerCase() || 'workout';
+    if (!ROW_TYPES.includes(typeText as RowType)) return errors.push({ line, reason: `Row type "${cell(row, 'row_type')}"` });
+    if (typeText === 'block') {
+      const error = blockRow(row, line);
+      return error && errors.push(error);
+    }
+    // A template's set: no day, and its weight and reps may be blank or a range
+    const template = typeText === 'template';
+    const when = template ? { date: '', time: null } : parseDate(cell(row, 'date'));
     if (!when) return errors.push({ line, reason: 'Bad date' });
+    if (template && !cell(row, 'workout')) return errors.push({ line, reason: 'No template name' });
     const name = cell(row, 'exercise');
     if (!name) return errors.push({ line, reason: 'No exercise' });
     // Cardio has a time or a distance, and its weight and reps are blank
     const timeText = cell(row, 'time');
     const distanceText = cell(row, 'distance');
     const cardio = !cell(row, 'weight') && !cell(row, 'reps') && !!(timeText || distanceText);
-    const weight = cardio ? null : parseNumber(cell(row, 'weight'));
+    const weight = cardio || (template && !cell(row, 'weight')) ? null : parseNumber(cell(row, 'weight'));
     if (weight === undefined) return errors.push({ line, reason: 'Bad weight' });
-    const reps = cardio ? null : parseNumber(cell(row, 'reps'));
+    const reps = cardio || (template && !cell(row, 'reps')) ? null : parseNumber(cell(row, 'reps'));
     if (reps === undefined || (reps !== null && (reps < 0 || !Number.isInteger(reps)))) return errors.push({ line, reason: 'Bad reps' });
+    // A range, in a template only: reps is its bottom
+    const repsMax = template && cell(row, 'reps_max') ? parseNumber(cell(row, 'reps_max')) : null;
+    if (repsMax === undefined || (repsMax !== null && (reps === null || !Number.isInteger(repsMax) || repsMax <= reps))) return errors.push({ line, reason: 'Bad reps_max' });
     const seconds = parseTime(timeText);
     if (seconds === undefined) return errors.push({ line, reason: 'Bad time' });
     const distance = distanceText ? parseNumber(distanceText) : null;
@@ -97,12 +139,12 @@ export function parseCsv(text: string): Parsed {
     const setNumber = setText ? parseNumber(setText) : null;
     if (setNumber === undefined) return errors.push({ line, reason: 'Bad set number' });
 
-    // Same date (with its time) and name: one workout
+    // Same date (with its time) and name: one workout. Same name: one template
     const workoutName = cell(row, 'workout');
-    const key = `${when.date} ${when.time ?? ''}\u0000${workoutName}`;
+    const key = template ? `template\u0000${workoutName}` : `${when.date} ${when.time ?? ''}\u0000${workoutName}`;
     let workout = workouts.get(key);
     if (!workout) {
-      workout = { ...when, name: workoutName, notes: '', items: [], workoutNotes: [], itemNotes: new Map() };
+      workout = { ...when, name: workoutName, notes: '', items: [], ...(template && { template }), workoutNotes: [], itemNotes: new Map() };
       workouts.set(key, workout);
     }
     workout.workoutNotes.push(cell(row, 'workout_notes'));
@@ -121,7 +163,8 @@ export function parseCsv(text: string): Parsed {
     workout.itemNotes.get(item)!.push(cell(row, 'notes'));
     const kg = weight === null || unit === 'kg' ? weight : weight * KG_PER_LB;
     const metres = distance === null ? null : distance * METRES_IN[distanceUnit];
-    item.sets.push({ line, setNumber, weight: kg, reps, ...(cardio && { seconds, distance: metres }), isWarmup, done });
+    const range = repsMax !== null && reps !== null && { reps: null, repsMin: reps, repsMax };
+    item.sets.push({ line, setNumber, weight: kg, reps, ...range, ...(cardio && { seconds, distance: metres }), isWarmup, done: done && !template });
   });
 
   const out = [...workouts.values()].map(({ workoutNotes, itemNotes, ...w }) => ({
@@ -134,5 +177,5 @@ export function parseCsv(text: string): Parsed {
       sets: [...it.sets].sort((a, b) => (a.setNumber ?? Infinity) - (b.setNumber ?? Infinity)),
     })),
   }));
-  return { ok: true, workouts: out, errors, rows: rows.length };
+  return { ok: true, workouts: out, blocks: [...blocks.values()], errors: errors.sort((a, b) => a.line - b.line), rows: rows.length };
 }

@@ -51,7 +51,7 @@
     if (!file) return;
     const parsed = parseCsv(await file.text());
     pending.value = parsed.ok
-      ? { fileName: file.name, plan: await planImport(parsed.workouts, parsed.errors), rows: parsed.rows }
+      ? { fileName: file.name, plan: await planImport(parsed.workouts, parsed.errors, parsed.blocks), rows: parsed.rows }
       : { fileName: file.name, parsed };
     open = false;
     go(importPath);

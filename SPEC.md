@@ -11,8 +11,8 @@ A simple local-first log for weight training.
 - PWA with a service worker - works offline in a gym with no signal and installs on a phone
 - All data in IndexedDB through Dexie - the app needs no server to work and has no accounts
 - Every edit writes to IndexedDB straight away - there is no save button
-- CSV with one row per set is the format for other tools. The JSON sync file is the backup -
-  it also carries aliases, blocks and deletes
+- CSV with one row per set is the format for other tools - templates and blocks too. The JSON
+  sync file is the backup - it also carries aliases and deletes
 - Exercise names are free text. Each name points to a canonical exercise through an alias so
   history groups one lift under any name
 - Built-in exercises ship in the code and custom exercises live in IndexedDB - a new app version
@@ -433,7 +433,8 @@ A template is a plan with no day - its exercises and the sets to aim for. Blocks
 them. It is made from scratch with New template, never from a logged workout.
 
 - Stored as a workout with `saved` true, `planned` true and no date - the calendar, history,
-  last time, CSV and resuming read done or dated workouts, so they never see it
+  last time and resuming read done or dated workouts, so they never see it. The CSV has its own
+  rows for it (see Templates and blocks in CSV)
 - It opens on the workout screen without a date, timer, note or done ticks. Done in the header
   goes back to Plan
 - Reps take a number or a range - "10-12", "10–12" or "10 to 12", shown "10–12". The reps field
@@ -896,8 +897,8 @@ Nothing is stored for the groups - they are worked out each time the list is rea
 
 ```
 src/lib/csv/columns.ts   column names, defaults and checks
-src/lib/csv/export.ts    all workouts to one file
-src/lib/csv/parse.ts     Papa Parse and grouping into workouts
+src/lib/csv/export.ts    all workouts, templates and blocks to one file
+src/lib/csv/parse.ts     Papa Parse and grouping into workouts, templates and blocks
 src/lib/csv/plan.ts      matching and duplicates before anything is written
 src/lib/csv/commit.ts    writes the import in one transaction
 src/lib/csv/pending.svelte.ts   the file read and planned, for the import screen
@@ -906,7 +907,7 @@ src/screens/Import.svelte   review and summary (#/import)
 
 ### Columns
 
-One row per set.
+One row per set. Templates and blocks have rows of their own (see Templates and blocks in CSV).
 
 ```csv
 date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,workout_notes,time,distance,distance_unit
@@ -933,6 +934,35 @@ date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,wor
 | `time` | No | Blank | Added - cardio's time. Export writes `m:ss` or `h:mm:ss` and import also reads the forms in Cardio, e.g. "25 min". A row with a time or distance and a blank weight and reps is cardio |
 | `distance` | No | Blank | Added - cardio's distance |
 | `distance_unit` | No | `km` | Added - `km`, `mi`, `m` or `yd`. Export writes the one that goes with the menu's unit and the exercise |
+| `row_type` | No | `workout` | Added - `workout`, `template` or `block` |
+| `reps_max` | No | Blank | Added - the top of a template's rep range. `reps` is its bottom |
+| `block` | No | Blank | Added - block name |
+| `block_start` | No | Blank | Added - `YYYY-MM-DD` |
+| `block_weeks` | No | Blank | Added - 1 to 52 |
+| `weekday` | No | Blank | Added - `Mon` to `Sun`. Import also reads full names and 1 to 7 |
+
+### Templates and blocks in CSV
+
+```csv
+row_type,date,workout,exercise,set,weight,reps,reps_max,is_warmup,block,block_start,block_weeks,weekday
+template,,Upper A,Bench press,1,40,6,,true,,,,
+template,,Upper A,Bench press,2,,8,10,false,,,,
+block,,Upper A,,,,,,,Strength,2026-11-30,4,Mon
+```
+
+- A template's row is a set, as a workout's is, with no date. `workout` is the template's name
+  and must not be blank. `workout_notes` is its note
+- A template's weight and reps may be blank. A range is `reps` and `reps_max` - "8-10" in one
+  cell would turn into a date in a spreadsheet
+- A block's row is one training day - its template by name in `workout`. A block of rest days
+  only is one row with `weekday` and `workout` blank
+- Same `block` and `block_start` - one block. Its `block_weeks` comes from its first row
+- A block day names a template in the file or one already here. Any other day is left out and
+  listed with its line
+- Blocks are saved as in the app - the start moves back to its Monday and the block plans its
+  workouts from today. Planned copies are never in the file
+- A template name is one template in a file. Export gives a name used twice a number - "Push
+  (2)" - and an unnamed template "Template"
 
 ### Grouping
 
@@ -945,14 +975,19 @@ date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,wor
 | `notes` on several rows of an item | Joined in row order with repeats dropped |
 | `workout_notes` on several rows of a workout | Joined the same way |
 
-Two workouts with the same name started in the same minute come back as one. This is the only
-loss in a round trip.
+| Same `workout` on `template` rows | One template |
+
+Two workouts with the same name started in the same minute come back as one. A template's name
+can come back numbered. These are the only losses in a round trip.
 
 ### Export
 
-- "Export CSV" in the Options menu exports every workout - `simple-gains-<date>.csv`
-- Weights in the unit picked in the menu. Sets without a weight and reps, and exercises with no
-  name, are left out
+- "Export CSV" in the Options menu exports every workout, template and block -
+  `simple-gains-<date>.csv`
+- Weights in the unit picked in the menu. Exercises with no name are left out, and so are a
+  logged workout's sets without a weight and reps. A template keeps every set
+- Logged workouts first, then templates by name, then blocks by start
+- Blocks from before templates are made templates first, as opening Plan does
 - UTF-8 with a header row and comma separators
 - Rows in order of date, item position and set position
 - `canonical_id` and `set` are always written. `notes` and `workout_notes` go on the first row
@@ -971,6 +1006,8 @@ loss in a round trip.
 | --- | --- |
 | A required column is missing | File refused and the message names the column |
 | Bad date, weight or reps | Row skipped and listed in the summary with its line number |
+| Unknown `row_type`, a template row with no name, a bad `reps_max` | Row skipped and listed |
+| A block row with no name, a bad start, weeks or weekday | Row skipped and listed |
 | Unit other than kg or lb | Row skipped and listed |
 | `canonical_id` of a built-in or custom exercise on this device | Used. The name's alias points to it and the last row in the file wins |
 | `canonical_id` starting `custom_` that this device does not have | Custom exercise created with that id and the row's name |
@@ -984,7 +1021,8 @@ loss in a round trip.
   the names that may be a more exact exercise already logged, each with its set count, a pill
   for each such exercise and "Its own exercise". Its own is picked to start
 - A picked name is saved as its alias, as an answer on a workout's card is
-- Summary before the import - "42 sets across 6 workouts", the workouts already here that the
+- Summary before the import - "42 sets across 6 workouts, 3 templates and 1 block", the
+  templates and blocks already here left as they are, the workouts already here that the
   sets join, the sets already here left out, and the rows with errors with their line numbers.
   It is the import run and rolled back, so it says exactly what Import will do
 - Nothing is written before Import. A failure part way writes nothing
@@ -995,6 +1033,8 @@ loss in a round trip.
   counts only when both have one
 - Its sets that already exist are skipped - same `exerciseId` and same set number
 - Its other sets are added to the existing workout
+- A template with the name of one already here is left out and the one here kept as it is
+- A block with the name and start of one already here is left out the same way
 - So the same file imported twice adds nothing the second time
 
 ## Sync
@@ -1200,7 +1240,7 @@ tests/browser/   Playwright on the production build
 | Test | Checks |
 | --- | --- |
 | `name-examples.ts` | Matching thresholds (see Matching) |
-| CSV round trip | Export and import into an empty database gives the same rows. Import again adds nothing |
+| CSV round trip | Export and import into an empty database gives the same rows, templates and blocks. Import again adds nothing |
 | CSV samples | A file with only the required columns and a converted 1FIT file import |
 | Last time | Each case in the Last time table |
 | Browser drag | Exercises and sets by mouse and by touch on a 360 px wide phone screen |

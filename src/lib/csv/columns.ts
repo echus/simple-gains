@@ -16,7 +16,30 @@ export const COLUMNS = [
   'time',
   'distance',
   'distance_unit',
+  // Plans: templates and blocks (see SPEC "Templates and blocks")
+  'row_type',
+  'reps_max',
+  'block',
+  'block_start',
+  'block_weeks',
+  'weekday',
 ] as const;
+
+/** What a row is: a set of a logged workout (blank too), a set of a template, or a day of a block. */
+export const ROW_TYPES = ['workout', 'template', 'block'] as const;
+export type RowType = (typeof ROW_TYPES)[number];
+
+/** As export writes them, Monday first. */
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+const DAY_NAMES = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+
+/** 1 for Monday to 7 for Sunday, from "Mon", "monday" or "1". Undefined for anything else. */
+export function parseWeekday(text: string): number | undefined {
+  const t = text.trim().toLowerCase();
+  if (/^[1-7]$/.test(t)) return Number(t);
+  const i = t.length >= 3 ? DAY_NAMES.findIndex((d) => d.startsWith(t)) : -1;
+  return i === -1 ? undefined : i + 1;
+}
 
 export type Column = (typeof COLUMNS)[number];
 

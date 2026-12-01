@@ -6,14 +6,17 @@ import { saveAlias } from '../exercises/aliases';
 import { exerciseForName } from '../exercises/custom';
 import { normalise } from '../exercises/normalise';
 import type { Workout, WorkoutItem, WorkoutSet } from '../types';
-import { defaultName } from '../workouts/dates';
+import { saveBlock } from '../workouts/blocks';
+import { defaultName, mondayOf } from '../workouts/dates';
 import { byPosition } from '../workouts/order';
+import type { ParsedWorkout } from './parse';
 import type { ImportPlan, NameEntry } from './plan';
 
-// Writing an import: aliases, custom exercises, workouts, items and sets, all in one transaction
-// - a failure part way writes nothing. A workout already here (same date, name and time) is
-// joined, and its sets already here are skipped, so a file imported twice adds nothing the
-// second time (see SPEC "Duplicates").
+// Writing an import: aliases, custom exercises, workouts, items and sets, templates and blocks,
+// all in one transaction - a failure part way writes nothing. A workout already here (same
+// date, name and time) is joined, and its sets already here are skipped. A template or block
+// already here (same name, and same start for a block) is left as it is. So a file imported
+// twice adds nothing the second time (see SPEC "Duplicates").
 
 /** The answers to the names asked about, by key: an exercise id, or 'own'. */
 export type Picks = Map<string, string>;
@@ -23,6 +26,10 @@ export interface Outcome {
   workoutsJoined: number;
   setsAdded: number;
   duplicates: number; // sets already here, skipped
+  templatesAdded: number;
+  templatesExisting: number; // a template of the same name already here, left as it is
+  blocksAdded: number;
+  blocksExisting: number;
 }
 
 class DryRun extends Error {
@@ -31,7 +38,8 @@ class DryRun extends Error {
   }
 }
 
-const TABLES = [db.exercises, db.aliases, db.workouts, db.items, db.sets];
+// Blocks too: saving one plans its workouts, and a preview must roll those back with the rest
+const TABLES = [db.exercises, db.aliases, db.workouts, db.items, db.sets, db.blocks];
 
 /** What `commitImport` would do, without writing anything: for the summary before Import. */
 export async function previewImport(plan: ImportPlan, picks: Picks): Promise<Outcome> {
@@ -83,12 +91,68 @@ async function exerciseFor(entry: NameEntry, picks: Picks): Promise<string> {
   return (await exerciseForName(entry.name)).id;
 }
 
+/** A template from the file, with its exercises and sets, none done. Returns its id. */
+async function writeTemplate(pw: ParsedWorkout, idFor: Map<string, string>, now: Date): Promise<string> {
+  const at = now.toISOString();
+  const id = ulid(now.getTime());
+  await db.workouts.add({ id, date: '', time: null, name: pw.name, notes: pw.notes, createdAt: at, updatedAt: at, lastActivityAt: at, planned: true, saved: true });
+  let itemPosition: string | null = null;
+  for (const pi of pw.items) {
+    itemPosition = generateKeyBetween(itemPosition, null);
+    const itemId = ulid();
+    await db.items.add({ id: itemId, workoutId: id, exerciseId: idFor.get(normalise(pi.name))!, nameAsTyped: pi.name, position: itemPosition, notes: pi.notes });
+    let setPosition: string | null = null;
+    for (const ps of pi.sets) {
+      setPosition = generateKeyBetween(setPosition, null);
+      await db.sets.add({
+        id: ulid(),
+        itemId,
+        position: setPosition,
+        weight: ps.weight,
+        reps: ps.reps,
+        ...(ps.repsMin !== undefined && { repsMin: ps.repsMin, repsMax: ps.repsMax }),
+        ...(ps.seconds !== undefined && { seconds: ps.seconds, distance: ps.distance }),
+        isWarmup: ps.isWarmup,
+        done: false,
+      });
+    }
+  }
+  return id;
+}
+
 async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
-  const outcome: Outcome = { workoutsAdded: 0, workoutsJoined: 0, setsAdded: 0, duplicates: 0 };
+  const outcome: Outcome = { workoutsAdded: 0, workoutsJoined: 0, setsAdded: 0, duplicates: 0, templatesAdded: 0, templatesExisting: 0, blocksAdded: 0, blocksExisting: 0 };
   const idFor = new Map<string, string>();
   for (const entry of plan.names) idFor.set(entry.key, await exerciseFor(entry, picks));
 
+  // Templates by name: those already here are kept as they are, the oldest of a name first
+  const now = new Date();
+  const templateId = new Map<string, string>();
+  const saved = (await db.workouts.filter((w) => !!w.saved).toArray()).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+  for (const w of saved) if (!templateId.has(w.name)) templateId.set(w.name, w.id);
+  for (const pw of plan.workouts.filter((w) => w.template)) {
+    if (templateId.has(pw.name)) outcome.templatesExisting++;
+    else {
+      templateId.set(pw.name, await writeTemplate(pw, idFor, now));
+      outcome.templatesAdded++;
+    }
+  }
+
+  // Blocks by name and start: those already here are kept as they are
+  const blocks = await db.blocks.toArray();
+  for (const pb of plan.blocks) {
+    const start = mondayOf(pb.start);
+    if (blocks.some((b) => b.name === pb.name && b.start === start)) {
+      outcome.blocksExisting++;
+      continue;
+    }
+    // Saving plans its workouts from today, as a block saved in the app does
+    await saveBlock({ name: pb.name, start, weeks: pb.weeks, days: pb.days.map((d) => ({ weekday: d.weekday, from: templateId.get(d.template)! })) }, now);
+    outcome.blocksAdded++;
+  }
+
   for (const pw of plan.workouts) {
+    if (pw.template) continue;
     const name = pw.name || defaultName(pw.date);
     // Same date and name, and time when both have one: the same workout. Never a planned or
     // sample one - neither is a workout the user did

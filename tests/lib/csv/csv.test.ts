@@ -8,6 +8,7 @@ import { planImport } from '$lib/csv/plan';
 import { addItem } from '$lib/workouts/items';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
+import { newSaved } from '$lib/workouts/saved';
 import { newWorkout, planWorkout, updateWorkout } from '$lib/workouts/workouts';
 
 const ok = (p: Parsed) => {
@@ -85,7 +86,7 @@ describe('parseCsv', () => {
 describe('import', () => {
   it('needs only the required columns, its workouts ended', async () => {
     const outcome = await importText('date,exercise,weight,reps\n2026-11-20,Squat,100,5\n2026-11-20,Squat,100,5\n');
-    expect(outcome).toEqual({ workoutsAdded: 1, workoutsJoined: 0, setsAdded: 2, duplicates: 0 });
+    expect(outcome).toMatchObject({ workoutsAdded: 1, workoutsJoined: 0, setsAdded: 2, duplicates: 0 });
     const [w] = await db.workouts.toArray();
     expect(w.lastActivityAt).toBe(w.createdAt);
     expect((await db.items.toArray())[0].exerciseId).toBe('barbell_back_squat');
@@ -94,7 +95,7 @@ describe('import', () => {
   it('adds nothing the second time the same file is imported', async () => {
     const csv = 'date,workout,exercise,weight,reps\n2026-11-20T18:05,Upper,Bench press,60,8\n2026-11-20T18:05,Upper,Bench press,60,8\n';
     await importText(csv);
-    expect(await importText(csv)).toEqual({ workoutsAdded: 0, workoutsJoined: 1, setsAdded: 0, duplicates: 2 });
+    expect(await importText(csv)).toMatchObject({ workoutsAdded: 0, workoutsJoined: 1, setsAdded: 0, duplicates: 2 });
     expect(await db.sets.count()).toBe(2);
   });
 
@@ -168,8 +169,8 @@ describe('cardio', () => {
 
     const csv = await buildCsv('kg');
     expect(csv.split('\n').slice(1)).toEqual([
-      '2026-11-20T18:05,Friday workout,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km',
-      '2026-11-20T18:05,Friday workout,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,',
+      '2026-11-20T18:05,Friday workout,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km,,,,,,',
+      '2026-11-20T18:05,Friday workout,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,,,,,,,',
     ]);
     await Promise.all([db.workouts.clear(), db.items.clear(), db.sets.clear()]);
     await importText(csv);
@@ -186,8 +187,8 @@ describe('cardio', () => {
     await db.items.update(item, { nameAsTyped: 'Swimming', exerciseId: 'swimming' });
     const [set] = await db.sets.where('itemId').equals(item).toArray();
     await updateSet(set.id, { seconds: 600, distance: 400, done: true });
-    expect((await buildCsv('kg')).split('\n')[1]).toMatch(/,10:00,400,m$/);
-    expect((await buildCsv('lb')).split('\n')[1]).toMatch(/,10:00,437.45,yd$/);
+    expect((await buildCsv('kg')).split('\n')[1]).toMatch(/,10:00,400,m,{6}$/);
+    expect((await buildCsv('lb')).split('\n')[1]).toMatch(/,10:00,437.45,yd,{6}$/);
     const parsed = ok(parseCsv(['date,exercise,weight,reps,time,distance,distance_unit', '2026-11-20,Swimming,,,10:00,400,m', '2026-11-20,Swimming,,,10:00,400,yd'].join('\n')));
     expect(parsed.workouts[0].items[0].sets.map((s) => s.distance)).toEqual([400, 365.76]);
   });
@@ -203,5 +204,168 @@ describe('cardio', () => {
       { line: 3, reason: 'Bad time' },
       { line: 4, reason: 'Bad distance' },
     ]);
+  });
+});
+
+describe('templates and blocks', () => {
+  const PLAN = [
+    'row_type,date,workout,exercise,set,weight,reps,reps_max,is_warmup,notes,workout_notes,block,block_start,block_weeks,weekday',
+    'template,,Upper A,Bench press,1,40,6,,true,slow down,Heavy day,,,,',
+    'template,,Upper A,Bench press,2,,8,10,false,,,,,,',
+    'template,,Upper A,Row,1,,12,,false,,,,,,',
+    'template,,Lower A,Squat,1,,5,,false,,,,,,',
+    'block,,Upper A,,,,,,,,,Strength,2026-11-30,4,Mon',
+    'block,,Lower A,,,,,,,,,Strength,2026-11-30,4,thursday',
+  ].join('\n');
+
+  /** Every template as [name, notes, [exercise, notes, [weight, reps, min, max, warm-up, done]]]. */
+  async function templates() {
+    const out = [];
+    for (const w of (await db.workouts.filter((w) => !!w.saved).toArray()).sort((a, b) => a.name.localeCompare(b.name))) {
+      const items = (await db.items.where('workoutId').equals(w.id).toArray()).sort(byPosition);
+      const rows = [];
+      for (const i of items) {
+        const sets = (await db.sets.where('itemId').equals(i.id).toArray()).sort(byPosition);
+        rows.push([i.nameAsTyped, i.notes, sets.map((s) => [s.weight, s.reps, s.repsMin ?? null, s.repsMax ?? null, s.isWarmup, s.done])]);
+      }
+      out.push([w.name, w.notes, rows]);
+    }
+    return out;
+  }
+
+  /** Every block as [name, start, weeks, [weekday, template name]]. */
+  async function blocks() {
+    const names = new Map((await db.workouts.toArray()).map((w) => [w.id, w.name]));
+    return (await db.blocks.toArray()).map((b) => [b.name, b.start, b.weeks, b.days.map((d) => [d.weekday, names.get(d.from)])]);
+  }
+
+  it('reads template sets with a range or blank weight, and block days by weekday', () => {
+    const p = ok(parseCsv(PLAN));
+    expect(p.errors).toEqual([]);
+    expect(p.workouts.map((w) => [w.date, w.name, w.template])).toEqual([
+      ['', 'Upper A', true],
+      ['', 'Lower A', true],
+    ]);
+    expect(p.workouts[0].items[0].sets.map((s) => [s.weight, s.reps, s.repsMin, s.repsMax, s.isWarmup, s.done])).toEqual([
+      [40, 6, undefined, undefined, true, false],
+      [null, null, 8, 10, false, false],
+    ]);
+    expect(p.blocks).toEqual([
+      {
+        line: 6,
+        name: 'Strength',
+        start: '2026-11-30',
+        weeks: 4,
+        days: [
+          { line: 6, weekday: 1, template: 'Upper A' },
+          { line: 7, weekday: 4, template: 'Lower A' },
+        ],
+      },
+    ]);
+  });
+
+  it('lists bad plan rows, and a logged row still needs its date', () => {
+    const p = ok(
+      parseCsv(
+        [
+          'row_type,date,workout,exercise,weight,reps,reps_max,block,block_start,block_weeks,weekday',
+          ',,Upper A,Squat,100,5,,,,,',
+          'template,,,Squat,,5,,,,,',
+          'template,,Upper A,Squat,,10,8,,,,',
+          'plan,,Upper A,Squat,,5,,,,,',
+          'block,,Upper A,,,,,Strength,next week,4,Mon',
+          'block,,Upper A,,,,,Strength,2026-11-30,60,Mon',
+          'block,,Upper A,,,,,Strength,2026-11-30,4,Funday',
+          'block,,,,,,,Rest,2026-11-30,2,',
+        ].join('\n'),
+      ),
+    );
+    expect(p.errors).toEqual([
+      { line: 2, reason: 'Bad date' },
+      { line: 3, reason: 'No template name' },
+      { line: 4, reason: 'Bad reps_max' },
+      { line: 5, reason: 'Row type "plan"' },
+      { line: 6, reason: 'Bad block start' },
+      { line: 7, reason: 'Bad block weeks' },
+      { line: 8, reason: 'Bad weekday' },
+    ]);
+    // A block with no days: all rest
+    expect(p.blocks).toMatchObject([{ name: 'Rest', days: [] }]);
+  });
+
+  it('imports templates and a block, which plans its workouts, and adds nothing the second time', async () => {
+    const parsed = ok(parseCsv(PLAN));
+    const outcome = await commitImport(await planImport(parsed.workouts, parsed.errors, parsed.blocks), new Map());
+    expect(outcome).toMatchObject({ setsAdded: 0, templatesAdded: 2, templatesExisting: 0, blocksAdded: 1, blocksExisting: 0 });
+    expect(await templates()).toEqual([
+      ['Lower A', '', [['Squat', '', [[null, 5, null, null, false, false]]]]],
+      [
+        'Upper A',
+        'Heavy day',
+        [
+          [
+            'Bench press',
+            'slow down',
+            [
+              [40, 6, null, null, true, false],
+              [null, null, 8, 10, false, false],
+            ],
+          ],
+          ['Row', '', [[null, 12, null, null, false, false]]],
+        ],
+      ],
+    ]);
+    expect(await blocks()).toEqual([
+      [
+        'Strength',
+        '2026-11-30',
+        4,
+        [
+          [1, 'Upper A'],
+          [4, 'Lower A'],
+        ],
+      ],
+    ]);
+    const again = ok(parseCsv(PLAN));
+    expect(await commitImport(await planImport(again.workouts, again.errors, again.blocks), new Map())).toMatchObject({
+      templatesAdded: 0,
+      templatesExisting: 2,
+      blocksAdded: 0,
+      blocksExisting: 1,
+    });
+    expect(await db.blocks.count()).toBe(1);
+    expect(await db.workouts.filter((w) => !!w.saved).count()).toBe(2);
+  });
+
+  it('leaves out a block day whose template is nowhere, and writes nothing in a preview', async () => {
+    const parsed = ok(parseCsv([PLAN.split('\n')[0], 'block,,Push,,,,,,,,,Strength,2026-11-30,4,Mon', 'block,,,,,,,,,,,Strength,2026-11-30,4,'].join('\n')));
+    const plan = await planImport(parsed.workouts, parsed.errors, parsed.blocks);
+    expect(plan.errors).toEqual([{ line: 2, reason: 'No template "Push"' }]);
+    expect(plan.blocks).toMatchObject([{ name: 'Strength', days: [] }]);
+    expect(await previewImport(plan, new Map())).toMatchObject({ blocksAdded: 1 });
+    expect(await db.blocks.count()).toBe(0);
+  });
+
+  it('exports templates and blocks and imports them into an empty database the same', async () => {
+    const parsed = ok(parseCsv(PLAN));
+    await commitImport(await planImport(parsed.workouts, parsed.errors, parsed.blocks), new Map());
+    const before = [await templates(), await blocks()];
+    const csv = await buildCsv('kg');
+    expect(csv.split('\n').filter((r) => r.includes(',block,') || r.startsWith('2026') || r.includes('template')).length).toBeGreaterThan(0);
+    await Promise.all([db.workouts.clear(), db.items.clear(), db.sets.clear(), db.blocks.clear(), db.exercises.clear(), db.aliases.clear()]);
+    const back = ok(parseCsv(csv));
+    expect(back.errors).toEqual([]);
+    await commitImport(await planImport(back.workouts, back.errors, back.blocks), new Map());
+    expect([await templates(), await blocks()]).toEqual(before);
+  });
+
+  it('numbers a template name used twice, so both come back', async () => {
+    for (const _ of [1, 2]) {
+      const id = await newSaved();
+      await updateWorkout(id, { name: 'Push' });
+      await addItem(id, 'Squat');
+    }
+    const names = ok(parseCsv(await buildCsv('kg'))).workouts.map((w) => w.name);
+    expect(names).toEqual(['Push', 'Push (2)']);
   });
 });
