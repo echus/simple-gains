@@ -33,7 +33,7 @@
   }));
 
   /** A block's templates in the week's order, each once: "Upper A, Lower A". */
-  const templatesOf = (b: Block) => [...new Set([...b.days].sort((x, y) => x.weekday - y.weekday).map((d) => names.get(d.from) ?? 'Template'))].join(', ');
+  const templatesOf = (b: Block) => [...new Set([...b.days].sort((x, y) => x.weekday - y.weekday).map((d) => names.get(d.from) ?? 'Workout template'))].join(', ');
 
   // The block being changed: a copy, written only on Save. days: each template in the week and
   // its day, in the order added
@@ -125,16 +125,16 @@
     const typed = query.trim().toLowerCase();
     if (adding === null || !typed) return undefined;
     const free = sources.filter(({ workout }) => !onDay(adding!).some((d) => d.from === workout.id));
-    const name = (s: SavedSummary) => (s.workout.name || 'Template').toLowerCase();
+    const name = (s: SavedSummary) => (s.workout.name || 'Workout template').toLowerCase();
     return free.find((s) => name(s).startsWith(typed)) ?? free.find((s) => name(s).includes(typed));
   });
 
   /** What shows grey after the typing: the rest of the name, or the whole name after an arrow. */
   function completion(s: SavedSummary): string {
-    const name = s.workout.name || 'Template';
+    const name = s.workout.name || 'Workout template';
     return name.toLowerCase().startsWith(query.toLowerCase()) ? name.slice(query.length) : ` → ${name}`;
   }
-  const nameOf = (from: string) => sources.find((s) => s.workout.id === from)?.workout.name || 'Template';
+  const nameOf = (from: string) => sources.find((s) => s.workout.id === from)?.workout.name || 'Workout template';
   let over = $state<number | null>(null); // the day a template is dragged over
 
   // Blocks from before templates repeat logged ones: they're turned over first (see
@@ -160,7 +160,7 @@
   $effect(() => {
     if (id !== null) return;
     return watch(
-      async () => new Map((await db.workouts.toArray()).map((w) => [w.id, w.name || (w.saved ? 'Template' : 'Workout')])),
+      async () => new Map((await db.workouts.toArray()).map((w) => [w.id, w.name || (w.saved ? 'Workout template' : 'Workout')])),
       (read) => (names = read),
     );
   });
@@ -245,29 +245,25 @@
             </li>
           {/each}
         </ul>
-      {:else if blocks}
-        <p class="empty">A block repeats templates on the same days each week for a run of weeks. Its workouts show on the calendar.</p>
       {/if}
     </section>
 
     <section class="section" aria-labelledby="templates-heading">
       <div class="section-head">
-        <h2 id="templates-heading">Templates</h2>
-        <button class="add" onclick={newSavedWorkout}><Icon svg={ui.plus} size={12} />New template</button>
+        <h2 id="templates-heading">Workout templates</h2>
+        <button class="add" onclick={newSavedWorkout}><Icon svg={ui.plus} size={12} />New workout template</button>
       </div>
       {#if saved?.length}
-        <ul class="cards" aria-label="Templates">
+        <ul class="cards" aria-label="Workout templates">
           {#each saved as { workout, exerciseNames } (workout.id)}
             <li class="card">
               <a href={savedPath(workout.id)}>
-                <span class="line"><span class="name">{workout.name || 'Template'}</span></span>
+                <span class="line"><span class="name">{workout.name || 'Workout template'}</span></span>
                 <span class="detail">{exerciseNames.length ? exerciseNames.join(', ') : 'No exercises yet'}</span>
               </a>
             </li>
           {/each}
         </ul>
-      {:else if saved}
-        <p class="empty">A template is a plan - its exercises and the sets to aim for, reps as a range like 10-12 if you like. Blocks repeat them.</p>
       {/if}
     </section>
   {:else if missing}
@@ -316,8 +312,8 @@
                   <span class="ghost" aria-hidden="true"><span class="typed">{query}</span>{rest}</span>
                   <input
                     class="find"
-                    placeholder={sources.length ? 'Template' : 'No templates yet'}
-                    aria-label="Find a template for {day.long}"
+                    placeholder={sources.length ? 'Workout template' : 'No workout templates yet'}
+                    aria-label="Find a workout template for {day.long}"
                     autocomplete="off"
                     autocapitalize="off"
                     spellcheck="false"
@@ -339,7 +335,7 @@
                 <button
                   type="button"
                   class="space"
-                  aria-label="Add a template on {day.long}"
+                  aria-label="Add a workout template on {day.long}"
                   onpointerdown={(e) => {
                     if (e.button !== 0) return;
                     e.preventDefault();
@@ -472,10 +468,6 @@
     text-decoration: none;
   }
 
-  .empty {
-    padding: 0 2px;
-    color: var(--muted);
-  }
 
   /* As the workout cards on the list */
   .cards {

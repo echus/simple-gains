@@ -17,7 +17,7 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // next Monday
   await addToDay(page, 'Monday', 'Upper A');
   // A few letters, finished in grey, and Tab takes it
-  await page.getByRole('button', { name: 'Add a template on Thursday' }).click();
+  await page.getByRole('button', { name: 'Add a workout template on Thursday' }).click();
   await page.keyboard.type('upp');
   await expect(page.locator('.ghost')).toHaveText('upper A');
   await page.keyboard.press('Tab');
@@ -61,7 +61,8 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
   await page.getByRole('button', { name: 'Delete block' }).click();
   await page.getByRole('button', { name: 'Delete block and its planned workouts?' }).click();
-  await expect(page.getByText('A block repeats templates')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Blocks' })).toBeVisible(); // back on Plan
+  await expect(page.getByRole('list', { name: 'Blocks' })).toHaveCount(0);
   await page.getByRole('link', { name: 'simple gains' }).click();
   await expect(page.getByRole('button', { name: /^Nothing on Monday,? December 7$/ })).toBeVisible();
 });

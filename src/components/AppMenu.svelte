@@ -127,7 +127,7 @@
           >
           {#if confirming}
             <p class="hint" role="status">
-              Every workout, template and block{sync.service ? ', on your synced devices too' : ''}. Export a CSV first to keep a copy.
+              All workouts, workout templates and blocks{sync.service ? ', on your synced devices too' : ''}. Export a CSV first to keep a copy.
             </p>
           {/if}
         </div>

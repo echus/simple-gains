@@ -439,8 +439,9 @@ src/lib/workouts/saved.ts      a new template, and the list of them
 src/lib/workouts/blocks.ts     blocks, and the copies they plan
 ```
 
-Reached from Plan in the tab bar. Two sections, as Today's - Blocks, then Templates. Each has
-its heading with a quiet "+ New block" or "+ New template" at its right, then its cards. No tabs
+Reached from Plan in the tab bar. Two sections, as Today's - Blocks, then Workout templates.
+Each has its heading with a quiet "+ New block" or "+ New workout template" at its right, then
+its cards - none when empty, as the headings say what goes there. No tabs
 at the top - under the tab bar they would read as a second one. Switches across the app give
 each option the same width, whatever its words.
 
@@ -448,7 +449,8 @@ each option the same width, whatever its words.
 
 ### Templates
 
-A template is a plan with no day - its exercises and the sets to aim for. Blocks repeat
+A template is a plan with no day - its exercises and the sets to aim for. The app calls it a
+workout template. Blocks repeat
 them. It is made from scratch with New template, never from a logged workout.
 
 - Stored as a workout with `saved` true, `planned` true and no date - the calendar, history,

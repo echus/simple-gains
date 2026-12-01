@@ -8,7 +8,7 @@ test('plans from a template with a range of reps, and starts it on its day', asy
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
   await page.goto('/');
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '10-12']]);
-  await expect(page.getByRole('list', { name: 'Templates' }).getByRole('link')).toContainText('Bench press');
+  await expect(page.getByRole('list', { name: 'Workout templates' }).getByRole('link')).toContainText('Bench press');
 
   // Not in the list of workouts, the calendar or the exercises logged
   await page.getByRole('link', { name: 'simple gains' }).click();
@@ -29,13 +29,13 @@ test('plans from a template with a range of reps, and starts it on its day', asy
   await page.getByRole('button', { name: 'Save' }).click();
 
   // The plan changes: 8-10 reps. Its copies not started follow it
-  await page.getByRole('list', { name: 'Templates' }).getByRole('link').click();
+  await page.getByRole('list', { name: 'Workout templates' }).getByRole('link').click();
   await expect(page.getByLabel('Workout time')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Set 1 done' })).toHaveCount(0);
   await expect(exercise(page, 'Bench press').getByLabel('Set 1 reps')).toHaveValue('10–12');
   await exercise(page, 'Bench press').getByLabel('Set 1 reps').fill('8-10');
   await page.getByRole('link', { name: 'Done' }).click();
-  await expect(page.getByRole('list', { name: 'Templates' })).toBeVisible(); // back on Plan
+  await expect(page.getByRole('list', { name: 'Workout templates' })).toBeVisible(); // back on Plan
   // The copy has it before the clock moves on - a reload straight after Done could cut off the write
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('button', { name: 'Next month' }).click();
@@ -90,14 +90,14 @@ test('keeps a planned day changed by hand until its template changes', async ({ 
   // The template opened and left as it was: Thursday keeps its weight
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('list', { name: 'Templates' }).getByRole('link').click();
+  await page.getByRole('list', { name: 'Workout templates' }).getByRole('link').click();
   await page.getByRole('link', { name: 'Done' }).click();
   await expect(await thursday()).toHaveValue('50');
 
   // Changed: Thursday takes the plan again
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('list', { name: 'Templates' }).getByRole('link').click();
+  await page.getByRole('list', { name: 'Workout templates' }).getByRole('link').click();
   await exercise(page, 'Bench press').getByLabel('Set 1 weight in kg').fill('65');
   await page.getByRole('link', { name: 'Done' }).click();
   await expect(await thursday()).toHaveValue('65');
@@ -112,12 +112,12 @@ test('names the blocks that repeat a template before deleting it', async ({ page
   await addToDay(page, 'Monday', 'Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
 
-  await page.getByRole('list', { name: 'Templates' }).getByRole('link').click();
+  await page.getByRole('list', { name: 'Workout templates' }).getByRole('link').click();
   await page.getByRole('button', { name: 'More for workout' }).click();
-  await page.getByRole('menuitem', { name: 'Delete template' }).click();
+  await page.getByRole('menuitem', { name: 'Delete workout template' }).click();
   await page.getByRole('menuitem', { name: 'Delete? Hypertrophy will rest on its days' }).click();
-  await expect(page.getByRole('heading', { name: 'Templates' })).toBeVisible(); // back on Plan
-  await expect(page.getByText('A template is a plan')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Workout templates' })).toBeVisible(); // back on Plan
+  await expect(page.getByRole('list', { name: 'Workout templates' })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Blocks' }).getByRole('link')).toContainText('Only rest days');
 });
 

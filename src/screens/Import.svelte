@@ -58,7 +58,7 @@
     const workouts = o.workoutsAdded + o.workoutsJoined;
     const parts = [
       ...(o.setsAdded || !(o.templatesAdded || o.blocksAdded) ? [`${plural(o.setsAdded, 'set')} across ${plural(workouts, 'workout')}`] : []),
-      ...(o.templatesAdded ? [plural(o.templatesAdded, 'template')] : []),
+      ...(o.templatesAdded ? [plural(o.templatesAdded, 'workout template')] : []),
       ...(o.blocksAdded ? [plural(o.blocksAdded, 'block')] : []),
     ];
     return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
@@ -68,7 +68,7 @@
 
   /** Templates and blocks of the same name already here, left as they are. */
   const kept = (o: Outcome) =>
-    [...(o.templatesExisting ? [plural(o.templatesExisting, 'template')] : []), ...(o.blocksExisting ? [plural(o.blocksExisting, 'block')] : [])].join(' and ');
+    [...(o.templatesExisting ? [plural(o.templatesExisting, 'workout template')] : []), ...(o.blocksExisting ? [plural(o.blocksExisting, 'block')] : [])].join(' and ');
 </script>
 
 <main>

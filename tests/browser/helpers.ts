@@ -43,26 +43,26 @@ export async function reloadSaved(page: Page) {
 }
 
 /**
- * Makes a template from the list: on Plan, Templates, New template. Each exercise
+ * Makes a template from the list: on Plan, Workout templates, New workout template. Each exercise
  * with the weight and reps of its first set - a range like "10-12" too. Ends back on Plan.
  */
 export async function makeTemplate(page: Page, name: string, exercises: [string, string, string][]) {
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('button', { name: 'New template' }).click();
-  await page.getByLabel('Template name').fill(name);
+  await page.getByRole('button', { name: 'New workout template' }).click();
+  await page.getByLabel('Workout template name').fill(name);
   for (const [called, weight, reps] of exercises) {
     await addExercise(page, called);
     await exercise(page, called).getByLabel('Set 1 weight in kg').fill(weight);
     await exercise(page, called).getByLabel('Set 1 reps').fill(reps);
   }
   await page.getByRole('link', { name: 'Done' }).click();
-  await expect(page.getByRole('list', { name: 'Templates' })).toContainText(name);
+  await expect(page.getByRole('list', { name: 'Workout templates' })).toContainText(name);
 }
 
 /** Adds a template to a day of the block being made: a tap in the day's empty space, its name typed, Enter. */
 export async function addToDay(page: Page, day: string, template: string) {
-  await page.getByRole('button', { name: `Add a template on ${day}` }).click();
-  await page.getByLabel(`Find a template for ${day}`).fill(template);
+  await page.getByRole('button', { name: `Add a workout template on ${day}` }).click();
+  await page.getByLabel(`Find a workout template for ${day}`).fill(template);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('listitem', { name: day })).toContainText(template);
 }

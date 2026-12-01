@@ -111,7 +111,7 @@
 
 <main>
   {#if loaded === null}
-    <p class="gone">{router.route.screen === 'saved' ? 'This template is' : 'This workout is'} not on this device.</p>
+    <p class="gone">{router.route.screen === 'saved' ? 'This workout template is' : 'This workout is'} not on this device.</p>
   {:else if loaded}
     {@const { workout, items } = loaded}
     {@const state = workoutState(workout, now)}
@@ -126,8 +126,8 @@
         <TextField
           wrap
           class="workout-name"
-          label={saved ? 'Template name' : 'Workout name'}
-          placeholder={saved ? 'Template name' : 'Workout name'}
+          label={saved ? 'Workout template name' : 'Workout name'}
+          placeholder={saved ? 'Workout template name' : 'Workout name'}
           value={workout.name}
           save={(name) => edit(id, () => updateWorkout(id, { name }), `workouts:${id}:name`)}
         />
@@ -150,10 +150,10 @@
                   ? saved
                     ? usedIn.length
                       ? `Delete? ${usedIn.join(', ')} will rest on its days`
-                      : 'Delete this template?'
+                      : 'Delete this workout template?'
                     : 'Delete this workout?'
                   : saved
-                    ? 'Delete template'
+                    ? 'Delete workout template'
                     : 'Delete workout'}</button
               >
             </div>
