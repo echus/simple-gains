@@ -43,7 +43,7 @@ src/
     SetRow.svelte           set number, weight, reps and done
     UndoButton.svelte       undo in the header
     SyncMenu.svelte         the header's sync and backup menu, its tabs in sync-menu/
-    AppMenu.svelte          the header's Options menu (gear) - theme, units, CSV, install, info
+    AppMenu.svelte          the header's Options menu (gear) - theme, units, install, data (CSV), info
     Chart.svelte            SVG line chart
     MonthCalendar.svelte    the home screen's month of days
     TabBar.svelte           the tab bar at the foot - Today, Plan and Exercises

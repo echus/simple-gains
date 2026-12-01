@@ -97,7 +97,9 @@
             {/each}
           </div>
         </div>
-        <!-- Every workout out to a CSV file, or a file's workouts in -->
+        <div class="data"><InstallSection /></div>
+        <!-- Every workout, template and block out to a CSV file, or a file's in -->
+        <h2>Data</h2>
         <div class="data">
           <button class="menu-item" onclick={exportAll} disabled={exporting}
             ><span class="icon"><Icon svg={ui.exportFile} size={14} /></span>Export CSV</button
@@ -107,7 +109,6 @@
           >
           <input bind:this={fileInput} class="file" type="file" accept=".csv,text/csv" aria-label="CSV file to import" onchange={importFile} />
         </div>
-        <div class="data"><InstallSection /></div>
       {/if}
       <!-- Where to send feedback, the privacy page, where to donate and which version this is
            (to check a device has updated) -->
