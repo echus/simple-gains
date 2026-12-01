@@ -110,11 +110,21 @@
     font-size: 0.8rem;
   }
 
+  /* The buttons across the bottom, as in Dumb Tasks: the raised ones share the width, and a way
+     out (.text-button) keeps its own beside them */
   .panel :global(.actions) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px;
+    gap: 8px;
+  }
+
+  .panel :global(.actions > .action) {
+    flex: 1;
+  }
+
+  .panel :global(.actions > .text-button) {
+    margin-inline: 6px;
   }
 
   .panel :global(.error),
