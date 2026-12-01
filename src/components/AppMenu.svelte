@@ -16,6 +16,8 @@
   // stopped: the database can't be used, so units can't be saved
   let { stopped = false }: { stopped?: boolean } = $props();
 
+  const VERSION = `version ${__COMMIT__}${import.meta.env.DEV ? ' (dev)' : ''}`;
+
   let menu = $state<HTMLElement>();
   let open = $state(false);
 
@@ -107,6 +109,19 @@
         </div>
         <div class="data"><InstallSection /></div>
       {/if}
+      <!-- Where to send feedback, the privacy page, where to donate and which version this is
+           (to check a device has updated) -->
+      <h2>Info</h2>
+      <div class="data">
+        <a class="menu-item" href="mailto:contact@simplegains.app?subject=Simple%20Gains%20feedback" onclick={() => (open = false)}
+          ><span class="icon"><Icon svg={ui.feedback} size={14} /></span>Feedback</a
+        >
+        <a class="menu-item" href="/privacy"><span class="icon"><Icon svg={ui.privacy} size={14} /></span>Privacy</a>
+        <a class="menu-item" href="https://ko-fi.com/echus" target="_blank" rel="noopener" title="Like this app? Donate on Ko-fi" onclick={() => (open = false)}
+          ><span class="icon"><Icon svg={ui.heart} size={14} /></span>Ko-fi</a
+        >
+        <p class="version">{VERSION}</p>
+      </div>
     </div>
   {/if}
 </div>
@@ -159,5 +174,19 @@
 
   .file {
     display: none;
+  }
+
+  /* A heading further down (Info) starts a new part, so more room above it */
+  .panel > h2:not(:first-child) {
+    padding-top: 14px;
+  }
+
+  /* Only there to check a device has updated, so small and faint, in line with the links' words */
+  .version {
+    margin: 0;
+    padding: 4px 10px 0;
+    color: color-mix(in srgb, var(--muted) 60%, transparent);
+    font-size: 0.8rem;
+    white-space: nowrap;
   }
 </style>

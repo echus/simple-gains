@@ -43,11 +43,10 @@ src/
     SetRow.svelte           set number, weight, reps and done
     UndoButton.svelte       undo in the header
     SyncMenu.svelte         the header's sync and backup menu, its tabs in sync-menu/
-    AppMenu.svelte          the header's Options menu (gear) - theme, units, CSV, install
+    AppMenu.svelte          the header's Options menu (gear) - theme, units, CSV, install, info
     Chart.svelte            SVG line chart
     MonthCalendar.svelte    the home screen's month of days
     TabBar.svelte           the tab bar at the foot - Today, Plan and Exercises
-    PageFooter.svelte       small print above the tab bar - feedback, privacy, Ko-fi, version
     TextField.svelte        text field that writes on every key press
   lib/                      everything that is not a component, imported as $lib
     types.ts                data model
@@ -1136,7 +1135,7 @@ scripts/make-icons.js              home screen icons from the favicon's g
 wrangler.jsonc       Cloudflare Worker - the static app and the sign-in helper
 worker/index.ts      Google sign-in helper on /auth/*
 public/_headers      security headers, no-cache on the page shell, noindex on previews
-public/privacy.html  privacy page - Google asks for one, linked from the footer
+public/privacy.html  privacy page - Google asks for one, linked from the Options menu
 ```
 
 - The service worker caches the whole app - it works with no network after the first visit
@@ -1150,7 +1149,7 @@ public/privacy.html  privacy page - Google asks for one, linked from the footer
   the keypad
 - The privacy page is its own HTML, not a route in the app - the service worker leaves it out of
   the app shell fallback
-- The footer shows the commit the build came from - to check a device has updated
+- Info in the Options menu shows the commit the build came from - to check a device has updated
 - The Worker is attached to simplegains.app - www gets a 301 Redirect Rule to it that keeps the
   path and query string
 - Workers Builds builds and deploys each push to main. The build uses the Cloudflare Vite plugin,

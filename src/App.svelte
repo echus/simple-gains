@@ -1,7 +1,6 @@
 <script lang="ts">
   import AppMenu from './components/AppMenu.svelte';
   import Outdated from './components/Outdated.svelte';
-  import PageFooter from './components/PageFooter.svelte';
   import SyncMenu from './components/SyncMenu.svelte';
   import TabBar from './components/TabBar.svelte';
   import UndoButton from './components/UndoButton.svelte';
@@ -92,10 +91,7 @@
   <WorkoutList />
 {/if}
 
-{#if !stopped && status.ready && place}
-  <PageFooter />
-  <TabBar current={place} />
-{/if}
+{#if !stopped && status.ready && place}<TabBar current={place} />{/if}
 
 <style>
   header {
