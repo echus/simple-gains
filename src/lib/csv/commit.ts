@@ -92,9 +92,9 @@ async function exerciseFor(entry: NameEntry, picks: Picks): Promise<string> {
 }
 
 /** A template from the file, with its exercises and sets, none done. Returns its id. */
-async function writeTemplate(pw: ParsedWorkout, idFor: Map<string, string>, now: Date): Promise<string> {
-  const at = now.toISOString();
-  const id = ulid(now.getTime());
+async function writeTemplate(pw: ParsedWorkout, idFor: Map<string, string>, created: Date): Promise<string> {
+  const at = created.toISOString();
+  const id = ulid(created.getTime());
   await db.workouts.add({ id, date: '', time: null, name: pw.name, notes: pw.notes, createdAt: at, updatedAt: at, lastActivityAt: at, planned: true, saved: true });
   let itemPosition: string | null = null;
   for (const pi of pw.items) {
@@ -125,15 +125,21 @@ async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
   const idFor = new Map<string, string>();
   for (const entry of plan.names) idFor.set(entry.key, await exerciseFor(entry, picks));
 
-  // Templates by name: those already here are kept as they are, the oldest of a name first
+  // Templates by name: those already here are kept as they are, the oldest of a name first -
+  // but take the file's creation date when it is earlier. With none in the file, they are made
+  // a millisecond apart in the file's order, so they list in it
   const now = new Date();
   const templateId = new Map<string, string>();
   const saved = (await db.workouts.filter((w) => !!w.saved).toArray()).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
   for (const w of saved) if (!templateId.has(w.name)) templateId.set(w.name, w.id);
+  let order = 0;
   for (const pw of plan.workouts.filter((w) => w.template)) {
-    if (templateId.has(pw.name)) outcome.templatesExisting++;
-    else {
-      templateId.set(pw.name, await writeTemplate(pw, idFor, now));
+    const here = saved.find((w) => w.id === templateId.get(pw.name));
+    if (here) {
+      if (pw.createdAt && pw.createdAt < here.createdAt) await db.workouts.update(here.id, { createdAt: pw.createdAt });
+      outcome.templatesExisting++;
+    } else {
+      templateId.set(pw.name, await writeTemplate(pw, idFor, pw.createdAt ? new Date(pw.createdAt) : new Date(now.getTime() + order++)));
       outcome.templatesAdded++;
     }
   }
@@ -142,12 +148,15 @@ async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
   const blocks = await db.blocks.toArray();
   for (const pb of plan.blocks) {
     const start = pb.start ? mondayOf(pb.start) : ''; // none: inactive
-    if (blocks.some((b) => b.name === pb.name && b.start === start)) {
+    const here = blocks.find((b) => b.name === pb.name && b.start === start);
+    if (here) {
+      if (pb.createdAt && pb.createdAt < here.createdAt) await db.blocks.update(here.id, { createdAt: pb.createdAt });
       outcome.blocksExisting++;
       continue;
     }
     // Saving plans its workouts from today, as a block saved in the app does
-    await saveBlock({ name: pb.name, start, weeks: pb.weeks, days: pb.days.map((d) => ({ weekday: d.weekday, from: templateId.get(d.template)! })) }, now);
+    const createdAt = pb.createdAt ?? new Date(now.getTime() + order++).toISOString();
+    await saveBlock({ name: pb.name, start, weeks: pb.weeks, days: pb.days.map((d) => ({ weekday: d.weekday, from: templateId.get(d.template)! })), createdAt }, now);
     outcome.blocksAdded++;
   }
 
@@ -160,7 +169,8 @@ async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
     let workout = sameDay.find((w) => w.name === name && (!w.time || !pw.time || w.time === pw.time));
     if (workout) outcome.workoutsJoined++;
     else {
-      const start = new Date(`${pw.date}T${pw.time ?? '12:00'}`);
+      // Made when the file says, else at its start
+      const start = pw.createdAt ? new Date(pw.createdAt) : new Date(`${pw.date}T${pw.time ?? '12:00'}`);
       const at = start.toISOString();
       // Ended: its last change is its start, so the app never opens into it
       workout = { id: ulid(start.getTime()), date: pw.date, time: pw.time, name, notes: pw.notes, createdAt: at, updatedAt: at, lastActivityAt: at };

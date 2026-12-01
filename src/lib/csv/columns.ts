@@ -23,6 +23,7 @@ export const COLUMNS = [
   'block_start',
   'block_weeks',
   'weekday',
+  'created_at',
 ] as const;
 
 /** What a row is: a set of a logged workout (blank too), a set of a template, or a day of a block. */
@@ -60,6 +61,18 @@ export function parseNumber(text: string): number | undefined {
   const t = text.trim().replace(',', '.').replace('−', '-');
   if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return undefined;
   return Number(t);
+}
+
+/**
+ * When a workout, template or block was made: an ISO timestamp as export writes it, or a date
+ * with a time as `date` takes. Null when blank, undefined when it isn't one.
+ */
+export function parseCreatedAt(text: string): string | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(t) && Number.isFinite(Date.parse(t))) return new Date(t).toISOString();
+  const local = parseDate(t);
+  return local ? new Date(`${local.date}T${local.time ?? '12:00'}`).toISOString() : undefined;
 }
 
 /** "2026-11-20" or "2026-11-20T18:05" (a space for the T too): the date and the time or null. */

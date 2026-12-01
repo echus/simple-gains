@@ -125,8 +125,8 @@ async function replan(blockId: string, block: Block | null, from: string, now: D
   for (const [id, { date, source }] of wanted) if (!have.has(id)) await planCopy(source, date, blockId, now);
 }
 
-/** Saves a new or changed block, and plans its workouts again from today. */
-export async function saveBlock(fields: Omit<Block, 'id' | 'createdAt'> & { id?: string }, now = new Date()): Promise<string> {
+/** Saves a new or changed block, and plans its workouts again from today. `createdAt` only from an import. */
+export async function saveBlock(fields: Omit<Block, 'id' | 'createdAt'> & { id?: string; createdAt?: string }, now = new Date()): Promise<string> {
   return db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
     const block: Block = {
       id: fields.id ?? ulid(),
@@ -134,7 +134,7 @@ export async function saveBlock(fields: Omit<Block, 'id' | 'createdAt'> & { id?:
       start: fields.start ? mondayOf(fields.start) : '',
       weeks: Math.max(1, Math.min(52, Math.round(fields.weeks))),
       days: [...fields.days].sort((a, b) => a.weekday - b.weekday),
-      createdAt: (fields.id && (await db.blocks.get(fields.id))?.createdAt) || now.toISOString(),
+      createdAt: (fields.id && (await db.blocks.get(fields.id))?.createdAt) || fields.createdAt || now.toISOString(),
     };
     await db.blocks.put(block);
     await replan(block.id, block, localDate(now), now); // from today

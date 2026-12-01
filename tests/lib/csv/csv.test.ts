@@ -8,7 +8,7 @@ import { planImport } from '$lib/csv/plan';
 import { addItem } from '$lib/workouts/items';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
-import { newSaved } from '$lib/workouts/saved';
+import { listSaved, newSaved } from '$lib/workouts/saved';
 import { newWorkout, planWorkout, updateWorkout } from '$lib/workouts/workouts';
 
 const ok = (p: Parsed) => {
@@ -168,9 +168,10 @@ describe('cardio', () => {
     await updateSet(easy.id, { seconds: 90, isWarmup: true, done: true });
 
     const csv = await buildCsv('kg');
+    const made = new Date(2026, 10, 20, 18, 5).toISOString();
     expect(csv.split('\n').slice(1)).toEqual([
-      '2026-11-20T18:05,Friday workout,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km,,,,,,',
-      '2026-11-20T18:05,Friday workout,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,,,,,,,',
+      `2026-11-20T18:05,Friday workout,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km,,,,,,,${made}`,
+      `2026-11-20T18:05,Friday workout,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,,,,,,,,${made}`,
     ]);
     await Promise.all([db.workouts.clear(), db.items.clear(), db.sets.clear()]);
     await importText(csv);
@@ -187,8 +188,8 @@ describe('cardio', () => {
     await db.items.update(item, { nameAsTyped: 'Swimming', exerciseId: 'swimming' });
     const [set] = await db.sets.where('itemId').equals(item).toArray();
     await updateSet(set.id, { seconds: 600, distance: 400, done: true });
-    expect((await buildCsv('kg')).split('\n')[1]).toMatch(/,10:00,400,m,{6}$/);
-    expect((await buildCsv('lb')).split('\n')[1]).toMatch(/,10:00,437.45,yd,{6}$/);
+    expect((await buildCsv('kg')).split('\n')[1]).toMatch(/,10:00,400,m,{7}[^,]+$/);
+    expect((await buildCsv('lb')).split('\n')[1]).toMatch(/,10:00,437.45,yd,{7}[^,]+$/);
     const parsed = ok(parseCsv(['date,exercise,weight,reps,time,distance,distance_unit', '2026-11-20,Swimming,,,10:00,400,m', '2026-11-20,Swimming,,,10:00,400,yd'].join('\n')));
     expect(parsed.workouts[0].items[0].sets.map((s) => s.distance)).toEqual([400, 365.76]);
   });
@@ -366,7 +367,43 @@ describe('templates and blocks', () => {
     expect(await commitImport(await planImport(parsed.workouts, parsed.errors, parsed.blocks), new Map())).toMatchObject({ blocksAdded: 1 });
     expect(await blocks()).toEqual([['Someday', '', 3, [[2, 'Upper A']]]]);
     expect(await db.workouts.filter((w) => !!w.blockId).count()).toBe(0);
-    expect((await buildCsv('kg')).split('\n').at(-1)).toBe(',Upper A,,,,,,,,,,,,,,block,,Someday,,3,Tue');
+    expect((await buildCsv('kg')).split('\n').at(-1)).toMatch(/^,Upper A,,,,,,,,,,,,,,block,,Someday,,3,Tue,\d{4}-.+Z$/);
+  });
+
+  it('keeps when templates and blocks were made, lists them newest first, and moves an existing one earlier', async () => {
+    const csv = [
+      'row_type,date,workout,exercise,weight,reps,block,block_weeks,weekday,created_at',
+      'template,,Old,Squat,,5,,,,2025-12-05T09:05',
+      'template,,New,Squat,,5,,,,2026-09-14T12:36',
+      'block,,Old,,,,First,4,Mon,2025-12-05',
+      'block,,New,,,,Second,4,Mon,',
+    ].join('\n');
+    const parsed = ok(parseCsv(csv));
+    expect(parsed.errors).toEqual([]);
+    await commitImport(await planImport(parsed.workouts, parsed.errors, parsed.blocks), new Map());
+    const made = async () => Object.fromEntries([...(await db.workouts.toArray()), ...(await db.blocks.toArray())].map((r) => [r.name, r.createdAt]));
+    expect(await made()).toMatchObject({ Old: new Date(2025, 11, 5, 9, 5).toISOString(), New: new Date(2026, 8, 14, 12, 36).toISOString(), First: new Date(2025, 11, 5, 12, 0).toISOString() });
+    expect((await listSaved()).map((s) => s.workout.name)).toEqual(['New', 'Old']);
+
+    // Exported and imported into an empty database: the same times, to the millisecond
+    const before = await made();
+    const out = await buildCsv('kg');
+    await Promise.all([db.workouts.clear(), db.items.clear(), db.sets.clear(), db.blocks.clear()]);
+    const back = ok(parseCsv(out));
+    await commitImport(await planImport(back.workouts, back.errors, back.blocks), new Map());
+    expect(await made()).toEqual(before);
+
+    // Already here: an earlier date in the file moves it, a later one doesn't
+    const again = ok(parseCsv(['row_type,date,workout,exercise,weight,reps,created_at', 'template,,New,Squat,,5,2026-01-01', 'template,,Old,Squat,,5,2026-01-01'].join('\n')));
+    await commitImport(await planImport(again.workouts, again.errors), new Map());
+    expect(await made()).toMatchObject({ New: new Date(2026, 0, 1, 12, 0).toISOString(), Old: before.Old });
+  });
+
+  it('refuses a bad created_at, and a logged workout made when the file says', async () => {
+    const p = ok(parseCsv('date,exercise,weight,reps,created_at\n2026-11-20T18:05,Squat,100,5,yesterday\n2026-11-20T18:05,Squat,100,5,2026-11-20T07:05:09.123Z\n'));
+    expect(p.errors).toEqual([{ line: 2, reason: 'Bad created_at' }]);
+    await commitImport(await planImport(p.workouts, p.errors), new Map());
+    expect((await db.workouts.toArray())[0]).toMatchObject({ createdAt: '2026-11-20T07:05:09.123Z', lastActivityAt: '2026-11-20T07:05:09.123Z' });
   });
 
   it('numbers a template name used twice, so both come back', async () => {

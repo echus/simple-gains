@@ -20,7 +20,7 @@ export interface SavedSummary {
   exerciseNames: string[];
 }
 
-/** Every template by name, with the names of its exercises in order. */
+/** Every template, newest first, with the names of its exercises in order. */
 export async function listSaved(): Promise<SavedSummary[]> {
   return db.transaction('r', db.workouts, db.items, async () => {
     const saved = await db.workouts.filter((w) => !!w.saved).toArray();
@@ -28,7 +28,7 @@ export async function listSaved(): Promise<SavedSummary[]> {
     const byWorkout = new Map<string, WorkoutItem[]>();
     for (const item of items) byWorkout.set(item.workoutId, [...(byWorkout.get(item.workoutId) ?? []), item]);
     return saved
-      .sort((a, b) => (a.name || 'Template').localeCompare(b.name || 'Template') || (a.createdAt < b.createdAt ? -1 : 1))
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : (a.name || 'Template').localeCompare(b.name || 'Template')))
       .map((workout) => ({
         workout,
         exerciseNames: (byWorkout.get(workout.id) ?? [])

@@ -1,7 +1,7 @@
 import Papa from 'papaparse';
 import { KG_PER_LB, METRES_IN, type DistanceUnit } from '../units';
 import { parseTime } from '../workouts/sets';
-import { COLUMNS, parseBool, parseDate, parseNumber, parseWeekday, REQUIRED, ROW_TYPES, type Column, type RowType } from './columns';
+import { COLUMNS, parseBool, parseCreatedAt, parseDate, parseNumber, parseWeekday, REQUIRED, ROW_TYPES, type Column, type RowType } from './columns';
 
 // Reading a CSV file into workouts, templates and blocks, before anything is matched or written
 // (see plan.ts). See SPEC "Grouping" for how rows become workouts, items and sets.
@@ -33,6 +33,7 @@ export interface ParsedWorkout {
   notes: string;
   items: ParsedItem[];
   template?: boolean;
+  createdAt?: string; // ISO, from the file - else a workout's is its start, and a template's the import
 }
 
 export interface ParsedBlock {
@@ -41,6 +42,7 @@ export interface ParsedBlock {
   start: string; // YYYY-MM-DD as in the file - saving moves it to its Monday. '' for an inactive block
   weeks: number;
   days: { line: number; weekday: number; template: string }[]; // the template by name
+  createdAt?: string; // ISO, from the file
 }
 
 export interface RowError {
@@ -89,6 +91,8 @@ export function parseCsv(text: string): Parsed {
     if (!start || start.time) return { line, reason: 'Bad block start' };
     const weeks = parseNumber(cell(row, 'block_weeks'));
     if (weeks === undefined || !Number.isInteger(weeks) || weeks < 1 || weeks > 52) return { line, reason: 'Bad block weeks' };
+    const createdAt = parseCreatedAt(cell(row, 'created_at'));
+    if (createdAt === undefined) return { line, reason: 'Bad created_at' };
     const template = cell(row, 'workout');
     const weekday = cell(row, 'weekday') || template ? parseWeekday(cell(row, 'weekday')) : null;
     if (weekday === undefined) return { line, reason: 'Bad weekday' };
@@ -96,6 +100,7 @@ export function parseCsv(text: string): Parsed {
     const key = `${name}\u0000${start.date}`;
     const block = blocks.get(key) ?? { line, name, start: start.date, weeks, days: [] };
     blocks.set(key, block);
+    if (createdAt && !block.createdAt) block.createdAt = createdAt;
     if (weekday !== null) block.days.push({ line, weekday, template });
   }
 
@@ -136,6 +141,8 @@ export function parseCsv(text: string): Parsed {
     const isWarmup = parseBool(cell(row, 'is_warmup'), false);
     const done = parseBool(cell(row, 'done'), true);
     if (isWarmup === undefined || done === undefined) return errors.push({ line, reason: 'Bad true or false' });
+    const createdAt = parseCreatedAt(cell(row, 'created_at'));
+    if (createdAt === undefined) return errors.push({ line, reason: 'Bad created_at' });
     const setText = cell(row, 'set');
     const setNumber = setText ? parseNumber(setText) : null;
     if (setNumber === undefined) return errors.push({ line, reason: 'Bad set number' });
@@ -149,6 +156,7 @@ export function parseCsv(text: string): Parsed {
       workouts.set(key, workout);
     }
     workout.workoutNotes.push(cell(row, 'workout_notes'));
+    if (createdAt && !workout.createdAt) workout.createdAt = createdAt;
 
     // Same exercise in a workout: one item, unless its set number doesn't rise - then the
     // exercise was in the workout twice

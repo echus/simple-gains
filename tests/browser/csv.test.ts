@@ -27,10 +27,11 @@ test('exports every workout to a CSV file, as a download where files can\'t be s
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
   expect(download.suggestedFilename()).toBe('simple-gains-2026-11-20.csv');
   const text = await readFile((await download.path())!, 'utf8');
-  expect(text.split('\n')).toEqual([
-    'date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,workout_notes,time,distance,distance_unit,row_type,reps_max,block,block_start,block_weeks,weekday',
-    '2026-11-20T18:05,Friday workout,Squat,barbell_back_squat,1,100,kg,5,false,,true,,,,,,,,,,',
-  ]);
+  const [header, row, ...rest] = text.split('\n');
+  expect(header).toBe('date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,workout_notes,time,distance,distance_unit,row_type,reps_max,block,block_start,block_weeks,weekday,created_at');
+  // Made when it started, as an ISO timestamp
+  expect(row).toMatch(/^2026-11-20T18:05,Friday workout,Squat,barbell_back_squat,1,100,kg,5,false,,true,,,,,,,,,,,2026-11-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  expect(rest).toEqual([]);
 });
 
 test('imports a file after a summary, and adds nothing the second time', async ({ page }) => {

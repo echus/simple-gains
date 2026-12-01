@@ -23,7 +23,7 @@
   const today = localDate(new Date());
 
   let blocks = $state.raw<Block[] | undefined>(undefined);
-  $effect(() => watch(() => db.blocks.toArray(), (read) => (blocks = read.sort((a, b) => (a.start < b.start ? 1 : -1)))));
+  $effect(() => watch(() => db.blocks.toArray(), (read) => (blocks = read.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)))));
 
   // Monday first, in the browser's language. 2024-01-01 was a Monday
   const WEEKDAYS = Array.from({ length: 7 }, (_, i) => ({

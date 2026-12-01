@@ -427,6 +427,8 @@ its heading with a quiet "+ New block" or "+ New template" at its right, then it
 at the top - under the tab bar they would read as a second one. Switches across the app give
 each option the same width, whatever its words.
 
+- Blocks and templates are listed newest first, by when each was made
+
 ### Templates
 
 A template is a plan with no day - its exercises and the sets to aim for. Blocks repeat
@@ -944,6 +946,7 @@ date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,wor
 | `block_start` | No | Blank | Added - `YYYY-MM-DD`. Blank for an inactive block |
 | `block_weeks` | No | Blank | Added - 1 to 52 |
 | `weekday` | No | Blank | Added - `Mon` to `Sun`. Import also reads full names and 1 to 7 |
+| `created_at` | No | See below | Added - when the workout, template or block was made. Export writes an ISO timestamp. Import also reads `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM` in local time |
 
 ### Templates and blocks in CSV
 
@@ -991,6 +994,7 @@ can come back numbered. These are the only losses in a round trip.
 - Weights in the unit picked in the menu. Exercises with no name are left out, and so are a
   logged workout's sets without a weight and reps. A template keeps every set
 - Logged workouts first, then templates by name, then blocks by start
+- `created_at` on every row, so the times survive a round trip to the millisecond
 - Blocks from before templates are made templates first, as opening Plan does
 - UTF-8 with a header row and comma separators
 - Rows in order of date, item position and set position
@@ -1005,6 +1009,8 @@ can come back numbered. These are the only losses in a round trip.
 - Column names are matched without case. Unknown columns are ignored
 - Imported workouts have ended - their last change is their start, so the app never opens into
   one
+- Made when `created_at` says. With none, a workout is made at its start, and templates and
+  blocks a millisecond apart from the import in the file's order, so they list in it
 
 | Problem | Result |
 | --- | --- |
@@ -1037,7 +1043,8 @@ can come back numbered. These are the only losses in a round trip.
   counts only when both have one
 - Its sets that already exist are skipped - same `exerciseId` and same set number
 - Its other sets are added to the existing workout
-- A template with the name of one already here is left out and the one here kept as it is
+- A template with the name of one already here is left out and the one here kept as it is -
+  but it takes the file's `created_at` when that is earlier
 - A block with the name and start of one already here is left out the same way
 - So the same file imported twice adds nothing the second time
 
