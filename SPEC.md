@@ -490,8 +490,9 @@ template's name and no block - its template changing later leaves it as it is.
 - Its header and its card in the list say "Planned" in place of the timer or length - "Missed"
   once its day has gone untouched
 - The calendar steps on up to a year ahead. A tap on a later day lists its planned workouts
-- The calendar gives a day with only planned workouts a pale wash of the done green. Done days
-  are filled in the full wash
+- The calendar gives a day with only planned workouts a dashed grey outline and no fill. Done
+  days are filled with the done green. A planned or missed workout's card is a dashed outline
+  too, in Today and in the list
 - The app never opens into a planned workout
 
 ### Blocks
@@ -867,7 +868,8 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
   it. "Whole month" beside the line over a day's list lists the month. The month shown, and
   whether its list is open, are kept while the app is open
 - Over the list a line says how many and when, e.g. "10 workouts in November" or "2 workouts on
-  Wed, Nov 25"
+  Wed, Nov 25". When every one listed is planned it says so, e.g. "1 planned workout on Mon,
+  Dec 7" - "planned" in a dashed pill
 - Each workout is a card of its own, with a little room between. It leads with its name and its
   length just after it, e.g. "52 min", its exercises
   under the name and its day in a small calendar block at the right ("Thu" over "26") - not in

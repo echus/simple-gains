@@ -58,10 +58,8 @@
   --on-done: #0d1117;
   --done-ink: var(--green);
   /* On dark the washes mix into the black page, not the grey sheet: green into grey goes muddy.
-     Stronger than on white, so done and planned stand apart as clearly as they do there */
+     Stronger than on white */
   --fill-done: color-mix(in srgb, var(--green) 26%, #1a1b1c);
-  /* A calendar day with only planned workouts: a pale wash of the same green */
-  --fill-planned: color-mix(in srgb, var(--green) 21%, var(--bg));
   /* An exercise with every set done: a lighter wash behind its done pills */
   --fill-complete: color-mix(in srgb, var(--green) 13%, #1f2021);
   --fill-day: color-mix(in srgb, var(--green) 38%, var(--bg));
@@ -91,7 +89,6 @@
     --fill-complete: color-mix(in srgb, var(--green) 9%, var(--surface));
     --fill-day: color-mix(in srgb, var(--green) 34%, var(--bg)); /* stronger: on the grey page */
     --done-ink: color-mix(in srgb, var(--green) 55%, black);
-    --fill-planned: color-mix(in srgb, var(--green) 14%, var(--bg));
     --glow-ring: rgb(0 0 0 / 0.1);
     --hairline: color-mix(in srgb, black 7%, var(--surface));
     --raised: var(--surface);
@@ -114,7 +111,6 @@
   --fill-complete: color-mix(in srgb, var(--green) 9%, var(--surface));
   --fill-day: color-mix(in srgb, var(--green) 34%, var(--bg));
   --done-ink: color-mix(in srgb, var(--green) 55%, black);
-  --fill-planned: color-mix(in srgb, var(--green) 14%, var(--bg));
   --glow-ring: rgb(0 0 0 / 0.1);
   --hairline: color-mix(in srgb, black 7%, var(--surface));
   --raised: var(--surface);
@@ -422,6 +418,12 @@ li.drag-source {
   border: 1px solid var(--glow-ring);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+/* Planned, not done: a dashed outline with no fill - as its day on the calendar */
+.card.planned {
+  border: 1px dashed var(--border-strong);
+  background: none;
 }
 
 /* A text field filled grey, as the numbers of a set. 16px, so phones don't zoom in on focus */

@@ -90,13 +90,15 @@
   // "Thu, Nov 26"
   const shortDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
-  // "13 workouts in November", "1 workout on Thu, Nov 26"
+  // "13 workouts in November", "1 workout on Thu, Nov 26", "1 planned workout on Mon, Dec 7"
+  // - planned when every one listed is
   const heading = $derived.by(() => {
     const n = listed.length;
+    const planned = n > 0 && listed.every((w) => w.workout.planned);
     const what = n === 1 ? 'workout' : 'workouts';
-    if (!shown.day) return { n, words: `${what} in ${monthLabel(month)}` };
+    if (!shown.day) return { n, planned, words: `${what} in ${monthLabel(month)}` };
     // Short, so "Whole month" fits beside it on a phone
-    return { n, words: `${what} on ${shortDay(shown.day)}` };
+    return { n, planned, words: `${what} on ${shortDay(shown.day)}` };
   });
 
   // Sample workouts from a first visit, until the user starts one of their own
@@ -132,7 +134,8 @@
   {@const state = workoutState(workout, now)}
   {@const going = state === 'going' || state === 'paused'}
   <!-- In Today, a done workout takes a wash of the done green, apart from one still to do -->
-  <li class="card" class:complete={!leaf && state === 'ended'}>
+  <!-- Planned or missed - never done - a dashed outline, as its day on the calendar -->
+  <li class="card" class:complete={!leaf && state === 'ended'} class:planned={state === 'planned' || state === 'missed'}>
     <a href={workoutPath(workout.date, numbers.get(workout.id) ?? 1)}>
       <span class="body">
         <span class="line">
@@ -231,7 +234,7 @@
          are quieter -->
     {#if shown.day || shown.listed}
       <div class="listed">
-        <h2 id="listed"><span class="n">{heading.n}</span> {heading.words}</h2>
+        <h2 id="listed"><span class="n">{heading.n}</span> {#if heading.planned}<span class="planned-word">planned</span>{' '}{/if}{heading.words}</h2>
         {#if shown.day}<button
             class="text-button"
             onclick={() => {
@@ -444,6 +447,14 @@
   }
 
   .n {
+    color: var(--text);
+  }
+
+  /* "planned" in the line over the list: in ink, in a dashed pill as its days and cards */
+  .planned-word {
+    padding: 0 6px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 999px;
     color: var(--text);
   }
 

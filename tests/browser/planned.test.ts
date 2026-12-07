@@ -40,6 +40,9 @@ test('plans from a template with a range of reps, and starts it on its day', asy
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('button', { name: 'Next month' }).click();
   await page.getByRole('button', { name: /^1 planned workout on Thursday,? December 3$/ }).click();
+  // Planned, not done: said in the line over the list, and a dashed card
+  await expect(page.getByRole('heading', { name: /^1 planned workout on / })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Workouts' }).getByRole('listitem')).toHaveClass(/\bplanned\b/);
   await page.getByRole('list', { name: 'Workouts' }).getByRole('link').click();
   await expect(exercise(page, 'Bench press').getByLabel('Set 1 reps')).toHaveAttribute('placeholder', '8–10');
 

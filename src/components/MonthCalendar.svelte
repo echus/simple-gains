@@ -8,7 +8,7 @@
   import * as ui from '$lib/ui/icons';
 
   // A month of days, as the done history in Dumb Tasks: the days with a workout filled in the
-  // done green, days with only planned ones outlined, today marked with a dot. A workout day,
+  // done green, days with only planned ones a dashed outline, today marked with a dot. A workout day,
   // or any day from today on, lists just that day (see WorkoutList) - a later one to plan a
   // workout on. The arrows step back to the first month with a workout, and on a year ahead.
   // A line under the month names each training block in it
@@ -224,9 +224,17 @@
     }
   }
 
-  /* Only planned: a pale wash of the done green - filled in once it's done */
+  /* Only planned: a dashed outline with no fill - filled in green once it's done */
   .worked.planned {
-    background: var(--fill-planned);
+    border: 1.5px dashed var(--border-strong);
+    background: none;
+  }
+
+  @media (hover: hover) {
+    .worked.planned:not(.picked):hover {
+      border-color: var(--text);
+      box-shadow: none;
+    }
   }
 
   /* A day from today on, free to plan on */
@@ -240,9 +248,13 @@
     }
   }
 
-  /* The day listed on its own: a ring in the tick's green */
+  /* The day listed on its own: a ring in the tick's green, in place of a planned day's dashes */
   .day.picked {
     box-shadow: inset 0 0 0 2px var(--done-ink);
+  }
+
+  .worked.planned.picked {
+    border-color: transparent;
   }
 
   /* Under the month, quiet: the name in ink and its week in grey, as the line over the list.
