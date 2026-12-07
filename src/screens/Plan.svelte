@@ -308,7 +308,11 @@
                 <!-- A pill as the day's templates are, typed in as a tag. The template it finds
                      finishes the typing in grey: Enter or Tab takes it -->
                 {@const rest = found ? completion(found) : ''}
-                <span class="chip typing" onfocusout={(e) => stopAdding(e, day.weekday)}>
+                <span
+                  class="chip typing"
+                  style:flex-basis="calc({Math.max((query + rest).length, sources.length ? 8 : 16) + 2}ch + 20px)"
+                  onfocusout={(e) => stopAdding(e, day.weekday)}
+                >
                   <span class="ghost" aria-hidden="true"><span class="typed">{query}</span>{rest}</span>
                   <input
                     class="find"
@@ -318,7 +322,6 @@
                     autocapitalize="off"
                     spellcheck="false"
                     enterkeyhint="done"
-                    style:width="{Math.max((query + rest).length, sources.length ? 8 : 16) + 1}ch"
                     bind:value={query}
                     onkeydown={(e) => {
                       if ((e.key === 'Enter' || (e.key === 'Tab' && query)) && found) {
@@ -537,8 +540,10 @@
     gap: 14px;
   }
 
+  /* minmax(0, 1fr): a long name shortens with "…", not pushes its line under the week */
   .body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     flex: 1;
     min-width: 0;
@@ -736,9 +741,12 @@
     cursor: text;
   }
 
-  /* The pill being typed in: the field over the grey rest of the name it finds */
+  /* The pill being typed in: the field over the grey rest of the name it finds. As wide as what
+     it shows, then on to the end of the row - on a row of its own once that's too narrow */
   .typing {
     position: relative;
+    flex-grow: 1;
+    max-width: 100%;
     padding: 4px 10px;
     box-shadow: inset 0 0 0 1px var(--border-strong);
     background: none;
@@ -748,7 +756,9 @@
   .ghost {
     position: absolute;
     inset: 4px 10px;
+    overflow: hidden;
     color: var(--muted);
+    text-overflow: ellipsis;
     white-space: pre;
     pointer-events: none;
   }
@@ -759,6 +769,7 @@
 
   .find {
     position: relative;
+    width: 100%;
     min-width: 0;
     padding: 0;
     border: none;
