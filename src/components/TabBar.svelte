@@ -3,14 +3,14 @@
   import { exercisesPath, listPath, planPath } from '$lib/ui/routes.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // The app's three places, at the foot of the screen where a thumb reaches: Today, Plan and
-  // Exercises. Shown on those three pages only - a workout or an editor has the whole screen
+  // The app's three places, at the foot of the screen where a thumb reaches: Today, Progress
+  // and Plan. Shown on those three pages only - a workout or an editor has the whole screen
   let { current }: { current: 'today' | 'plan' | 'exercises' } = $props();
 
   const TABS = [
     { key: 'today', title: 'Today', href: listPath, icon: ui.today },
+    { key: 'exercises', title: 'Progress', href: exercisesPath, icon: ui.chart },
     { key: 'plan', title: 'Plan', href: planPath(), icon: ui.blocks },
-    { key: 'exercises', title: 'Exercises', href: exercisesPath, icon: ui.chart },
   ] as const;
 </script>
 
@@ -57,6 +57,7 @@
 
   a[aria-current='page'] {
     color: var(--text);
+    font-weight: 600;
   }
 
   .room {

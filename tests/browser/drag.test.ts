@@ -100,7 +100,7 @@ for (const pointer of ['mouse', 'touch'] as const) {
     test('moves an exercise held anywhere on its card outside its sets', async ({ page }) => {
       await startWorkout(page);
       for (const name of ['Squat', 'Bench press', 'Row']) await addExercise(page, name);
-      await drag(page, pointer, exercise(page, 'Row').locator('.foot'), () => exercise(page, 'Squat'));
+      await drag(page, pointer, exercise(page, 'Row').locator('.add-set'), () => exercise(page, 'Squat'));
       await expect.poll(() => names(page)).toEqual(['Row', 'Squat', 'Bench press']);
     });
 

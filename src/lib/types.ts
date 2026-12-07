@@ -49,6 +49,11 @@ export interface Workout {
   // A template: a plan with no day, which blocks repeat. Kept planned with no date, so
   // nothing that reads done or dated workouts sees it (see workouts/saved.ts)
   saved?: boolean;
+  // A template put away: out of every list and picker, kept to bring back. Absent: false
+  archived?: boolean;
+  // The template a session was started from by hand (planFromSaved). A block's copies name
+  // theirs in their id instead (see blocks.ts)
+  fromId?: string;
 }
 
 /**
@@ -62,6 +67,7 @@ export interface Block {
   weeks: number;
   days: { weekday: number; from: string }[]; // 1 Monday to 7 Sunday, and the workout to repeat
   createdAt: string;
+  archived?: boolean; // put away: planning nothing, out of the lists, kept to bring back
 }
 
 /** One exercise in one workout. */

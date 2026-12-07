@@ -33,6 +33,7 @@ export interface ParsedWorkout {
   notes: string;
   items: ParsedItem[];
   template?: boolean;
+  archived?: boolean; // a template put away
   createdAt?: string; // ISO, from the file - else a workout's is its start, and a template's the import
 }
 
@@ -43,6 +44,7 @@ export interface ParsedBlock {
   weeks: number;
   days: { line: number; weekday: number; template: string }[]; // the template by name
   createdAt?: string; // ISO, from the file
+  archived?: boolean;
 }
 
 export interface RowError {
@@ -101,6 +103,7 @@ export function parseCsv(text: string): Parsed {
     const block = blocks.get(key) ?? { line, name, start: start.date, weeks, days: [] };
     blocks.set(key, block);
     if (createdAt && !block.createdAt) block.createdAt = createdAt;
+    if (parseBool(cell(row, 'archived'), false)) block.archived = true;
     if (weekday !== null) block.days.push({ line, weekday, template });
   }
 
@@ -157,6 +160,7 @@ export function parseCsv(text: string): Parsed {
     }
     workout.workoutNotes.push(cell(row, 'workout_notes'));
     if (createdAt && !workout.createdAt) workout.createdAt = createdAt;
+    if (template && parseBool(cell(row, 'archived'), false)) workout.archived = true;
 
     // Same exercise in a workout: one item, unless its set number doesn't rise - then the
     // exercise was in the workout twice

@@ -1,109 +1,129 @@
 <script lang="ts">
-  import { REGIONS, type Region } from '$lib/exercises/region';
+  import Icon from '../components/Icon.svelte';
   import { units } from '$lib/unit-setting.svelte';
+  import { toShown } from '$lib/units';
   import { watch } from '$lib/ui/live';
   import { exercisePath } from '$lib/ui/routes.svelte';
-  import { plural } from '$lib/ui/words';
-  import { formatDate } from '$lib/workouts/dates';
+  import { addDays, localDate } from '$lib/workouts/dates';
   import { loggedExercises, type Logged } from '$lib/workouts/history';
   import { setRow } from '$lib/workouts/last-time';
+  import { formatNumber } from '$lib/workouts/sets';
+  import * as ui from '$lib/ui/icons';
 
-  // Every exercise logged, a section for each part of the body, the latest done first in each.
-  // Each opens its history. One that can't be told goes under Other (see region.ts)
+  // Progress: every exercise logged, the latest done first, found by name. Each shows its best
+  // set, and a small line of its best set over the last eight weeks with how far it has moved.
+  // Each opens its history
 
   let exercises = $state.raw<Logged[] | undefined>(undefined);
   $effect(() => watch(loggedExercises, (read) => (exercises = read)));
 
-  const TITLES: Record<Region | 'other', string> = { upper: 'Upper', lower: 'Lower', core: 'Core', cardio: 'Cardio', other: 'Other' };
-  // Only the groups with something in them
-  const groups = $derived(
-    [...REGIONS, 'other' as const]
-      .map((region) => ({ region, list: (exercises ?? []).filter((e) => (e.region ?? 'other') === region) }))
-      .filter((g) => g.list.length),
-  );
+  let query = $state('');
+  const typed = $derived(query.trim().toLowerCase());
+  const shown = $derived((exercises ?? []).filter((e) => !typed || e.name.toLowerCase().includes(typed)));
+
+  const since = addDays(localDate(new Date()), -56);
+
+  /** The best set, or just the reps with no weight: "8 × 72.5 kg", "6 reps". */
+  function bestOf(e: Logged): string {
+    if (!e.best) return '';
+    if (!e.best.weight) return `${e.best.reps} reps`;
+    const row = setRow(e.best, units.value);
+    return `${row.reps} × ${row.weight}`;
+  }
+
+  /** The last eight weeks' best weights as a line, and how far they moved: "+5 kg", "Same". */
+  function trendOf(e: Logged) {
+    const recent = e.bests.filter((b) => b.date >= since && b.weight > 0);
+    if (recent.length < 2) return null;
+    const values = recent.map((b) => toShown(b.weight, units.value)!);
+    const lo = Math.min(...values);
+    const hi = Math.max(...values);
+    const points = values.map((v, i) => `${(i / (values.length - 1)) * 52 + 2},${hi === lo ? 10 : 18 - ((v - lo) / (hi - lo)) * 16}`).join(' ');
+    const change = values.at(-1)! - values[0];
+    const words = change === 0 ? 'Same' : `${change > 0 ? '+' : '−'}${formatNumber(Math.abs(change))} ${units.value}`;
+    return { points, words, way: change > 0 ? 'up' : change < 0 ? 'down' : 'flat' };
+  }
 </script>
 
 <main>
-  {#if groups.length}
-    <!-- A section for each part of the body, as Today's: its heading, then its exercises -->
-    {#each groups as group (group.region)}
-      <section class="section" aria-labelledby="group-{group.region}">
-        <h2 id="group-{group.region}">{TITLES[group.region]}</h2>
-        <ul class="cards" aria-label={TITLES[group.region]}>
-          {#each group.list as e (e.exerciseId)}
-            <li class="card">
-              <a href={exercisePath(e.exerciseId)}>
-                <span class="line">
-                  <span class="name">{e.name}</span>
-                  {#if e.best}
-                    {@const row = setRow(e.best, units.value)}
-                    <span class="best"
-                      ><span class="label">Best</span><span class="reps">{row.reps}</span><span class="times">×</span><span>{row.weight}</span></span
-                    >
-                  {/if}
+  {#if exercises?.length}
+    <label class="search">
+      <Icon svg={ui.search} size={16} />
+      <input aria-label="Search exercises" placeholder="Search exercises" autocomplete="off" bind:value={query} />
+    </label>
+
+    <section aria-labelledby="recent">
+      <div class="heads"><h2 class="group-label" id="recent">Recent</h2><span class="group-label">Best set · 8 weeks</span></div>
+      <ul class="card rows" aria-label="Exercises">
+        {#each shown as e (e.exerciseId)}
+          {@const trend = trendOf(e)}
+          <li>
+            <a href={exercisePath(e.exerciseId)}>
+              <span class="body"><span class="name">{e.name}</span><span class="best">{bestOf(e)}</span></span>
+              {#if trend}
+                <span class="trend {trend.way}">
+                  <svg width="56" height="20" viewBox="0 0 56 20" aria-hidden="true"><polyline points={trend.points}></polyline></svg>
+                  <span>{trend.words}</span>
                 </span>
-                <span class="detail">{plural(e.sessions, 'session')} · last on {formatDate(e.last)}</span>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {/each}
+              {/if}
+            </a>
+          </li>
+        {:else}
+          <li class="none">No exercise called “{query.trim()}”</li>
+        {/each}
+      </ul>
+    </section>
   {:else if exercises}
-    <h2>Exercises</h2>
-    <p class="empty">Exercises show here once they're in a workout, each with its history.</p>
+    <p class="empty">Exercises show here once they're in a session, each with its progress.</p>
   {/if}
 </main>
 
 <style>
   main {
     flex: 1;
-    display: grid;
-    align-content: start;
-    gap: 8px;
-    padding: 16px 0 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 0 0 32px;
   }
 
-  h2 {
-    margin: 0;
-    padding: 0 2px;
-    font-family: var(--font-title);
-    font-variation-settings: var(--title-opsz);
-    font-size: 0.95rem;
-    font-weight: 500;
-  }
-
-  /* A section for each group, as Today's: its heading, then its cards */
-  .section {
-    display: grid;
+  .search {
+    display: flex;
+    align-items: center;
     gap: 10px;
-    margin-bottom: 20px;
-  }
-
-  .empty {
-    margin: 0;
-    padding: 0 2px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: var(--fill-quiet);
     color: var(--muted);
   }
 
-  /* As the workout cards on the list */
-  .cards {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--text);
+    font-size: 16px;
   }
 
-  li {
-    overflow: clip;
+  section {
+    display: grid;
+    gap: 8px;
+  }
+
+  .heads {
+    display: flex;
+    justify-content: space-between;
   }
 
   a {
-    display: grid;
-    gap: 2px;
-    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 16px;
     color: inherit;
     text-decoration: none;
   }
@@ -112,49 +132,58 @@
     background: var(--tint-focus);
   }
 
-  .line {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
+  .body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
   }
 
   .name {
-    min-width: 0;
     overflow: hidden;
-    font-family: var(--font-title);
-    font-variation-settings: var(--title-opsz);
-    font-weight: 500;
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* Columns of the same width on every card, so the bests line up as in a table: "Best", the
-     reps to the right, ×, then the weight to the left. Wider ones push their card's out */
   .best {
-    flex: none;
-    display: grid;
-    grid-template-columns: auto minmax(2ch, auto) auto minmax(8ch, auto);
-    align-items: baseline;
-    font-size: 0.9em;
+    color: var(--muted);
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
 
-  .label {
-    margin-right: 8px;
+  /* A small line of the last eight weeks, and how far it moved under it */
+  .trend {
+    flex: none;
+    display: grid;
+    justify-items: end;
+    gap: 2px;
     color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
-  .reps {
-    text-align: end;
+  .trend.up {
+    color: var(--done-ink);
   }
 
-  .times {
-    padding: 0 0.35em;
+  .trend.down {
+    color: #c2410c;
   }
 
-  .detail {
+  polyline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .none,
+  .empty {
+    margin: 0;
+    padding: 14px 16px;
     color: var(--muted);
-    font-size: 0.9em;
   }
 </style>

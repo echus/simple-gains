@@ -1,7 +1,7 @@
 import { ulid } from 'ulid';
 import { db } from '../db';
 import type { Workout, WorkoutItem, WorkoutSet } from '../types';
-import { defaultName, localDate, localTime } from './dates';
+import { defaultName, isDefaultName, localDate, localTime } from './dates';
 import { byPosition } from './order';
 
 // No Finish button: a workout goes by its last change. Its length runs from its start to that
@@ -119,7 +119,7 @@ export async function dropIfEmpty(id: string): Promise<boolean> {
   return db.transaction('rw', db.workouts, db.items, async () => {
     const workout = await db.workouts.get(id);
     if (!workout || workout.notes.trim()) return false;
-    if (workout.name.trim() && workout.name !== (workout.saved ? '' : defaultName(workout.date))) return false;
+    if (workout.name.trim() && (workout.saved || !isDefaultName(workout.name, workout.date))) return false;
     if ((await db.items.where('workoutId').equals(id).count()) > 0) return false;
     await db.workouts.delete(id);
     return true;

@@ -27,7 +27,7 @@ test('links a known name silently, keeping it as typed', async ({ page }) => {
   await page.clock.setSystemTime(new Date(2026, 10, 26, 18, 0));
   await startWorkout(page);
   await addExercise(page, 'RDL');
-  await expect(exercise(page, 'RDL').locator('.best')).toHaveText(/Best\s*10\s*×\s*20 kg/);
+  await expect(exercise(page, 'RDL').locator('.last-line')).toHaveText('Last time · 10 × 20 kg');
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await expect(page.getByRole('group', { name: /^Which exercise/ })).toHaveCount(0);
 });
@@ -41,14 +41,14 @@ test('asks which, when a name could be two exercises already logged, and only on
   await expect(ask).toContainText('could be either of two exercises');
   await ask.getByRole('button', { name: 'Dumbbell shoulder press' }).click();
   await expect(ask).toHaveCount(0);
-  await expect(exercise(page, 'shoulder press').locator('.best')).toBeVisible();
+  await expect(exercise(page, 'shoulder press').locator('.last-line')).toBeVisible();
 
   // Answered once: the next "shoulder press" is that exercise
   await page.clock.setSystemTime(new Date(2026, 10, 28, 18, 0));
   await startWorkout(page);
   await addExercise(page, 'Shoulder presses');
   await expect(page.getByRole('group', { name: /^Which exercise/ })).toHaveCount(0);
-  await expect(exercise(page, 'Shoulder presses').locator('.best')).toBeVisible();
+  await expect(exercise(page, 'Shoulder presses').locator('.last-line')).toBeVisible();
 });
 
 test('asks, rather than assumes, when a name looks like the one exercise logged', async ({ page }) => {
@@ -60,10 +60,10 @@ test('asks, rather than assumes, when a name looks like the one exercise logged'
   const ask = card.getByRole('group', { name: 'Which exercise is shoulder press?' });
   await expect(ask).toContainText('Is “shoulder press” the same exercise as Dumbbell shoulder press?');
   // Not linked until answered: no best set from the dumbbell one
-  await expect(card.locator('.best')).toHaveCount(0);
+  await expect(card.locator('.last-line')).toHaveCount(0);
   await ask.getByRole('button', { name: "No, it's its own" }).click();
   await expect(ask).toHaveCount(0);
-  await expect(card.locator('.best')).toHaveCount(0);
+  await expect(card.locator('.last-line')).toHaveCount(0);
 });
 
 test("keeps a name it can't place as an exercise of its own, found again next time", async ({ page }) => {
@@ -72,5 +72,5 @@ test("keeps a name it can't place as an exercise of its own, found again next ti
   await startWorkout(page);
   await addExercise(page, 'my cable things');
   await expect(page.getByRole('group', { name: /^Which exercise/ })).toHaveCount(0);
-  await expect(exercise(page, 'my cable things').locator('.best')).toHaveText(/Best\s*10\s*×\s*20 kg/);
+  await expect(exercise(page, 'my cable things').locator('.last-line')).toHaveText('Last time · 10 × 20 kg');
 });

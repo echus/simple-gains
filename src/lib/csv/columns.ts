@@ -24,6 +24,7 @@ export const COLUMNS = [
   'block_weeks',
   'weekday',
   'created_at',
+  'archived', // a template or block put away: "true". Blank is false
 ] as const;
 
 /** What a row is: a set of a logged workout (blank too), a set of a template, or a day of a block. */

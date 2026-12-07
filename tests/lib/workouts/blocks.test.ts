@@ -1,8 +1,8 @@
 import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
-import { adoptSources, blockEnd, blockWeek, deleteBlock, deleteSaved, dropSavedIfEmpty, planFromSaved, refreshCopies, saveBlock } from '$lib/workouts/blocks';
-import { newSaved } from '$lib/workouts/saved';
+import { adoptSources, archiveBlock, archiveSaved, blockEnd, blockWeek, deleteBlock, deleteSaved, dropSavedIfEmpty, planFromSaved, refreshCopies, saveAsSaved, saveBlock, updateSavedFrom } from '$lib/workouts/blocks';
+import { listSaved, newSaved, upNext } from '$lib/workouts/saved';
 import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
 import { byPosition } from '$lib/workouts/order';
@@ -255,5 +255,77 @@ describe('planFromSaved', () => {
   it("names a copy of an unnamed template after the day", async () => {
     const id = await planFromSaved(await newSaved(), NOW);
     expect((await db.workouts.get(id))!.name).not.toBe('');
+  });
+});
+
+describe('a session from a workout', () => {
+  it('names the workout it came from, and counts as its last done once started', async () => {
+    const from = await upperA();
+    const id = await planFromSaved(from, NOW);
+    expect((await db.workouts.get(id))!.fromId).toBe(from);
+    expect((await listSaved())[0].lastDone).toBeNull(); // planned only, not started
+    await markActivity(id, new Date(2026, 10, 29, 20, 5));
+    expect((await listSaved())[0].lastDone).toBe('2026-11-29');
+  });
+
+  it("counts a block's copy for its workout too", async () => {
+    const from = await upperA();
+    const block = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 1, days: [{ weekday: 1, from }] }, NOW);
+    const [copy] = await copiesOf(block);
+    await markActivity(copy.id, new Date(2026, 10, 30, 18, 0));
+    expect((await listSaved())[0].lastDone).toBe('2026-11-30');
+  });
+
+  it('keeps a session as a workout, which it then counts as coming from', async () => {
+    const session = await newWorkout(NOW);
+    await updateWorkout(session, { name: 'Arms' });
+    const item = await addItem(session, 'Barbell curl');
+    const [set] = await db.sets.where('itemId').equals(item).toArray();
+    await updateSet(set.id, { weight: 25, reps: 10, done: true });
+    const saved = await saveAsSaved(session, NOW);
+    expect(await db.workouts.get(saved)).toMatchObject({ name: 'Arms', saved: true, planned: true, date: '' });
+    expect(await setsOf(saved)).toMatchObject([{ weight: 25, reps: 10, done: false }]);
+    expect((await db.workouts.get(session))!.fromId).toBe(saved);
+  });
+
+  it('updates the workout it came from with its sets', async () => {
+    const from = await upperA();
+    const id = await planFromSaved(from, NOW);
+    const [set] = await setsOf(id);
+    await updateSet(set.id, { weight: 65, done: true });
+    await updateSavedFrom(id, from, NOW);
+    expect(await setsOf(from)).toMatchObject([{ weight: 65, reps: 8, done: false }]);
+  });
+});
+
+describe('upNext', () => {
+  it('is the workout done longest ago among those done in the last four weeks', async () => {
+    const summary = (id: string, lastDone: string | null) => ({ workout: { id, archived: false } as never, exerciseNames: [], lastDone });
+    const saved = [summary('a', '2026-11-27'), summary('b', '2026-11-20'), summary('c', '2026-09-01'), summary('d', null)];
+    expect(upNext(saved, '2026-11-29')?.workout.id).toBe('b');
+    expect(upNext([summary('c', '2026-09-01')], '2026-11-29')).toBeUndefined();
+  });
+});
+
+describe('archiving', () => {
+  it('takes a workout off its blocks, and keeps it to bring back', async () => {
+    const from = await upperA();
+    const block = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
+    await archiveSaved(from, true, NOW);
+    expect((await db.workouts.get(from))!.archived).toBe(true);
+    expect((await db.blocks.get(block))!.days).toEqual([]);
+    expect(await copiesOf(block)).toEqual([]);
+    await archiveSaved(from, false, NOW);
+    expect((await db.workouts.get(from))!.archived).toBe(false);
+  });
+
+  it('stops a block planning, and brings it back with no dates', async () => {
+    const from = await upperA();
+    const block = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
+    await archiveBlock(block, true, NOW);
+    expect(await db.blocks.get(block)).toMatchObject({ archived: true, start: '' });
+    expect(await copiesOf(block)).toEqual([]);
+    await archiveBlock(block, false, NOW);
+    expect(await db.blocks.get(block)).toMatchObject({ archived: false, start: '' });
   });
 });

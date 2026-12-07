@@ -57,8 +57,8 @@
   const summary = (o: Outcome) => {
     const workouts = o.workoutsAdded + o.workoutsJoined;
     const parts = [
-      ...(o.setsAdded || !(o.templatesAdded || o.blocksAdded) ? [`${plural(o.setsAdded, 'set')} across ${plural(workouts, 'workout')}`] : []),
-      ...(o.templatesAdded ? [plural(o.templatesAdded, 'workout template')] : []),
+      ...(o.setsAdded || !(o.templatesAdded || o.blocksAdded) ? [`${plural(o.setsAdded, 'set')} across ${plural(workouts, 'session')}`] : []),
+      ...(o.templatesAdded ? [plural(o.templatesAdded, 'workout')] : []),
       ...(o.blocksAdded ? [plural(o.blocksAdded, 'block')] : []),
     ];
     return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
@@ -68,7 +68,7 @@
 
   /** Templates and blocks of the same name already here, left as they are. */
   const kept = (o: Outcome) =>
-    [...(o.templatesExisting ? [plural(o.templatesExisting, 'workout template')] : []), ...(o.blocksExisting ? [plural(o.blocksExisting, 'block')] : [])].join(' and ');
+    [...(o.templatesExisting ? [plural(o.templatesExisting, 'workout')] : []), ...(o.blocksExisting ? [plural(o.blocksExisting, 'block')] : [])].join(' and ');
 </script>
 
 <main>
@@ -79,19 +79,19 @@
       <p class="lead">Imported {summary(done)}.</p>
       {#if done.duplicates}<p class="note">{plural(done.duplicates, 'set')} already here, left out.</p>{/if}
       {#if kept(done)}<p class="note">{kept(done)} with the same name already here, left as they are.</p>{/if}
-      <button class="action" onclick={() => go(listPath)}>Back to workouts</button>
+      <button class="action" onclick={() => go(listPath)}>Back to Today</button>
     </section>
   {:else if !file}
     <section class="card panel">
-      <p>No file to import. Pick one from Options → Import CSV.</p>
-      <button class="action" onclick={() => go(listPath)}>Back to workouts</button>
+      <p>No file to import. Pick one in Settings → Import CSV.</p>
+      <button class="action" onclick={() => go(listPath)}>Back to Today</button>
     </section>
   {:else if !plan && 'parsed' in file}
     <section class="card panel">
       <p class="file">{file.fileName}</p>
       <p class="lead">{file.parsed.message}</p>
       <p class="note">A file needs date, exercise, weight and reps columns.</p>
-      <button class="action" onclick={leave}>Back to workouts</button>
+      <button class="action" onclick={leave}>Back to Today</button>
     </section>
   {:else if plan}
     <p class="file">{file.fileName}</p>
@@ -131,7 +131,7 @@
       {#if preview}
         <p class="lead">{summary(preview)}</p>
         {#if preview.workoutsJoined}
-          <p class="note">{plural(preview.workoutsJoined, 'workout')} already here - the new sets join {preview.workoutsJoined === 1 ? 'it' : 'them'}.</p>
+          <p class="note">{plural(preview.workoutsJoined, 'session')} already here - the new sets join {preview.workoutsJoined === 1 ? 'it' : 'them'}.</p>
         {/if}
         {#if preview.duplicates}<p class="note">{plural(preview.duplicates, 'set')} already here, left out.</p>{/if}
         {#if kept(preview)}<p class="note">{kept(preview)} with the same name already here, left as they are.</p>{/if}

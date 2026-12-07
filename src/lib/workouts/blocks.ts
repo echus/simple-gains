@@ -102,11 +102,43 @@ export async function planFromSaved(savedId: string, now = new Date()): Promise<
       updatedAt: at,
       lastActivityAt: at,
       planned: true,
+      fromId: from.id,
     };
     await db.workouts.add(workout);
     await writeCopy(from, workout.id);
     return workout.id;
   });
+}
+
+/**
+ * A session kept as a template, to start again: its name, exercises and sets, none done. The
+ * session then counts as started from it. Returns the template's id.
+ */
+export async function saveAsSaved(sessionId: string, now = new Date()): Promise<string> {
+  return db.transaction('rw', [db.workouts, db.items, db.sets], async () => {
+    const session = await db.workouts.get(sessionId);
+    if (!session || session.saved) throw new Error(`No session ${sessionId}`);
+    const at = now.toISOString();
+    const id = ulid(now.getTime());
+    await db.workouts.add({ id, date: '', time: null, name: session.name, notes: '', createdAt: at, updatedAt: at, lastActivityAt: at, planned: true, saved: true });
+    await writeCopy(session, id);
+    await db.workouts.update(sessionId, { fromId: id });
+    return id;
+  });
+}
+
+/**
+ * The template a session was started from takes the session's exercises and sets as its own, as
+ * an edit in its editor would - its copies not started yet follow it.
+ */
+export async function updateSavedFrom(sessionId: string, savedId: string, now = new Date()): Promise<void> {
+  await db.transaction('rw', [db.workouts, db.items, db.sets], async () => {
+    const session = await db.workouts.get(sessionId);
+    if (!session || !(await db.workouts.get(savedId))?.saved) return;
+    await writeCopy(session, savedId);
+    await db.workouts.update(savedId, { updatedAt: now.toISOString() });
+  });
+  await refreshCopies(savedId, now);
 }
 
 /**
@@ -162,6 +194,7 @@ export async function saveBlock(fields: Omit<Block, 'id' | 'createdAt'> & { id?:
       weeks: Math.max(1, Math.min(52, Math.round(fields.weeks))),
       days: [...fields.days].sort((a, b) => a.weekday - b.weekday),
       createdAt: (fields.id && (await db.blocks.get(fields.id))?.createdAt) || fields.createdAt || now.toISOString(),
+      ...(fields.archived && { archived: true }),
     };
     await db.blocks.put(block);
     await replan(block.id, block, localDate(now), now); // from today
@@ -214,16 +247,43 @@ export async function dropSavedIfEmpty(id: string, now = new Date()): Promise<bo
   return true;
 }
 
+/** Takes a template off every block that repeats it: they rest on its days, its copies to come gone. */
+async function unschedule(id: string, now: Date): Promise<void> {
+  for (const block of await db.blocks.toArray()) {
+    if (!block.days.some((d) => d.from === id)) continue;
+    const kept = { ...block, days: block.days.filter((d) => d.from !== id) };
+    await db.blocks.put(kept);
+    await replan(block.id, kept, localDate(now), now);
+  }
+}
+
 /** Deletes a template. The blocks that repeat it rest on its days, their copies to come gone. */
 export async function deleteSaved(id: string, now = new Date()): Promise<void> {
   await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
-    for (const block of await db.blocks.toArray()) {
-      if (!block.days.some((d) => d.from === id)) continue;
-      const kept = { ...block, days: block.days.filter((d) => d.from !== id) };
-      await db.blocks.put(kept);
-      await replan(block.id, kept, localDate(now), now);
-    }
+    await unschedule(id, now);
     await dropWorkouts([id]);
+  });
+}
+
+/**
+ * Puts a template away, or brings it back. Put away, it leaves the blocks that repeat it, as a
+ * deleted one does - brought back, it's on no block until put on one again.
+ */
+export async function archiveSaved(id: string, archived: boolean, now = new Date()): Promise<void> {
+  await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
+    if (archived) await unschedule(id, now);
+    await db.workouts.update(id, { archived, updatedAt: now.toISOString() });
+  });
+}
+
+/** Puts a block away, or brings it back. Put away, it plans nothing, as an inactive one. */
+export async function archiveBlock(id: string, archived: boolean, now = new Date()): Promise<void> {
+  await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
+    const block = await db.blocks.get(id);
+    if (!block) return;
+    const next = { ...block, archived, start: archived ? '' : block.start };
+    await db.blocks.put(next);
+    if (archived) await replan(id, next, localDate(now), now);
   });
 }
 

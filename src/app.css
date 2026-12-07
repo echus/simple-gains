@@ -39,6 +39,8 @@
   --glow-ring: rgb(255 255 255 / 0.14);
   /* The thin lines between rows. Solid, mixed into the sheet's colour */
   --hairline: color-mix(in srgb, white 7%, var(--surface));
+  /* The edge of an outlined button: stronger than a hairline */
+  --hairline-strong: rgb(255 255 255 / 0.2);
   /* A button raised off the sheet's colour (.action): a shade lighter, as a shadow hardly
      shows on dark */
   --raised: color-mix(in srgb, white 9%, var(--surface));
@@ -64,10 +66,19 @@
   --fill-complete: color-mix(in srgb, var(--green) 13%, #1f2021);
   --fill-day: color-mix(in srgb, var(--green) 38%, var(--bg));
 
-  /* Corners are only just softened */
+  /* Small parts (fields, chips' focus) only just softened. Cards and what floats over them
+     (menus, popovers) round */
   --radius: 4px;
-  /* What floats over the page (the menu) is a little rounder than the sheet it covers */
-  --radius-float: 8px;
+  --radius-card: 16px;
+  --radius-float: 16px;
+
+  /* The one main action on a screen: the done mint, dark ink on it */
+  --action: var(--green);
+  --on-action: #0d1117;
+  /* The set being done: a step off the card's colour */
+  --fill-current: color-mix(in srgb, white 7%, var(--surface));
+  /* What floats over the page: a deeper shadow than a card */
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.45);
 
   --font-body: 'Inter', system-ui, sans-serif;
   --font-title: 'Inter Display', var(--font-body); /* logo, headings */
@@ -91,9 +102,13 @@
     --done-ink: color-mix(in srgb, var(--green) 55%, black);
     --glow-ring: rgb(0 0 0 / 0.1);
     --hairline: color-mix(in srgb, black 7%, var(--surface));
+    --hairline-strong: #d4d5d8;
     --raised: var(--surface);
     --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
     --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
+    --on-action: #0d3b1e;
+    --fill-current: color-mix(in srgb, black 5%, var(--surface));
+    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.16);
 
     color-scheme: light;
   }
@@ -113,9 +128,13 @@
   --done-ink: color-mix(in srgb, var(--green) 55%, black);
   --glow-ring: rgb(0 0 0 / 0.1);
   --hairline: color-mix(in srgb, black 7%, var(--surface));
+  --hairline-strong: #d4d5d8;
   --raised: var(--surface);
   --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
   --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
+  --on-action: #0d3b1e;
+  --fill-current: color-mix(in srgb, black 5%, var(--surface));
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.16);
 
   color-scheme: light;
 }
@@ -142,7 +161,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 400 14px/1.5 var(--font-body); /* one text size across the app, apart from headings */
+  font: 400 15px/1.45 var(--font-body); /* one text size across the app, apart from headings */
   -webkit-font-smoothing: antialiased;
 }
 
@@ -263,12 +282,13 @@ textarea:focus-visible {
   top: 100%;
   right: 0;
   z-index: 5;
-  margin-top: 4px;
+  margin-top: 6px;
+  padding: 6px;
   border-radius: var(--radius-float);
   background: var(--surface);
   box-shadow:
     inset 0 0 0 1px var(--glow-ring),
-    0 4px 16px rgb(0 0 0 / 0.08);
+    var(--shadow-float);
 }
 
 ::selection {
@@ -354,8 +374,8 @@ li.drag-source {
 .header-button {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: var(--radius); /* for the focus tint */
   background: none;
@@ -368,18 +388,19 @@ li.drag-source {
   color: var(--accent);
 }
 
-/* A row in a menu panel, with a small grey icon: Options, and the ⋮ of a workout or exercise */
+/* A row in a menu, one line each with a small grey icon: the ⋮ of a session or exercise */
 .menu-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  padding: 6px 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border: none;
-  border-radius: calc(var(--radius-float) - 4px); /* inside the panel's corner and padding */
+  border-radius: calc(var(--radius-float) - 6px); /* inside the panel's corner and padding */
   background: none;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: 1rem;
   text-align: left;
   text-decoration: none;
   white-space: nowrap;
@@ -413,17 +434,109 @@ li.drag-source {
   color: var(--text);
 }
 
-/* A white panel with a thin edge on the grey page: workouts, exercises, blocks, sessions */
+/* A white panel with a thin edge on the grey page: sessions, exercises, workouts, blocks */
 .card {
   border: 1px solid var(--glow-ring);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   background: var(--surface);
+}
+
+/* The one main action on a screen: Start, Save, Done. Mint with dark ink, as a done tick */
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 14px;
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, black 6%, var(--action));
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Small: the Save and Done pills at the top of an editor */
+.primary.small {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+}
+
+/* Something else to do beside it: outlined and quiet */
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.secondary:hover {
+  background: var(--tint-focus);
+}
+
+/* A page's title, on the tabs that have no wordmark: Progress, Plan */
+.page-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-variation-settings: var(--title-opsz);
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* A quiet label over a group: "Last session", "In current block" */
+.group-label {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 /* Planned, not done: a dashed outline with no fill - as its day on the calendar */
 .card.planned {
   border: 1px dashed var(--border-strong);
   background: none;
+}
+
+/* A list of one-line rows in one card, hairlines between: the Plan lists, Settings */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  list-style: none;
+}
+
+.rows > * + * {
+  border-top: 1px solid var(--hairline);
 }
 
 /* A text field filled grey, as the numbers of a set. 16px, so phones don't zoom in on focus */
@@ -442,4 +555,42 @@ li.drag-source {
 
 .field-input:focus-visible {
   box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+
+/* A row that swipes left to show its actions (swipe-actions.ts): the buttons wait under it at
+   its right, shown only while it's swiped, and the row covers them */
+.swipeable {
+  position: relative;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
+
+.swipeable > .row {
+  position: relative;
+  background: var(--surface);
+}
+
+.swipe-buttons {
+  position: absolute;
+  inset: 0;
+  display: none;
+  justify-content: flex-end;
+}
+
+.swipeable.swiping > .swipe-buttons {
+  display: flex;
+}
+
+.swipe-buttons > button {
+  flex: none;
+  border: none;
+  background: var(--muted);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.swipe-buttons > button.danger {
+  background: var(--danger);
 }

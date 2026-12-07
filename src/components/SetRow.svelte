@@ -36,16 +36,18 @@
     /** In a template: no tick, and reps can be a range to aim for - "10-12". */
     plan?: boolean;
     distanceUnit?: DistanceUnit; // cardio's: km or miles, or metres or yards for a swim
-    /** Runs a change through the workout's undo history (see ExerciseCard). */
+    /** The set being done: the first in its exercise not done yet. */
+    current?: boolean;
+    /** Runs a change through the session's undo history (see ExerciseCard). */
     change: (action: () => Promise<unknown>, typing?: string | null) => Promise<unknown>;
   }
 
-  let { set, label, exercise, cardio = false, plan = false, distanceUnit = 'km', change }: Props = $props();
+  let { set, label, exercise, cardio = false, plan = false, distanceUnit = 'km', current = false, change }: Props = $props();
 
   const easyName = $derived(cardio ? 'Easy' : 'Warm-up');
   const name = $derived(label === 'W' ? easyName : `Set ${label}`);
-  // Spelled out, to read at a glance
-  const shownLabel = $derived(label === 'W' ? (cardio ? 'Easy' : 'Warm up') : `Set ${label}`);
+  // Under the SET head: the number, or W for a warm-up (E for an easy part)
+  const shownLabel = $derived(label === 'W' ? (cardio ? 'E' : 'W') : label);
 
   // Weights are kept in kg and distances in metres, and shown and typed in the units picked in
   // the menu (units.ts)
@@ -57,7 +59,6 @@
   interface Field {
     key: SetField;
     aria: string;
-    suffix: string;
     placeholder: string;
     inputmode: 'decimal' | 'numeric' | 'text';
     parse: (text: string) => Typed | null | undefined; // as typed, in the unit shown
@@ -73,7 +74,6 @@
           {
             key: 'seconds',
             aria: 'time',
-            suffix: '',
             placeholder: '0m',
             inputmode: 'text', // letters too: "1h 30m", "30 mins"
             parse: parseTime,
@@ -84,7 +84,6 @@
           {
             key: 'distance',
             aria: `distance in ${distanceUnit}`,
-            suffix: distanceUnit,
             placeholder: '–',
             inputmode: 'decimal',
             parse: parseDistance,
@@ -97,7 +96,6 @@
           {
             key: 'weight',
             aria: `weight in ${unit}`,
-            suffix: unit,
             placeholder: '–',
             inputmode: 'decimal',
             parse: parseWeight,
@@ -110,7 +108,6 @@
                 // A number or a range: the keypad has no dash, so the full keyboard
                 key: 'reps',
                 aria: 'reps',
-                suffix: 'reps',
                 placeholder: '–',
                 inputmode: 'text',
                 parse: parseRepsGoal,
@@ -122,7 +119,6 @@
                 // A planned copy's range shows until the reps done are typed
                 key: 'reps',
                 aria: 'reps',
-                suffix: 'reps',
                 placeholder: set.reps == null && set.repsMin != null ? formatReps(set) : '–',
                 inputmode: 'numeric',
                 parse: parseReps,
@@ -223,9 +219,8 @@
     if (editing && !row?.contains(e.relatedTarget as Node | null)) editing = false;
   }
 
-  // What a field shows, and a width that fits it: the number sits right by its unit
+  // What a field shows
   const textOf = (f: Field) => drafts[f.key] ?? f.shown(set);
-  const fit = (text: string) => `${Math.max(text.length, 1) + 0.6}ch`;
 
   // Swiped away: the row slides off, then the gap it leaves closes (see swipe-delete.ts).
   // Deleted any other way, it just goes
@@ -250,6 +245,9 @@
 
 <li
   class:done={set.done}
+  class:current
+  class:plan
+  class:later={!plan && !set.done && !current}
   class:warmup={set.isWarmup}
   data-id={set.id}
   bind:this={row}
@@ -283,8 +281,8 @@
       }}>{shownLabel}</button
     >
 
-    <!-- Fields and done text share one layout: the number centred in a box and the unit just
-         outside it, so nothing moves when a set is ticked -->
+    <!-- Fields and done text share one layout: the number centred in its column, its unit in
+         the head over it, so nothing moves when a set is ticked -->
     {#each fields as f, i (f.key)}
       {#if showFields}
         <label class="field" class:first={i === 0} class:second={i === 1}>
@@ -299,7 +297,6 @@
             spellcheck="false"
             enterkeyhint={i === 0 ? 'next' : 'done'}
             value={textOf(f)}
-            style:width={fit(textOf(f) || f.shown(set) || f.placeholder)}
             oninput={(e) => type(f, e)}
             onfocus={(e) => {
               endTyping();
@@ -311,7 +308,6 @@
             onblur={leave}
             onkeydown={next}
           />
-          {#if f.suffix}<span class="suffix" aria-hidden="true">{f.suffix}</span>{/if}
         </label>
       {:else}
         {@const text = f.shown(set) || '–'}
@@ -324,8 +320,7 @@
           aria-label="{name} {f.aria.split(' ')[0]}"
           title="Double-click to change"
           onpointerup={() => tapped(f.key)}
-          ><span class="number" style:width={fit(text)}>{text}</span>
-          {#if f.suffix}<span class="suffix">{f.suffix}</span>{/if}</span
+          ><span class="number">{text}</span></span
         >
       {/if}
     {/each}
@@ -357,7 +352,7 @@
      the swipe's strip; .row is what shows and slides */
   li {
     position: relative;
-    border-radius: 999px;
+    border-radius: 12px;
     -webkit-touch-callout: none;
     touch-action: pan-y pinch-zoom;
   }
@@ -367,14 +362,20 @@
     grid-template-columns: var(--cols);
     gap: var(--col-gap);
     align-items: center;
-    min-height: 40px;
-    padding-left: 8px;
-    border-radius: 999px; /* a pill, so a done row's tick sits in its round end */
+    min-height: 52px;
+    padding: 0 8px;
+    border-radius: 12px;
+    font-size: 1.15rem;
   }
 
-  /* Done: a pill of the done green */
+  /* Done: a row of the done green */
   li.done .row {
     background: var(--fill-done);
+  }
+
+  /* The set being done: a quiet grey row, its fields white to type in */
+  li.current .row {
+    background: var(--fill-current);
   }
 
   /* Deep red, with the word at the right, where the row uncovers it first. A pill, as the row */
@@ -386,7 +387,7 @@
     justify-content: flex-end;
     gap: 6px;
     padding: 0 16px;
-    border-radius: 999px;
+    border-radius: 12px;
     background: var(--danger);
     color: #ffffff;
     font-weight: 500;
@@ -420,15 +421,15 @@
   }
 
   .label {
-    height: 32px;
-    padding: 0 8px; /* clear of the hover pill's round ends */
+    height: 40px;
+    padding: 0;
     text-align: center;
     white-space: nowrap;
     border: none;
-    border-radius: 999px; /* a pill, as the done row it may sit on */
+    border-radius: 10px;
     background: none;
-    color: var(--text);
-    font-weight: 500;
+    color: var(--muted);
+    font-size: 0.95rem;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
   }
@@ -438,14 +439,12 @@
     background: var(--tint-focus);
   }
 
-  /* The number and its unit side by side, centred together in the column. The field is as wide
-     as its number (see fit), and the whole column is its label, so a tap anywhere in it lands
-     in the field. The card's one text size, in fields and done text alike */
+  /* The number centred in its column, the whole column the field, so a tap anywhere in it
+     lands in it. Fields and done text alike */
   .field {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
     min-width: 0;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -454,21 +453,42 @@
 
   input,
   .number {
-    flex: none;
+    width: 100%;
     min-width: 0;
-    height: 36px;
+    height: 40px;
     padding: 0;
-    line-height: 36px;
-    text-align: right;
+    line-height: 40px;
+    text-align: center;
   }
 
   input {
     border: none;
-    border-radius: var(--radius);
+    border-radius: 10px;
     background: none;
     font: inherit;
+    font-size: max(16px, 1em); /* no zoom on focus on a phone */
     caret-color: var(--accent);
     outline: none;
+  }
+
+  /* In a workout (a plan): grey boxes to type the numbers to aim for in */
+  li.plan input {
+    background: var(--fill-quiet);
+  }
+
+  li.plan .row {
+    min-height: 48px;
+  }
+
+  /* Sets still to come in a session: the planned numbers grey until it's their turn */
+  li.later input {
+    color: var(--muted);
+  }
+
+  /* The set being done: white boxes to type in */
+  li.current input {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--hairline-strong);
   }
 
   /* No outline while typing: the caret shows which field it is */
@@ -481,23 +501,6 @@
     color: var(--icon-quiet);
     font-weight: 400;
     opacity: 1;
-  }
-
-  /* Grey, just after the number */
-  .suffix {
-    flex: none;
-    color: var(--muted);
-    font-weight: 400;
-    text-align: left;
-  }
-
-  /* More room between the two fields */
-  .first {
-    margin-right: 4px;
-  }
-
-  .second {
-    margin-left: 4px;
   }
 
   /* A done set: the same, as plain text. Double-clicked, it's fields again */
@@ -513,16 +516,22 @@
     display: grid;
     place-items: center;
     justify-self: end;
-    width: 32px;
-    height: 32px;
-    margin-right: 4px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border: none;
     border-radius: 50%;
     background: none;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
+    box-shadow: inset 0 0 0 2px var(--hairline-strong);
     color: var(--border-strong);
     cursor: pointer;
+  }
+
+  /* The set being done: its tick ringed in the done green, the next thing to press */
+  li.current .tick:not([aria-pressed='true']) {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--done-ink);
+    color: var(--done-ink);
   }
 
   .tick:hover:not(:disabled, [aria-pressed='true']) {
@@ -532,7 +541,7 @@
 
   /* Not yet: the set needs its weight and reps */
   .tick:disabled {
-    opacity: 0.35;
+    opacity: 0.4;
     cursor: default;
   }
 

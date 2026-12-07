@@ -1,14 +1,27 @@
-import { expect, test } from '@playwright/test';
-import { addToDay, exercise, makeTemplate } from './helpers.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { addToDay, exercise, makeTemplate, toTab } from './helpers.ts';
 
-// A training block: a template made on Plan, a block repeating it, planned on the calendar,
+// A training block: a workout made on Plan, a block repeating it, planned on the calendar,
 // changed and deleted
 
-test('plans a block from a template, changes it, then deletes it', async ({ page }) => {
+/** Plan's Blocks half, from the tab bar. */
+async function blocksTab(page: Page) {
+  await toTab(page, 'Plan');
+  await page.getByRole('button', { name: 'Blocks', exact: true }).click();
+}
+
+/** The calendar, from This week on Today. */
+async function calendar(page: Page) {
+  await toTab(page, 'Today');
+  await page.getByRole('link', { name: /^This week/ }).click();
+}
+
+test('plans a block from a workout, changes it, then deletes it', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
   await page.goto('/');
   await makeTemplate(page, 'Upper A', [['Squat', '100', '5']]);
 
+  await page.getByRole('button', { name: 'Blocks', exact: true }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Block name').fill('Hypertrophy');
   // 4 weeks to begin with
@@ -16,91 +29,94 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   await expect(page.getByText('2 weeks')).toBeVisible();
   await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // next Monday
   await addToDay(page, 'Monday', 'Upper A');
-  // A few letters, finished in grey, and Tab takes it
-  await page.getByRole('button', { name: 'Add a workout template on Thursday' }).click();
-  await page.keyboard.type('upp');
-  await expect(page.locator('.ghost')).toHaveText('upper A');
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toBeVisible();
-  // Once a day: on it already, it isn't found again
-  await page.keyboard.type('upp');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toHaveCount(1);
+  await addToDay(page, 'Thursday', 'Upper A');
+  // Once a day: on it already, it isn't offered again
+  await page.getByRole('button', { name: 'Add a workout on Thursday' }).click();
+  await expect(page.getByRole('menu', { name: 'Workouts for Thursday' })).toContainText('Every workout is on this day');
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toHaveCount(1);
   await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
 
-  const card = page.getByRole('list', { name: 'Blocks' }).getByRole('link');
-  await expect(card).toContainText('Hypertrophy');
-  await expect(card).toContainText('Upper A');
-  await expect(card).toContainText('Starts Mon, Nov 30');
-  await expect(card.getByRole('img')).toHaveAttribute('aria-label', 'On Mon, Thu');
+  const row = page.getByRole('list', { name: 'Blocks' }).getByRole('link');
+  await expect(row).toContainText('Hypertrophy');
+  await expect(row).toContainText('Starts Mon, Nov 30');
 
-  // Four planned workouts, with a band under the block's weeks and its name under the month
-  await page.getByRole('link', { name: 'simple gains' }).click();
+  // Four planned sessions, and the block's name under the month
+  await calendar(page);
   await page.getByRole('button', { name: 'Next month' }).click();
   for (const day of ['Thursday,? December 3', 'Monday,? December 7', 'Thursday,? December 10'])
-    await expect(page.getByRole('button', { name: new RegExp(`^1 planned workout on ${day}$`) })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^1 planned session on ${day}$`) })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Blocks' })).toContainText('Hypertrophy · starts');
-  await page.getByRole('button', { name: /^1 planned workout on Thursday,? December 10$/ }).click();
-  await page.getByRole('list', { name: 'Workouts' }).getByRole('link').click();
-  await expect(page.getByLabel('Workout time')).toHaveText('Planned');
+  await page.getByRole('button', { name: /^1 planned session on Thursday,? December 10$/ }).click();
+  await page.getByRole('list', { name: 'Sessions' }).getByRole('link').click();
+  await expect(page.getByLabel('Session time')).toHaveText('Planned');
   await expect(exercise(page, 'Squat').getByLabel('Set 1 weight in kg')).toHaveValue('100');
 
   // Thursdays become rest
-  await page.getByRole('link', { name: 'simple gains' }).click();
+  await page.getByRole('link', { name: 'Today' }).click();
+  await blocksTab(page);
   await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
   await page.getByRole('button', { name: 'Take Upper A off Thursday' }).click();
   await expect(page.getByRole('listitem', { name: 'Thursday' })).not.toContainText('Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('list', { name: 'Blocks' }).getByRole('link').getByRole('img')).toHaveAttribute('aria-label', 'On Mon');
-  await page.getByRole('link', { name: 'simple gains' }).click(); // still on December
+  await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
+  await calendar(page); // still on December
   await expect(page.getByRole('button', { name: /^Nothing on Thursday,? December 3$/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^1 planned workout on Monday,? December 7$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^1 planned session on Monday,? December 7$/ })).toBeVisible();
 
-  // Deleting takes its planned workouts with it
+  // Deleting takes its planned sessions with it
+  await blocksTab(page);
   await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
   await page.getByRole('button', { name: 'Delete block' }).click();
-  await page.getByRole('button', { name: 'Delete block and its planned workouts?' }).click();
-  await expect(page.getByRole('heading', { name: 'Blocks' })).toBeVisible(); // back on Plan
+  await page.getByRole('button', { name: 'Delete block and its planned sessions?' }).click();
+  await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // back on Plan
   await expect(page.getByRole('list', { name: 'Blocks' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'simple gains' }).click();
+  await calendar(page);
   await expect(page.getByRole('button', { name: /^Nothing on Monday,? December 7$/ })).toBeVisible();
 });
 
-test('starts a workout from a template with the caret beside New workout', async ({ page }) => {
+test('starts a workout from Today with nothing planned, and from Plan', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start from a workout template' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start a session' })).toBeVisible(); // a first visit
   await makeTemplate(page, 'Upper A', [['Squat', '100', '5']]);
 
-  await page.getByRole('link', { name: 'simple gains' }).click();
-  await page.getByRole('button', { name: 'Start from a workout template' }).click();
-  await page.getByRole('menuitem', { name: /Upper A/ }).click();
-  // Planned for today, with the template's exercises and sets, until a set changes
-  await expect(page.getByLabel('Workout name')).toHaveValue('Upper A');
-  await expect(page.getByLabel('Workout time')).toHaveText('Planned');
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('heading', { name: 'Nothing planned' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Upper A' }).click();
+  // Planned for today, with the workout's exercises and sets, until a set changes
+  await expect(page.getByLabel('Session name')).toHaveValue('Upper A');
+  await expect(page.getByLabel('Session time')).toHaveText('Planned');
   await expect(exercise(page, 'Squat').getByLabel('Set 1 weight in kg')).toHaveValue('100');
   await exercise(page, 'Squat').getByLabel('Set 1 reps').fill('6');
-  await expect(page.getByLabel('Workout time')).not.toHaveText('Planned');
+  await expect(page.getByLabel('Session time')).not.toHaveText('Planned');
+
+  // Plan starts one too, from its play button
+  await page.getByRole('link', { name: 'Today' }).click();
+  await toTab(page, 'Plan');
+  await page.getByRole('button', { name: 'Start Upper A' }).click();
+  await expect(page.getByLabel('Session time')).toHaveText('Planned'); // a second, still to start
 });
 
-test("lists the running block's templates first, the rest behind More templates", async ({ page }) => {
+test("lists the running block's other workouts under Other workout, with their day", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 30, 18, 0) }); // a Monday
   await page.goto('/');
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
   await makeTemplate(page, 'Arms', [['Curl', '12', '10']]);
+  await page.getByRole('button', { name: 'Blocks', exact: true }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Block name').fill('Hypertrophy');
   await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // today
   await addToDay(page, 'Monday', 'Upper A');
+  await addToDay(page, 'Wednesday', 'Arms');
   await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
 
-  await page.getByRole('link', { name: 'simple gains' }).click();
-  await page.getByRole('button', { name: 'Start from a workout template' }).click();
-  const menu = page.getByRole('menu', { name: 'Workout templates' });
-  await expect(menu.getByRole('menuitem')).toHaveText([/^Upper A/, 'More templates']);
-  await menu.getByRole('menuitem', { name: 'More templates' }).click();
-  await expect(menu.getByRole('menuitem')).toHaveText([/^Upper A/, /^Arms/]);
+  await toTab(page, 'Today');
+  await expect(page.getByRole('link', { name: 'Start Upper A' })).toBeVisible();
+  await page.getByRole('button', { name: 'Other workout' }).click();
+  const menu = page.getByRole('menu', { name: 'Other workout' });
+  await expect(menu.getByRole('menuitem')).toHaveText([/^Arms\s*Wed/, /^All workouts/, /^Start empty/]);
   await menu.getByRole('menuitem', { name: /^Arms/ }).click();
-  await expect(page.getByLabel('Workout name')).toHaveValue('Arms');
+  await expect(page.getByLabel('Session name')).toHaveValue('Arms');
 });

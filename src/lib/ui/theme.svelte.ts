@@ -17,6 +17,9 @@ const systemQuery = typeof window !== 'undefined' ? matchMedia('(prefers-color-s
 // Follows the system until the user flips the toggle; after that their choice sticks.
 const theme = $state({ current: read(), systemLight: systemQuery?.matches ?? false });
 
+/** What the theme switch shows as chosen: the system's until one is picked. */
+export const themeChoice = (): Theme => theme.current;
+
 export function effectiveTheme(): 'light' | 'dark' {
   if (theme.current !== 'system') return theme.current;
   return theme.systemLight ? 'light' : 'dark';

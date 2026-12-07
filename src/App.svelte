@@ -1,17 +1,23 @@
 <script lang="ts">
-  import AppMenu from './components/AppMenu.svelte';
+  import Icon from './components/Icon.svelte';
   import Outdated from './components/Outdated.svelte';
   import SyncMenu from './components/SyncMenu.svelte';
   import TabBar from './components/TabBar.svelte';
+  import Toast from './components/Toast.svelte';
   import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
   import Plan from './screens/Plan.svelte';
   import ExerciseHistory from './screens/ExerciseHistory.svelte';
   import Exercises from './screens/Exercises.svelte';
   import Import from './screens/Import.svelte';
+  import Archived from './screens/Archived.svelte';
+  import BlockEditor from './screens/BlockEditor.svelte';
+  import Calendar from './screens/Calendar.svelte';
+  import Settings from './screens/Settings.svelte';
   import Workout from './screens/Workout.svelte';
   import WorkoutList from './screens/WorkoutList.svelte';
-  import { listPath, router } from '$lib/ui/routes.svelte';
+  import { exercisesPath, listPath, planPath, router, settingsPath } from '$lib/ui/routes.svelte';
+  import * as ui from '$lib/ui/icons';
   import { status } from '$lib/ui/status.svelte';
   import { workoutOnDay } from '$lib/workouts/workouts';
 
@@ -26,6 +32,16 @@
     return null;
   });
 
+  // Every other screen has a way back at the top left, to the tab it belongs to
+  const back = $derived.by(() => {
+    const route = router.route;
+    if (route.screen === 'exercise') return { href: exercisesPath, label: 'Progress' };
+    if (route.screen === 'plan' || route.screen === 'saved' || route.screen === 'archived') return { href: planPath(), label: 'Plan' };
+    if (route.screen === 'list' || route.screen === 'exercises') return null;
+    return { href: listPath, label: 'Today' };
+  });
+  const TITLES = { plan: 'Plan', exercises: 'Progress' } as const;
+
   // "Loading" only once the wait is long enough to notice: read from this device, the
   // workouts are usually there at once, and the message would just flash up
   const LOADING_DELAY_MS = 300;
@@ -37,18 +53,25 @@
 </script>
 
 <header>
-  <h1>
-    <!-- Back to the list from anywhere, as is the browser's back. Over a message that the
-         database can't be used it loads the app again -->
-    <!-- Two-tone: "gains" in ink stands out, "simple" in grey keeps the name whole -->
-    <a class="home" href={stopped ? './' : listPath}><span class="soft">simple</span> gains</a>
-  </h1>
-  <!-- Positioned, so the menu's panel lines up with the header's right edge -->
+  {#if stopped || place === 'today'}
+    <!-- The wordmark, on Today only. Over a message that the database can't be used it loads
+         the app again. Two-tone: "gains" in ink stands out, "simple" in grey keeps the name whole -->
+    <h1 class="wordmark">
+      <a class="home" href={stopped ? './' : listPath}><span class="soft">simple</span> gains</a>
+    </h1>
+  {:else if place}
+    <h1 class="page-title">{TITLES[place]}</h1>
+  {:else if back}
+    <a class="back" href={back.href}><Icon svg={ui.caretLeft} size={18} />{back.label}</a>
+  {/if}
+  <!-- Positioned, so the sync popover lines up with the header's right edge -->
   <div class="header-actions">
-    <!-- Undo covers the open workout only, so it shows there alone -->
+    <!-- Undo covers the open session only, so it shows there alone -->
     {#if !stopped && router.route.screen === 'workout'}<UndoButton />{/if}
-    {#if !stopped}<SyncMenu />{/if}
-    <AppMenu {stopped} />
+    {#if !stopped && place}
+      <SyncMenu />
+      <a class="header-button" href={settingsPath} aria-label="Settings" title="Settings"><Icon svg={ui.gear} size={20} /></a>
+    {/if}
   </div>
 </header>
 
@@ -60,7 +83,7 @@
 {:else if !status.ready}
   {#if slow}
     <p class="loading">
-      <span class="spinner" aria-hidden="true"></span>{status.retrying ? 'Trying again...' : 'Loading workouts...'}
+      <span class="spinner" aria-hidden="true"></span>{status.retrying ? 'Trying again...' : 'Loading...'}
     </p>
   {/if}
 {:else if router.route.screen === 'exercises'}
@@ -71,10 +94,20 @@
   {/key}
 {:else if router.route.screen === 'import'}
   <Import />
+{:else if router.route.screen === 'settings'}
+  <Settings />
+{:else if router.route.screen === 'calendar'}
+  <Calendar />
+{:else if router.route.screen === 'archived'}
+  <Archived />
 {:else if router.route.screen === 'plan'}
-  {#key router.route.block}
-    <Plan id={router.route.block} />
-  {/key}
+  {#if router.route.block === null}
+    <Plan />
+  {:else}
+    {#key router.route.block}
+      <BlockEditor id={router.route.block} />
+    {/key}
+  {/if}
 {:else if router.route.screen === 'saved'}
   {#key router.route.id}
     <Workout id={router.route.id} />
@@ -92,16 +125,19 @@
 {/if}
 
 {#if !stopped && status.ready && place}<TabBar current={place} />{/if}
+<Toast />
 
 <style>
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 20px 0 8px;
+    gap: 12px;
+    min-height: 44px;
+    padding: 16px 0 12px;
   }
 
-  h1 {
+  .wordmark {
     margin: 0;
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
@@ -114,7 +150,25 @@
   .header-actions {
     position: relative;
     display: flex;
-    gap: 4px;
+    gap: 2px;
+    margin-right: -8px;
+  }
+
+  /* Back to the tab the screen belongs to: a grey caret and the tab's name */
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 44px;
+    margin-left: -8px;
+    padding-right: 8px;
+    color: var(--muted);
+    font-size: 1rem;
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--text);
   }
 
   .home {

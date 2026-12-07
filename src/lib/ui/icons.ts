@@ -25,3 +25,9 @@ export { default as heart } from '@phosphor-icons/core/assets/bold/heart-bold.sv
 export { default as gear } from '@phosphor-icons/core/assets/bold/gear-six-bold.svg?raw';
 export { default as sun } from '@phosphor-icons/core/assets/fill/sun-fill.svg?raw';
 export { default as moon } from '@phosphor-icons/core/assets/fill/moon-fill.svg?raw';
+export { default as play } from '@phosphor-icons/core/assets/fill/play-fill.svg?raw';
+export { default as list } from '@phosphor-icons/core/assets/bold/list-bullets-bold.svg?raw';
+export { default as archive } from '@phosphor-icons/core/assets/bold/archive-bold.svg?raw';
+export { default as save } from '@phosphor-icons/core/assets/bold/bookmark-simple-bold.svg?raw';
+export { default as note } from '@phosphor-icons/core/assets/bold/note-pencil-bold.svg?raw';
+export { default as search } from '@phosphor-icons/core/assets/bold/magnifying-glass-bold.svg?raw';
