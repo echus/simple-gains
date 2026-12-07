@@ -27,9 +27,14 @@ describe('loggedExercises', () => {
     await addItem(late); // not named yet: left out
 
     const list = await loggedExercises();
-    expect(list.map((e) => [e.name, e.sessions, e.last, e.best && `${e.best.reps} × ${e.best.weight}`, e.region])).toEqual([
-      ['Squat', 2, '2026-11-23', '5 × 100', 'lower'], // the higher estimated max of 100 × 5 and 90 × 8
-      ['Bench press', 1, '2026-11-20', '8 × 60', 'upper'],
+    expect(list.map((e) => [e.name, e.sessions, e.last, e.best && `${e.best.reps} × ${e.best.weight}`])).toEqual([
+      ['Squat', 2, '2026-11-23', '5 × 100'], // the higher estimated max of 100 × 5 and 90 × 8
+      ['Bench press', 1, '2026-11-20', '8 × 60'],
+    ]);
+    // Each session's best weight, oldest first, for the trend on Progress
+    expect(list[0].bests).toEqual([
+      { date: '2026-11-20', weight: 100 },
+      { date: '2026-11-23', weight: 90 },
     ]);
   });
 });

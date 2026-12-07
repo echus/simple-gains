@@ -23,8 +23,9 @@
       {#if action}
         <button
           onclick={() => {
+            const { run } = action; // before the toast goes, and its values with it
             toast.current = null;
-            action.run();
+            run();
           }}>{action.label}</button
         >
       {/if}

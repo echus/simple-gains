@@ -3,16 +3,15 @@
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
-  import { archivedPath, go, planPath, savedPath, workoutPath } from '$lib/ui/routes.svelte';
+  import { archivedPath, go, planPath, savedPath } from '$lib/ui/routes.svelte';
+  import { startSession } from '$lib/ui/start';
   import { planTab } from '$lib/ui/plan-tab.svelte';
   import { swipeActions } from '$lib/ui/gestures/swipe-actions';
   import { showToast } from '$lib/ui/toast.svelte';
   import * as ui from '$lib/ui/icons';
-  import { adoptSources, archiveBlock, archiveSaved, blockEnd, blockWeek, deleteBlock, deleteSaved, planFromSaved } from '$lib/workouts/blocks';
+  import { adoptSources, archiveBlock, archiveSaved, blockEnd, blockWeek, deleteBlock, deleteSaved } from '$lib/workouts/blocks';
   import { formatDate, localDate } from '$lib/workouts/dates';
   import { byLastDone, listSaved, newSaved, type SavedSummary } from '$lib/workouts/saved';
-  import { placeInDay } from '$lib/workouts/workouts';
-  import { isSample, removeSamples } from '$lib/workouts/samples';
 
   // Planning ahead, in two halves: the workouts - to start any time, or for blocks to repeat -
   // and the blocks. Each half its New button first, then its list: the ones in use first, the
@@ -54,11 +53,7 @@
 
   const nameOf = (s: SavedSummary) => s.workout.name || 'Workout';
 
-  async function start(id: string) {
-    if ((await db.workouts.toArray()).some(isSample)) await removeSamples();
-    const place = (await placeInDay(await planFromSaved(id)))!;
-    go(workoutPath(place.date, place.n));
-  }
+  const start = (id: string) => startSession(id);
 
   async function newSavedWorkout() {
     go(savedPath(await newSaved()));
@@ -215,26 +210,6 @@
     gap: 8px;
   }
 
-  .search {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 0 14px;
-    border-radius: 12px;
-    background: var(--fill-quiet);
-    color: var(--muted);
-  }
-
-  .search input {
-    flex: 1;
-    min-width: 0;
-    border: none;
-    outline: none;
-    background: none;
-    color: var(--text);
-    font-size: 16px;
-  }
 
   .row {
     display: flex;

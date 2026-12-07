@@ -15,43 +15,71 @@
   }
 </script>
 
-<p class="account"><span class="dot" class:attention></span>{sync.account}</p>
-{#if sync.needsSignIn && sync.service === 'webdav'}
-  <p class="state">The server did not accept the saved password. Enter the password again to continue to sync.</p>
-{:else if sync.needsSignIn}
-  <p class="state">Google signed out this device. Sign in again to continue to sync.</p>
-{:else if sync.syncing || sync.changesWaiting}
-  <p class="state">Syncing…</p>
-{:else if sync.lastSyncedAt}
-  <p class="state">Synced {ago(sync.lastSyncedAt)}</p>
-{/if}
+<!-- A pale card: a tick and how syncing goes, the account under it. Red-tinted when it needs a look -->
+<div class="status" class:attention>
+  <span class="mark" aria-hidden="true">{attention ? '!' : '✓'}</span>
+  <span class="words">
+    {#if sync.needsSignIn && sync.service === 'webdav'}
+      <span class="state">The server did not accept the saved password. Enter the password again to continue to sync.</span>
+    {:else if sync.needsSignIn}
+      <span class="state">Google signed out this device. Sign in again to continue to sync.</span>
+    {:else if sync.syncing || sync.changesWaiting}
+      <span class="state">Syncing…</span>
+    {:else if sync.lastSyncedAt}
+      <span class="state">Synced <span class="ago">{ago(sync.lastSyncedAt)}</span></span>
+    {/if}
+    <span class="account">{sync.account}</span>
+  </span>
+</div>
 
 <style>
-  .account {
+  .status {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 2px !important;
-    color: var(--text);
-    font-weight: 500;
-    overflow-wrap: anywhere;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--fill-complete);
   }
 
-  .dot {
+  .status.attention {
+    background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  }
+
+  .mark {
+    display: grid;
+    place-items: center;
     flex: none;
-    width: 7px;
-    height: 7px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
-    background: var(--done-ink);
+    background: var(--done);
+    color: var(--on-done);
+    font-weight: 700;
   }
 
-  .dot.attention {
+  .attention .mark {
     background: var(--danger);
+    color: #ffffff;
   }
 
-  /* Under the account's name, past the dot */
+  .words {
+    display: grid;
+    min-width: 0;
+  }
+
   .state {
-    margin-left: 15px !important;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .ago {
+    font-weight: 400;
+  }
+
+  .account {
+    overflow-wrap: anywhere;
     font-size: 0.8rem;
   }
 </style>

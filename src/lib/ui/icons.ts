@@ -19,12 +19,7 @@ export { default as sync } from '@phosphor-icons/core/assets/bold/arrows-clockwi
 export { default as googleDrive } from '@phosphor-icons/core/assets/bold/google-drive-logo-bold.svg?raw';
 export { default as server } from '@phosphor-icons/core/assets/bold/hard-drives-bold.svg?raw';
 export { default as file } from '@phosphor-icons/core/assets/bold/file-arrow-down-bold.svg?raw';
-export { default as feedback } from '@phosphor-icons/core/assets/bold/envelope-simple-bold.svg?raw';
-export { default as privacy } from '@phosphor-icons/core/assets/bold/lock-simple-bold.svg?raw';
-export { default as heart } from '@phosphor-icons/core/assets/bold/heart-bold.svg?raw';
 export { default as gear } from '@phosphor-icons/core/assets/bold/gear-six-bold.svg?raw';
-export { default as sun } from '@phosphor-icons/core/assets/fill/sun-fill.svg?raw';
-export { default as moon } from '@phosphor-icons/core/assets/fill/moon-fill.svg?raw';
 export { default as play } from '@phosphor-icons/core/assets/fill/play-fill.svg?raw';
 export { default as list } from '@phosphor-icons/core/assets/bold/list-bullets-bold.svg?raw';
 export { default as archive } from '@phosphor-icons/core/assets/bold/archive-bold.svg?raw';
