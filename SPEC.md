@@ -852,7 +852,8 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
   right ("Hypertrophy · week 2 of 4", opening the block)
 - Under the heading New workout, a pill across the box - the same whatever today holds. Once
   there are templates a caret at its right lists them, each with its exercises. A tap on one
-  plans a copy of it for today and opens it
+  plans a copy of it for today and opens it. While a block runs its templates come first, in
+  the week's order, and the rest wait behind "More templates"
 - Under New workout, in the same box, today's workouts, each opening it: planned first with
   "Start ›", then any under way with "Continue ›", then the done ones - a wash of the done
   green, and "Done · 52 min" in green. A day with none while a block runs says "Rest day"

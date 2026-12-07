@@ -111,6 +111,18 @@
   let picking = $state(false);
   let picker = $state<HTMLElement>();
 
+  // While a block runs, its templates come first, in the week's order, and the rest wait behind
+  // "More templates" until it's tapped. With no block running, every template shows
+  const ofBlocks = $derived.by(() => {
+    const ids = [...new Set(running.flatMap((b) => [...b.days].sort((x, y) => x.weekday - y.weekday).map((d) => d.from)))];
+    return ids.map((id) => templates.find((t) => t.workout.id === id)).filter((t) => !!t);
+  });
+  const others = $derived(templates.filter((t) => !ofBlocks.includes(t)));
+  let showOthers = $state(false);
+  $effect(() => {
+    if (!picking) showOthers = false;
+  });
+
   async function start(template?: string) {
     picking = false;
     if (samples) await removeSamples();
@@ -128,6 +140,13 @@
 </script>
 
 <svelte:window onclick={onwindowclick} {onkeydown} />
+
+{#snippet template({ workout, exerciseNames }: SavedSummary)}
+  <button class="menu-item" role="menuitem" onclick={() => start(workout.id)}>
+    <span class="template-name">{workout.name || 'Workout template'}</span>
+    {#if exerciseNames.length}<span class="template-exercises">{exerciseNames.join(', ')}</span>{/if}
+  </button>
+{/snippet}
 
 {#snippet card({ workout, exerciseNames }: WorkoutSummary, leaf: boolean)}
   {@const day = dayParts(workout.date)}
@@ -195,12 +214,25 @@
         </div>
         {#if picking}
           <div class="menu-panel templates" role="menu" aria-label="Workout templates">
-            {#each templates as { workout, exerciseNames } (workout.id)}
-              <button class="menu-item" role="menuitem" onclick={() => start(workout.id)}>
-                <span class="template-name">{workout.name || 'Workout template'}</span>
-                {#if exerciseNames.length}<span class="template-exercises">{exerciseNames.join(', ')}</span>{/if}
-              </button>
+            {#each ofBlocks as t (t.workout.id)}
+              {@render template(t)}
             {/each}
+            {#if ofBlocks.length && others.length}
+              {#if showOthers}
+                <hr />
+                {#each others as t (t.workout.id)}
+                  {@render template(t)}
+                {/each}
+              {:else}
+                <button class="menu-item more" role="menuitem" aria-expanded="false" onclick={() => (showOthers = true)}
+                  >More templates<Icon svg={ui.caretDown} size={12} /></button
+                >
+              {/if}
+            {:else}
+              {#each others as t (t.workout.id)}
+                {@render template(t)}
+              {/each}
+            {/if}
           </div>
         {/if}
       </div>
@@ -376,6 +408,22 @@
     display: grid;
     gap: 1px;
     padding: 8px 10px;
+  }
+
+  /* The rest, behind a quiet row at the foot */
+  .templates .more {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .templates hr {
+    width: calc(100% - 20px);
+    margin: 4px auto;
+    border: none;
+    border-top: 1px solid var(--hairline);
   }
 
   .template-name {

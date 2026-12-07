@@ -83,3 +83,24 @@ test('starts a workout from a template with the caret beside New workout', async
   await exercise(page, 'Squat').getByLabel('Set 1 reps').fill('6');
   await expect(page.getByLabel('Workout time')).not.toHaveText('Planned');
 });
+
+test("lists the running block's templates first, the rest behind More templates", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 30, 18, 0) }); // a Monday
+  await page.goto('/');
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  await makeTemplate(page, 'Arms', [['Curl', '12', '10']]);
+  await page.getByRole('link', { name: 'New block' }).click();
+  await page.getByLabel('Block name').fill('Hypertrophy');
+  await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // today
+  await addToDay(page, 'Monday', 'Upper A');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await page.getByRole('link', { name: 'simple gains' }).click();
+  await page.getByRole('button', { name: 'Start from a workout template' }).click();
+  const menu = page.getByRole('menu', { name: 'Workout templates' });
+  await expect(menu.getByRole('menuitem')).toHaveText([/^Upper A/, 'More templates']);
+  await menu.getByRole('menuitem', { name: 'More templates' }).click();
+  await expect(menu.getByRole('menuitem')).toHaveText([/^Upper A/, /^Arms/]);
+  await menu.getByRole('menuitem', { name: /^Arms/ }).click();
+  await expect(page.getByLabel('Workout name')).toHaveValue('Arms');
+});
