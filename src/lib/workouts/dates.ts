@@ -37,11 +37,14 @@ export function formatElapsed(ms: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-/** The name a new workout starts with, from its day, e.g. "Thursday workout". */
+/** The name a new session starts with, from its day, e.g. "Thursday session". */
 export function defaultName(date: string): string {
   const [y, m, d] = date.split('-').map(Number);
-  return `${new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long' })} workout`;
+  return `${new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long' })} session`;
 }
+
+/** Whether a name is one a session started with: today's, or "Thursday workout" from before. */
+export const isDefaultName = (name: string, date: string) => name === defaultName(date) || name === defaultName(date).replace(/ session$/, ' workout');
 
 const asLocal = (date: string) => {
   const [y, m, d] = date.split('-').map(Number);

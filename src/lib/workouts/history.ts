@@ -16,6 +16,7 @@ export interface Logged {
   last: string; // the date of the latest
   best: WorkoutSet | null; // the best set of all (see byStrength)
   region: Region | null; // null when it can't be told (see region.ts)
+  bests: { date: string; weight: number }[]; // each session's best set's weight, oldest first
 }
 
 export interface Session {
@@ -44,15 +45,17 @@ export async function loggedExercises(): Promise<Logged[]> {
     for (const s of await db.sets.where('itemId').anyOf(items.map((i) => i.id)).toArray())
       setsOf.set(s.itemId, [...(setsOf.get(s.itemId) ?? []), s]);
 
-    const out = new Map<string, { typed: string; best: WorkoutSet | null; latest: Workout; in: Set<string> }>();
+    const out = new Map<string, { typed: string; best: WorkoutSet | null; latest: Workout; in: Set<string>; bests: Map<string, number> }>();
     for (const item of items) {
       const workout = workouts.get(item.workoutId)!;
       const best = (setsOf.get(item.id) ?? []).filter(isWorkingSet).reduce<WorkoutSet | null>((b, s) => (!b || byStrength(s, b) > 0 ? s : b), null);
       const seen = out.get(item.exerciseId);
       if (!seen) {
-        out.set(item.exerciseId, { typed: item.nameAsTyped, best, latest: workout, in: new Set([workout.id]) });
+        const bests = new Map(best ? [[workout.date, best.weight!]] : []);
+        out.set(item.exerciseId, { typed: item.nameAsTyped, best, latest: workout, in: new Set([workout.id]), bests });
         continue;
       }
+      if (best && best.weight! > (seen.bests.get(workout.date) ?? -Infinity)) seen.bests.set(workout.date, best.weight!);
       seen.in.add(workout.id); // once each, though it may be in a workout twice
       if (byNewest(workout, seen.latest) < 0) Object.assign(seen, { typed: item.nameAsTyped, latest: workout });
       if (best && (!seen.best || byStrength(best, seen.best) > 0)) seen.best = best;
@@ -63,7 +66,8 @@ export async function loggedExercises(): Promise<Logged[]> {
         const exercise = builtInById.get(exerciseId) ?? custom.get(exerciseId);
         const name = exercise?.displayName ?? e.typed;
         const region = (exercise && regionOf(exercise)) ?? guessRegion(name);
-        return { exerciseId, name, sessions: e.in.size, last: e.latest.date, best: e.best, region };
+        const bests = [...e.bests].sort(([a], [b]) => a.localeCompare(b)).map(([date, weight]) => ({ date, weight }));
+        return { exerciseId, name, sessions: e.in.size, last: e.latest.date, best: e.best, region, bests };
       });
   });
 }

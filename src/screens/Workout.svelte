@@ -1,32 +1,26 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import AddExercise from '../components/AddExercise.svelte';
   import ExerciseCard from '../components/ExerciseCard.svelte';
   import Icon from '../components/Icon.svelte';
   import TextField from '../components/TextField.svelte';
   import { formatDate, formatElapsed, formatTime } from '$lib/workouts/dates';
   import { afterEdits, clearHistory, edit, editCount } from '$lib/workouts/undo.svelte';
-  import {
-    deleteWorkout,
-    dropIfEmpty,
-    loadWorkout,
-    updateWorkout,
-    workoutLength,
-    workoutState,
-    type LoadedWorkout,
-  } from '$lib/workouts/workouts';
+  import { deleteWorkout, dropIfEmpty, loadWorkout, updateWorkout, workoutLength, workoutState, type LoadedWorkout } from '$lib/workouts/workouts';
   import { db } from '$lib/db';
+  import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
   import { sortable } from '$lib/ui/gestures/drag-and-drop';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/gestures/drag.svelte';
   import { moveItem } from '$lib/workouts/items';
-  import { tick } from 'svelte';
   import { go, listPath, planPath, router } from '$lib/ui/routes.svelte';
+  import { showToast } from '$lib/ui/toast.svelte';
+  import { sourceOf } from '$lib/workouts/saved';
   import * as ui from '$lib/ui/icons';
-  import { deleteSaved, dropSavedIfEmpty, refreshCopies } from '$lib/workouts/blocks';
+  import { archiveSaved, deleteSaved, dropSavedIfEmpty, refreshCopies, saveAsSaved, updateSavedFrom } from '$lib/workouts/blocks';
 
-  // One workout: logging it and editing it later are the same screen. A template too - a
-  // plan with no day, so no date, timer, note or ticks, and Done goes back to Plan
+  // One session: logging it and editing it later are the same screen. A workout too (a template
+  // in the code) - a plan with no day, so no date, timer, note or ticks, and Done goes back to Plan
   let { id }: { id: string } = $props();
 
   // Undefined until the first read, null once it's gone (deleted, or a link to nothing)
@@ -40,13 +34,13 @@
     return () => clearInterval(timer);
   });
 
-  // Undo and redo cover this workout only, while it's open
+  // Undo and redo cover this session only, while it's open
   clearHistory();
 
-  // Left with nothing in it: it goes, so stray taps on New don't fill the list. A template
-  // changed on this visit brings the block copies not started yet in line with it - once, not
-  // on each key, and after the last key's write. Left unchanged, it leaves them be: a copy
-  // changed by hand keeps its changes until the plan itself changes
+  // Left with nothing in it: it goes, so stray taps on Start empty don't fill the list. A
+  // workout changed on this visit brings the block copies not started yet in line with it -
+  // once, not on each key, and after the last key's write. Left unchanged, it leaves them be: a
+  // copy changed by hand keeps its changes until the plan itself changes
   // Kept as they were while open: by the time the screen goes, the route - and so its id - has
   // moved on
   const saved = $derived(!!loaded?.workout.saved);
@@ -65,21 +59,70 @@
     });
   });
 
-  // The blocks that repeat a template, named in the question before it's deleted - they rest
-  // on its days after
-  let usedIn = $state.raw<string[]>([]);
+  // The blocks that repeat a workout: named under its name, and in the question before it's
+  // deleted or archived - they rest on its days after
+  let blocks = $state.raw<Block[]>([]);
+  $effect(() => watch(() => db.blocks.toArray(), (read) => (blocks = read)));
+  const usedIn = $derived(blocks.filter((b) => !b.archived && b.days.some((d) => d.from === id)));
+  const DAYS = (n: number) => new Date(2024, 0, n).toLocaleDateString(undefined, { weekday: 'long' }) + 's'; // 2024-01-01 was a Monday
+  const usedLine = $derived(
+    usedIn.map((b) => `${b.days.filter((d) => d.from === id).map((d) => DAYS(d.weekday)).join(' and ')} in ${b.name}`).join(', '),
+  );
+
+  // The workout a session came from, for Update in its menu
+  const source = $derived(loaded && !saved ? sourceOf(loaded.workout) : undefined);
+  let sourceName = $state<string | null>(null);
   $effect(() => {
-    if (!saved) return;
+    const from = source;
+    if (!from) return void (sourceName = null);
     return watch(
-      async () => (await db.blocks.toArray()).filter((b) => b.days.some((d) => d.from === id)).map((b) => b.name),
-      (read) => (usedIn = read),
+      () => db.workouts.get(from),
+      (w) => (sourceName = w?.saved && !w.archived ? w.name || 'workout' : null),
     );
   });
 
-  // The ⋮ menu: Delete workout. Undo can't bring a whole workout back, as the screen goes with
-  // it, so the first press asks
+  // In a session still to do or going, one exercise is open: the one picked, else the first with
+  // sets left. Ticking the last set of one picked opens the next. A workout, and a session that
+  // has ended, keep every exercise open
+  let picked = $state<{ id: string; wasDone: boolean } | null>(null);
+  const live = $derived.by(() => {
+    if (!loaded || saved) return false;
+    const state = workoutState(loaded.workout, now);
+    return state === 'going' || state === 'paused' || state === 'planned';
+  });
+  const complete = (sets: { done: boolean }[]) => sets.length > 0 && sets.every((s) => s.done);
+  // Every exercise done: the last one open stays open, to add a set to - or the last one
+  let lastOpen: string | null = null;
+  const openId = $derived.by(() => {
+    if (!loaded) return null;
+    const has = (itemId: string | null) => !!itemId && loaded!.items.some((i) => i.item.id === itemId);
+    if (picked && has(picked.id)) return picked.id;
+    return loaded.items.find((i) => !complete(i.sets))?.item.id ?? (has(lastOpen) ? lastOpen : (loaded.items.at(-1)?.item.id ?? null));
+  });
+  $effect(() => {
+    if (openId) lastOpen = openId;
+  });
+  $effect(() => {
+    if (!picked || picked.wasDone || !loaded) return;
+    const it = loaded.items.find((i) => i.item.id === picked!.id);
+    if (it && complete(it.sets)) picked = null;
+  });
+  function pick(itemId: string) {
+    const it = loaded?.items.find((i) => i.item.id === itemId);
+    picked = { id: itemId, wasDone: !!it && complete(it.sets) };
+  }
+
+  // How far through: one segment an exercise, filled by its sets done
+  const progress = $derived(loaded && live ? loaded.items.map((i) => (i.sets.length ? i.sets.filter((s) => s.done).length / i.sets.length : 0)) : []);
+
+  // The session's note shows once it has something, or once Add note is picked
+  let noting = $state(false);
+  const showNote = $derived(noting || !!loaded?.workout.notes);
+
+  // The ⋮ menu. Undo can't bring a whole session back, as the screen goes with it, so Delete
+  // asks on the first press
   let menuOpen = $state(false);
-  let confirming = $state(false);
+  let confirming = $state<'delete' | 'archive' | null>(null);
   let menu = $state<HTMLElement>();
 
   function onwindowclick(e: MouseEvent) {
@@ -92,11 +135,33 @@
 
   function closeMenu() {
     menuOpen = false;
-    confirming = false;
+    confirming = null;
   }
 
+  async function addNote() {
+    closeMenu();
+    noting = true;
+    await tick();
+    document.querySelector<HTMLTextAreaElement>('.notes textarea')?.focus();
+  }
+
+  async function saveAsWorkout() {
+    closeMenu();
+    await saveAsSaved(id);
+    showToast({ text: `Saved as a workout` });
+  }
+
+  async function updateSource() {
+    closeMenu();
+    if (!source) return;
+    await updateSavedFrom(id, source);
+    showToast({ text: `Updated ${sourceName}` });
+  }
+
+  const blockQuestion = $derived(usedIn.length ? ` ${usedIn.map((b) => b.name).join(', ')} will rest on its days` : '');
+
   async function remove() {
-    if (!confirming) return void (confirming = true);
+    if (confirming !== 'delete') return void (confirming = 'delete');
     closeMenu();
     if (saved) {
       await deleteSaved(id);
@@ -105,113 +170,146 @@
     await deleteWorkout(id);
     go(listPath);
   }
+
+  async function archive() {
+    if (usedIn.length && confirming !== 'archive') return void (confirming = 'archive');
+    closeMenu();
+    const name = loaded?.workout.name || 'workout';
+    await archiveSaved(id, true);
+    go(planPath());
+    showToast({ text: `Archived ${name}`, action: { label: 'Undo', run: () => archiveSaved(id, false) } });
+  }
+
+  // A session with exercises named: it can be kept as a workout, or update the one it came from
+  const named = $derived(!!loaded?.items.some((i) => i.item.nameAsTyped));
 </script>
 
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
 <main>
   {#if loaded === null}
-    <p class="gone">{router.route.screen === 'saved' ? 'This workout template is' : 'This workout is'} not on this device.</p>
+    <p class="gone">{router.route.screen === 'saved' ? 'This workout is' : 'This session is'} not on this device.</p>
   {:else if loaded}
     {@const { workout, items } = loaded}
     {@const state = workoutState(workout, now)}
-    <!-- The workout's details straight on the page, as the calendar, then each exercise on a
-         panel of its own, as the workouts in the list -->
-    <div class="workout">
-      <!-- The workout's own details at the top. The name and
-           its note on the left; the date and start time and, level with the note, the timer on
-           the right. The timer ticks while the workout is going, and stands on its length once
-           it pauses or ends (see workouts.ts) -->
-      <header class="head">
-        <TextField
-          wrap
-          class="workout-name"
-          label={saved ? 'Workout template name' : 'Workout name'}
-          placeholder={saved ? 'Workout template name' : 'Workout name'}
-          value={workout.name}
-          save={(name) => edit(id, () => updateWorkout(id, { name }), `workouts:${id}:name`)}
-        />
-        {#if saved}
-          <a class="started done-link" href={planPath()}>Done</a>
-        {:else}
-          <p class="started">
-            {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}
-          </p>
-        {/if}
-        <div class="more" bind:this={menu}>
-          <button class="icon-button" aria-label="More for workout" title="More" aria-expanded={menuOpen} onclick={() => (menuOpen ? closeMenu() : (menuOpen = true))}
-            ><Icon svg={ui.more} size={16} /></button
-          >
-          {#if menuOpen}
-            <!-- As the exercise's ⋮ menu -->
-            <div class="menu-panel panel" role="menu" aria-label="More for workout">
-              <button class="menu-item" class:danger={confirming} role="menuitem" onclick={remove}
-                ><span class="icon"><Icon svg={ui.trash} size={14} /></span>{confirming
-                  ? saved
-                    ? usedIn.length
-                      ? `Delete? ${usedIn.join(', ')} will rest on its days`
-                      : 'Delete this workout template?'
-                    : 'Delete this workout?'
-                  : saved
-                    ? 'Delete workout template'
-                    : 'Delete workout'}</button
-              >
-            </div>
-          {/if}
-        </div>
-        {#if !saved}
-        <div class="notes">
-          <TextField
-            multiline
-            label="Workout note"
-            placeholder="Add a workout note"
-            value={workout.notes}
-            save={(notes) => edit(id, () => updateWorkout(id, { notes }), `workouts:${id}:notes`)}
-          />
-        </div>
-        {/if}
+    <!-- The name, with the time or Done at its right and the ⋮ menu. Under it its day - or for a
+         workout, the blocks that repeat it - and how far through -->
+    <header class="head">
+      <TextField
+        wrap
+        class="workout-name"
+        label={saved ? 'Workout name' : 'Session name'}
+        placeholder={saved ? 'Workout name' : 'Session name'}
+        value={workout.name}
+        save={(name) => edit(id, () => updateWorkout(id, { name }), `workouts:${id}:name`)}
+      />
+      {#if saved}
+        <a class="primary small" href={planPath()}>Done</a>
+      {:else if state === 'planned' || state === 'missed'}
         <!-- Planned and not started: says so in place of the timer. Its first change on its day
              starts it (see markActivity) -->
-        {#if saved}
-          <!-- No day, so no timer -->
-        {:else if state === 'planned' || state === 'missed'}
-          <p class="timer planned" aria-label="Workout time">{state === 'planned' ? 'Planned' : 'Missed'}</p>
-        {:else}
-          <p
-            class="timer {state}"
-            aria-label="Workout time"
-            title={state === 'going' ? undefined : state === 'paused' ? 'Paused: no change for 10 minutes' : 'Ended'}
-          >
-            {formatElapsed(workoutLength(workout, now))}
-          </p>
+        <p class="timer planned" aria-label="Session time">{state === 'planned' ? 'Planned' : 'Missed'}</p>
+      {:else}
+        <p
+          class="timer {state}"
+          aria-label="Session time"
+          title={state === 'going' ? undefined : state === 'paused' ? 'Paused: no change for 10 minutes' : 'Ended'}
+        >
+          {#if state === 'going'}<span class="live-dot" aria-hidden="true"></span>{/if}{formatElapsed(workoutLength(workout, now))}
+        </p>
+      {/if}
+      <div class="more" bind:this={menu}>
+        <button
+          class="icon-button"
+          aria-label={saved ? 'More for workout' : 'More for session'}
+          title="More"
+          aria-expanded={menuOpen}
+          onclick={() => (menuOpen ? closeMenu() : (menuOpen = true))}><Icon svg={ui.more} size={18} /></button
+        >
+        {#if menuOpen}
+          <div class="menu-panel" role="menu" aria-label={saved ? 'More for workout' : 'More for session'}>
+            {#if !saved && named}
+              {#if sourceName}
+                <button class="menu-item" role="menuitem" onclick={updateSource}><span class="icon"><Icon svg={ui.save} size={16} /></span>Update {sourceName}</button>
+              {:else if !source}
+                <button class="menu-item" role="menuitem" onclick={saveAsWorkout}><span class="icon"><Icon svg={ui.save} size={16} /></span>Save as workout</button>
+              {/if}
+            {/if}
+            {#if !saved && !showNote}
+              <button class="menu-item" role="menuitem" onclick={addNote}><span class="icon"><Icon svg={ui.note} size={16} /></span>Add note</button>
+            {/if}
+            {#if saved}
+              <button class="menu-item" class:warn={confirming === 'archive'} role="menuitem" onclick={archive}
+                ><span class="icon"><Icon svg={ui.archive} size={16} /></span>{confirming === 'archive' ? `Archive?${blockQuestion}` : 'Archive workout'}</button
+              >
+            {/if}
+            <button class="menu-item danger" role="menuitem" onclick={remove}
+              ><span class="icon"><Icon svg={ui.trash} size={16} /></span>{confirming === 'delete'
+                ? saved
+                  ? blockQuestion
+                    ? `Delete?${blockQuestion}`
+                    : 'Delete this workout?'
+                  : 'Delete this session?'
+                : saved
+                  ? 'Delete workout'
+                  : 'Delete session'}</button
+            >
+          </div>
         {/if}
-      </header>
+      </div>
+      <p class="sub">
+        {#if saved}
+          Workout{usedLine ? ` · ${usedLine}` : ''}
+        {:else}
+          {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}
+        {/if}
+      </p>
+    </header>
 
-      <!-- An exercise is dragged from anywhere on its card but its sets, which drag on their own.
-           It lifts off at once, as the cards fold so each is one row -->
-      <ul
-        class="items"
-        aria-label="Exercises"
-        use:sortable={{
-          handle: '.card',
-          skip: '.sets',
-          move: (moved, before) => edit(id, () => moveItem(moved, before)),
-          lift: async () => {
-            exerciseDrag.folding = true;
-            await tick();
-          },
-          liftMs: FOLD_MS + 40, // and the folded parts gone
-          copyWithout: '.body',
-          drop: () => (exerciseDrag.folding = false),
-        }}
-      >
-        {#each items as { item, sets }, i (item.id)}
-          <ExerciseCard {item} {sets} number={i + 1} plan={saved} />
+    {#if progress.length > 1}
+      <div class="progress" role="img" aria-label="{progress.filter((p) => p === 1).length} of {progress.length} exercises done">
+        {#each progress as done, i (i)}
+          <span style:--part="{done * 100}%"></span>
         {/each}
-      </ul>
+      </div>
+    {/if}
 
-      <AddExercise workoutId={id} />
-    </div>
+    {#if !saved && showNote}
+      <div class="notes">
+        <TextField
+          multiline
+          label="Session note"
+          placeholder="Session note"
+          value={workout.notes}
+          save={(notes) => edit(id, () => updateWorkout(id, { notes }), `workouts:${id}:notes`)}
+        />
+      </div>
+    {/if}
+
+    <!-- An exercise is dragged from anywhere on its card but its sets, which drag on their own.
+         It lifts off at once, as the cards fold so each is one row -->
+    <ul
+      class="items"
+      aria-label="Exercises"
+      use:sortable={{
+        handle: '.card',
+        skip: '.sets',
+        move: (moved, before) => edit(id, () => moveItem(moved, before)),
+        lift: async () => {
+          exerciseDrag.folding = true;
+          await tick();
+        },
+        liftMs: FOLD_MS + 40, // and the folded parts gone
+        copyWithout: '.body',
+        drop: () => (exerciseDrag.folding = false),
+      }}
+    >
+      {#each items as { item, sets } (item.id)}
+        <ExerciseCard {item} {sets} plan={saved} open={!live || item.id === openId} onopen={() => pick(item.id)} />
+      {/each}
+    </ul>
+
+    <AddExercise workoutId={id} onadd={(itemId) => (picked = { id: itemId, wasDone: false })} />
   {/if}
 </main>
 
@@ -225,65 +323,53 @@
     color: var(--muted);
   }
 
-  /* Two rows: name and date, then note and timer. The name and note take the room left. In
-     line with the panels' text below */
+  /* The name and the time on one line, the ⋮ at the end. Its day under it */
   .head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: baseline;
-    gap: 6px 12px;
-    padding: 16px 12px 18px;
+    align-items: center;
+    gap: 0 10px;
+    padding: 0 4px 14px;
   }
 
   .head :global(.workout-name) {
     padding: 0;
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
-    font-size: 1rem; /* below the brand's 1.25rem */
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    line-height: 22px;
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 30px;
   }
 
   .head p {
     margin: 0;
-    text-align: right;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .started {
-    color: var(--muted);
-    font-weight: 500;
-  }
-
-  /* A long question - the blocks a template is in - wraps inside the page */
-  .menu-panel {
-    width: max-content;
-    max-width: min(280px, calc(100vw - 48px));
-  }
-
-  .menu-panel .menu-item {
-    white-space: normal;
-  }
-
-  /* A template's way back to Plan, where the date would be */
-  .done-link {
-    color: var(--text);
-    text-decoration: none;
-  }
-
-  /* The note runs under the date too, clear of the timer at its right */
-  .notes {
-    grid-row: 2;
+  .sub {
     grid-column: 1 / -1;
-    padding-right: 4.5em;
+    color: var(--muted);
   }
 
   .timer {
-    grid-row: 2;
-    grid-column: 2 / -1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: var(--muted);
+    font-weight: 600;
+  }
+
+  .timer.going {
+    color: var(--done-ink);
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--done);
   }
 
   /* Standing still: fainter, so it doesn't look stuck while ticking */
@@ -291,18 +377,20 @@
     color: var(--icon-quiet);
   }
 
-  /* The ⋮ after the date, as on each exercise. Pulled in, so the date keeps its place */
+  .timer.planned {
+    font-weight: 500;
+  }
+
   .more {
     position: relative;
-    align-self: center;
-    margin: -10px -10px -10px -6px;
+    margin-right: -10px;
   }
 
   .icon-button {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 32px;
+    width: 40px;
+    height: 44px;
     padding: 0;
     border: none;
     border-radius: var(--radius);
@@ -316,20 +404,39 @@
     color: var(--text);
   }
 
-  .panel {
-    padding: 4px;
+  /* A long question - the blocks a workout is in - wraps inside the page */
+  .menu-panel {
     width: max-content;
+    max-width: min(300px, calc(100vw - 48px));
   }
 
-
-
+  .menu-panel .menu-item {
+    white-space: normal;
+  }
 
   .menu-item.danger,
   .menu-item.danger .icon {
     color: var(--danger);
   }
 
-  /* The panels with a little room between, so each exercise is easy to tell apart */
+  /* A segment an exercise, filled in the done green as its sets are */
+  .progress {
+    display: flex;
+    gap: 4px;
+    margin: -4px 4px 16px;
+  }
+
+  .progress span {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--done) var(--part), var(--hairline-strong) var(--part));
+  }
+
+  .notes {
+    margin: -4px 4px 14px;
+  }
+
   .items {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -338,6 +445,4 @@
     padding: 0;
     list-style: none;
   }
-
-
 </style>

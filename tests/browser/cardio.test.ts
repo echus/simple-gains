@@ -22,7 +22,7 @@ test('logs intervals by time, easy parts between, added a round at a time', asyn
   await card.getByRole('button', { name: /^Set 2 of Treadmill/ }).click();
   await card.getByLabel('Easy time').fill('130');
   await card.getByRole('button', { name: 'Add set to Treadmill' }).click();
-  await expect(card.getByRole('button', { name: /of Treadmill\. Make it/ })).toHaveText(['Set 1', 'Easy', 'Set 2', 'Easy']);
+  await expect(card.getByRole('button', { name: /of Treadmill\. Make it/ })).toHaveText(['1', 'E', '2', 'E']);
   await expect.poll(() => card.locator('input.seconds').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value))).toEqual(['1m 30s', '1m', '1m 30s']);
 
   // Done parts add up under the sets
@@ -32,7 +32,7 @@ test('logs intervals by time, easy parts between, added a round at a time', asyn
   await expect(card.getByRole('link', { name: /^Best/ })).toHaveCount(0);
 });
 
-test('charts total time or distance, and lists cardio on its own tab with no best', async ({ page }) => {
+test('charts total time or distance, and lists cardio with no best', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 20, 18, 0) });
   await startWorkout(page);
   await addExercise(page, 'Treadmill');
@@ -50,19 +50,15 @@ test('charts total time or distance, and lists cardio on its own tab with no bes
   await expect(card.getByLabel('Set 1 time')).toHaveValue('20m');
   await card.getByLabel('Set 1 time').fill('2500');
   await card.getByRole('button', { name: 'Set 1 done' }).click();
-  await card.getByRole('button', { name: 'Last time' }).click();
-  await expect(card.locator('.past')).toContainText('20m · 3 km');
+  await expect(card.locator('.last-line')).toHaveText('Last time · 20m · 3 km');
 
-  await page.getByRole('link', { name: 'simple gains' }).click();
-  await page.getByRole('link', { name: 'Exercises' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Cardio']); // one group, one section
-  const row = page.getByRole('list', { name: 'Cardio' }).getByRole('link');
-  await expect(row).toContainText('Treadmill');
-  await expect(row).toContainText('2 sessions · last on Mon, Nov 23');
-  await expect(row).not.toContainText('Best');
+  await page.getByRole('link', { name: 'Today' }).click();
+  await page.getByRole('link', { name: 'Progress' }).click();
+  const row = page.getByRole('list', { name: 'Exercises' }).getByRole('link');
+  await expect(row).toHaveText(/^\s*Treadmill\s*$/); // no best set for cardio
   await row.click();
 
-  await expect(page.locator('.head .best')).toHaveCount(0);
+  await expect(page.locator('.best-set')).toHaveCount(0);
   await expect(page.getByRole('img', { name: /^Total time each session/ })).toBeVisible();
   await page.getByRole('group', { name: 'Chart shows' }).getByRole('button', { name: 'Total distance' }).click();
   await expect(page.getByRole('img', { name: /^Total distance each session/ })).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exercise, reloadSaved, startWorkout } from './helpers.ts';
+import { addExercise, exercise, newSession, openExercise, openSettings, reloadSaved, startWorkout } from './helpers.ts';
 
 // Logging a workout in a real browser: the build works, and IndexedDB keeps every edit.
 
@@ -31,12 +31,12 @@ test('keeps a logged set through a reload', async ({ page }) => {
   await expect(done).toHaveAttribute('aria-pressed', 'true'); // shown once it's written
 
   // Done: the numbers show as text, until it's unticked
-  await expect(page.getByLabel('Set 1 weight', { exact: true })).toHaveText('62.5 kg');
-  await expect(page.getByLabel('Set 1 reps')).toHaveText('8 reps');
+  await expect(page.getByLabel('Set 1 weight', { exact: true })).toHaveText('62.5');
+  await expect(page.getByLabel('Set 1 reps')).toHaveText('8');
 
   await reloadSaved(page);
-  await expect(page.getByLabel('Set 1 weight', { exact: true })).toHaveText('62.5 kg');
-  await expect(page.getByLabel('Set 1 reps')).toHaveText('8 reps');
+  await expect(page.getByLabel('Set 1 weight', { exact: true })).toHaveText('62.5');
+  await expect(page.getByLabel('Set 1 reps')).toHaveText('8');
   await expect(done).toHaveAttribute('aria-pressed', 'true');
 
   await done.click();
@@ -52,21 +52,21 @@ test('changes a done set after a double-click, and keeps it done', async ({ page
   const done = page.getByRole('button', { name: 'Set 1 done' });
   await done.click();
   const shown = page.getByLabel('Set 1 weight', { exact: true });
-  await expect(shown).toHaveText('100 kg');
+  await expect(shown).toHaveText('100');
 
   await shown.dblclick();
   const weight = page.getByLabel('Set 1 weight in kg');
   await expect(weight).toBeFocused();
   await weight.fill('105');
   await weight.press('Enter');
-  await expect(shown).toHaveText('105 kg');
+  await expect(shown).toHaveText('105');
   await expect(done).toHaveAttribute('aria-pressed', 'true');
 
   // Leaving the row ends it too
   await page.getByLabel('Set 1 reps').dblclick();
   await page.getByLabel('Set 1 reps').fill('6');
-  await page.getByLabel('Note for Squat').click();
-  await expect(page.getByLabel('Set 1 reps')).toHaveText('6 reps');
+  await page.getByLabel('Session name').click();
+  await expect(page.getByLabel('Set 1 reps')).toHaveText('6');
 });
 
 test('fills the sets below as the first is typed, in one undo step', async ({ page }) => {
@@ -99,29 +99,23 @@ test('ticks a set only once its weight and reps are in', async ({ page }) => {
   await expect(done).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('shows the exercise menu only while the exercise is open', async ({ page }) => {
-  await startWorkout(page);
-  await addExercise(page, 'Squat');
-  const more = page.getByRole('button', { name: 'More for Squat' });
-  await expect(more).toBeVisible();
-  await page.getByRole('button', { name: 'Hide sets of Squat' }).click();
-  await expect(more).toBeHidden();
-});
-
-test('folds an exercise down to its name and sets done', async ({ page }) => {
+test('keeps one exercise open: the one with sets left, the next once it is done', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');
   await page.getByLabel('Set 1 weight in kg').fill('100');
   await page.getByLabel('Set 1 reps').fill('5');
-  await page.getByRole('button', { name: 'Add set to Squat' }).click();
-  await page.getByRole('button', { name: 'Set 1 done' }).click();
+  await addExercise(page, 'Bench press');
+  // The one just added is open, the other folded to its name and sets done
+  await expect(exercise(page, 'Squat')).toContainText('0/1 sets');
+  await expect(page.getByRole('button', { name: 'More for Squat' })).toHaveCount(0);
+  await exercise(page, 'Squat').getByRole('button', { name: 'Open Squat' }).click();
+  await expect(exercise(page, 'Squat').getByLabel('Set 1 weight in kg')).toHaveValue('100');
+  await expect(exercise(page, 'Bench press')).toContainText('0/1 sets');
 
-  await page.getByRole('button', { name: 'Hide sets of Squat' }).click();
-  await expect(page.getByLabel('Set 1 weight', { exact: true })).toBeHidden();
-  await expect(exercise(page, 'Squat')).toContainText('1/2 sets done');
-
-  await page.getByRole('button', { name: 'Show sets of Squat' }).click();
-  await expect(page.getByLabel('Set 2 weight in kg')).toBeVisible();
+  // Its last set done: it folds, green with its top set, and the next with sets left opens
+  await exercise(page, 'Squat').getByRole('button', { name: 'Set 1 done' }).click();
+  await expect(exercise(page, 'Squat')).toContainText('1 set · 5 × 100 kg');
+  await expect(exercise(page, 'Bench press').getByLabel('Set 1 weight in kg')).toBeVisible();
 });
 
 test('keeps what is typed while the write is on its way', async ({ page }) => {
@@ -154,17 +148,17 @@ test('switches every weight to imperial from the app menu, kept in kg underneath
   await page.getByRole('button', { name: 'Set 1 done' }).click();
   await page.getByRole('button', { name: 'Add set to Leg press' }).click();
 
-  await page.getByRole('button', { name: 'Options' }).click();
+  await page.goto('/#/settings');
   const units = page.getByRole('group', { name: 'Units' });
   await expect(units.getByRole('button', { name: 'Metric' })).toHaveAttribute('aria-pressed', 'true');
   await units.getByRole('button', { name: 'Imperial' }).click();
   await expect(units.getByRole('button', { name: 'Imperial' })).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Escape');
+  await page.goBack();
 
   // Every weight shows in lb, done or not
   const press = exercise(page, 'Leg press');
   await expect(press.getByLabel('Set 2 weight in lb')).toHaveValue('220.5');
-  await expect(press.getByLabel('Set 1 weight')).toHaveText(/220\.5\s*lb/);
+  await expect(press.getByLabel('Set 1 weight')).toHaveText('220.5');
   // A weight typed in lb reads back as typed, and is kg once switched back
   await press.getByLabel('Set 2 weight in lb').fill('135');
   await press.getByLabel('Set 2 weight in lb').blur();
@@ -173,18 +167,19 @@ test('switches every weight to imperial from the app menu, kept in kg underneath
   // And it stays
   await reloadSaved(page);
   await expect(exercise(page, 'Leg press').getByLabel('Set 2 weight in lb')).toHaveValue('135');
-  await page.getByRole('button', { name: 'Options' }).click();
+  await page.goto('/#/settings');
   await page.getByRole('group', { name: 'Units' }).getByRole('button', { name: 'Metric' }).click();
+  await page.goBack();
   await expect(exercise(page, 'Leg press').getByLabel('Set 2 weight in kg')).toHaveValue('61.23');
 });
 
 test('shows a name from the day, the date and start time, and a running timer', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 26, 18, 5) });
   await startWorkout(page);
-  const name = page.getByLabel('Workout name');
-  await expect(name).toHaveValue('Thursday workout'); // en-US, the test browsers' language
+  const name = page.getByLabel('Session name');
+  await expect(name).toHaveValue('Thursday session'); // en-US, the test browsers' language
   await expect(page.getByText(/^Thu, Nov 26 · 6:05\sPM$/)).toBeVisible(); // \s: Chrome puts a narrow space before PM
-  const timer = page.getByLabel('Workout time');
+  const timer = page.getByLabel('Session time');
   await expect(timer).toHaveText('0:00');
   // The name on the left, the date and timer on the right
   const x = async (l: typeof name) => (await l.boundingBox())!.x;
@@ -207,7 +202,7 @@ test('pauses the timer at the last change, and ends the workout two hours after 
   const done = page.getByRole('button', { name: 'Set 1 done' });
   await done.click(); // the last change, at about 20:00
   await expect(done).toHaveAttribute('aria-pressed', 'true'); // written, before the clock moves on
-  const timer = page.getByLabel('Workout time');
+  const timer = page.getByLabel('Session time');
 
   // Ten minutes on: it stands on the length to the last change, and stays there
   await page.clock.fastForward(10 * 60_000 + 5_000);
@@ -230,9 +225,7 @@ test('pauses the timer at the last change, and ends the workout two hours after 
   const length = await timer.textContent();
   expect(length).toMatch(/^1:50:\d\d$/);
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
-  const row = page.getByRole('list', { name: 'Today' }).getByRole('link');
-  await expect(row).toContainText('Squat');
+  const row = page.getByRole('region', { name: 'Done today' }).getByRole('link');
   await expect(row).not.toContainText('In progress');
   await expect(row).toContainText('1 h 50 min'); // its length, start to last change
 
@@ -243,11 +236,14 @@ test('pauses the timer at the last change, and ends the workout two hours after 
   await expect(timer).toHaveText(length!);
 });
 
-test('keeps an exercise note, shown as grey "Add note" while empty', async ({ page }) => {
+test('keeps an exercise note, added from its menu', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');
+  await expect(page.getByLabel('Note for Squat')).toHaveCount(0);
+  await page.getByRole('button', { name: 'More for Squat' }).click();
+  await page.getByRole('menuitem', { name: 'Add note' }).click();
   const note = page.getByLabel('Note for Squat');
-  await expect(note).toHaveAttribute('placeholder', 'Add note');
+  await expect(note).toBeFocused();
   await note.fill('Belt from set 3');
   await note.blur();
   await reloadSaved(page);
@@ -258,6 +254,8 @@ test('grows a note with its text, and wraps a long workout name', async ({ page 
   await page.setViewportSize({ width: 320, height: 700 });
   await startWorkout(page);
   await addExercise(page, 'Bench press');
+  await page.getByRole('button', { name: 'More for Bench press' }).click();
+  await page.getByRole('menuitem', { name: 'Add note' }).click();
   const note = page.getByLabel('Note for Bench press');
   const oneLine = (await note.boundingBox())!.height;
   await note.fill('Pause each rep at the chest, elbows tucked, slow on the way down');
@@ -265,7 +263,7 @@ test('grows a note with its text, and wraps a long workout name', async ({ page 
   await expect.poll(async () => (await note.boundingBox())!.height).toBeGreaterThan(oneLine * 1.5);
   await expect.poll(() => note.evaluate((n) => n.scrollHeight <= n.clientHeight)).toBe(true);
 
-  const name = page.getByLabel('Workout name');
+  const name = page.getByLabel('Session name');
   await name.fill('Upper body with extra arm work');
   await name.press('Enter');
   await expect(name).not.toBeFocused();
@@ -277,6 +275,7 @@ test('deletes an exercise from its menu, and undo brings it back', async ({ page
   await startWorkout(page);
   await addExercise(page, 'Squat');
   await addExercise(page, 'Deadlift');
+  await openExercise(page, 'Squat');
   await page.getByRole('button', { name: 'More for Squat' }).click();
   await page.getByRole('menuitem', { name: 'Delete exercise' }).click();
   await expect(exercise(page, 'Squat')).toBeHidden();
@@ -319,12 +318,14 @@ test('keeps every card while notes are typed into a later one', async ({ page })
   await startWorkout(page);
   await addExercise(page, 'Bench press');
   await addExercise(page, 'Lat pulldown');
+  await page.getByRole('button', { name: 'More for Lat pulldown' }).click();
+  await page.getByRole('menuitem', { name: 'Add note' }).click();
   await page.getByLabel('Note for Lat pulldown').pressSequentially('Wide grip');
   await page.getByLabel('Note for Lat pulldown').blur();
   await expect(exercise(page, 'Bench press')).toBeVisible();
   await expect(exercise(page, 'Lat pulldown')).toBeVisible();
   await reloadSaved(page);
-  await expect(page.getByLabel('Exercise name')).toHaveCount(2);
+  await expect(page.getByRole('list', { name: 'Exercises' }).locator(':scope > li')).toHaveCount(2);
 });
 
 test('drops a name not yet saved when undo is pressed', async ({ page }) => {
@@ -356,70 +357,72 @@ test('renames an exercise when the field is left', async ({ page }) => {
   await expect(page.getByLabel('Exercise name')).toHaveValue('Back squat');
 });
 
-test("shows today's workouts first, and lists today, a day picked or the whole month", async ({ page }) => {
+test("shows the session going on Today, and the calendar lists today, a day picked or the whole month", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
   await startWorkout(page);
-  await page.getByLabel('Workout name').fill('Upper A');
+  await page.getByLabel('Session name').fill('Upper A');
   await addExercise(page, 'Bench press');
   await page.goto('/#/');
-  const today = page.getByRole('list', { name: 'Today' }).getByRole('link');
-  await expect(today).toContainText('Upper A');
+  const today = page.getByRole('region', { name: 'Upper A' });
   await expect(today).toContainText('Bench press');
   await expect(today).toContainText('In progress');
-  // Today picked to begin with
-  await expect(page.getByRole('heading', { name: '1 workout on Thu, Nov 26' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^1 workout on Thursday, November 26, today/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(today.getByRole('link', { name: 'Continue Upper A' })).toBeVisible();
+
+  // This week opens the calendar, today picked to begin with
+  await page.getByRole('link', { name: /^This week/ }).click();
+  await expect(page.getByRole('heading', { name: '1 session on Thu, Nov 26' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^1 session on Thursday, November 26, today/ })).toHaveAttribute('aria-pressed', 'true');
 
   // Nothing before the first workout's month. Later months, to plan workouts on
   await expect(page.getByRole('button', { name: 'Previous month' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Next month' })).toBeVisible();
 
   // The month's name lists the month, and stays on it when tapped again
-  const month = page.getByRole('button', { name: 'Show every workout in November' });
+  const month = page.getByRole('button', { name: 'Show every session in November' });
   await month.click();
-  await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Workouts' }).getByRole('link')).toContainText('Upper A');
+  await expect(page.getByRole('heading', { name: '1 session in November' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Sessions' }).getByRole('link')).toContainText('Upper A');
   await month.click();
-  await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '1 session in November' })).toBeVisible();
 
   // A day lists just that day, until "Whole month". One with nothing on it says so
   await page.getByRole('button', { name: /^Nothing on Friday, November 27/ }).click();
-  await expect(page.getByRole('heading', { name: 'No workouts on Fri, Nov 27' })).toBeVisible();
-  await page.getByRole('button', { name: /^1 workout on Thursday, November 26/ }).click();
-  await expect(page.getByRole('heading', { name: '1 workout on Thu, Nov 26' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No sessions on Fri, Nov 27' })).toBeVisible();
+  await page.getByRole('button', { name: /^1 session on Thursday, November 26/ }).click();
+  await expect(page.getByRole('heading', { name: '1 session on Thu, Nov 26' })).toBeVisible();
   await page.getByRole('button', { name: 'Whole month' }).click();
-  await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '1 session in November' })).toBeVisible();
 
   // Another month lists it whole. Back to this one, today again
   await page.getByRole('button', { name: 'Next month' }).click();
-  await expect(page.getByRole('heading', { name: 'No workouts in December' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No sessions in December' })).toBeVisible();
   await page.getByRole('button', { name: 'Previous month' }).click();
-  await expect(page.getByRole('heading', { name: '1 workout on Thu, Nov 26' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '1 session on Thu, Nov 26' })).toBeVisible();
 });
 
 test('lists a day with two workouts on its own, and the same day again keeps it', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
   for (const name of ['Morning', 'Evening']) {
     await page.goto('/#/');
-    await page.getByRole('button', { name: 'New workout' }).click();
-    await page.getByLabel('Workout name').fill(name);
+    await newSession(page);
+    await page.getByLabel('Session name').fill(name);
     await addExercise(page, 'Squat');
   }
-  await page.goto('/#/');
-  await page.getByRole('button', { name: /^2 workouts on Thursday, November 26/ }).click();
-  await expect(page.getByRole('heading', { name: '2 workouts on Thu, Nov 26' })).toBeVisible();
-  await page.getByRole('button', { name: /^2 workouts on Thursday, November 26/ }).click();
-  await expect(page.getByRole('heading', { name: '2 workouts on Thu, Nov 26' })).toBeVisible();
+  await page.goto('/#/calendar');
+  await page.getByRole('button', { name: /^2 sessions on Thursday, November 26/ }).click();
+  await expect(page.getByRole('heading', { name: '2 sessions on Thu, Nov 26' })).toBeVisible();
+  await page.getByRole('button', { name: /^2 sessions on Thursday, November 26/ }).click();
+  await expect(page.getByRole('heading', { name: '2 sessions on Thu, Nov 26' })).toBeVisible();
 });
 
 test('links each workout by its day, and a second one that day by its number', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 26, 7, 30) });
   await page.goto('/#/');
-  await page.getByRole('button', { name: 'New workout' }).click();
+  await newSession(page);
   await expect(page).toHaveURL(/#\/2026-11-26$/);
   await addExercise(page, 'Squat');
   await page.goto('/#/');
-  await page.getByRole('button', { name: 'New workout' }).click();
+  await newSession(page);
   await expect(page).toHaveURL(/#\/2026-11-26\/2$/);
   await addExercise(page, 'Bench press');
 
@@ -428,10 +431,10 @@ test('links each workout by its day, and a second one that day by its number', a
   await page.goto('/#/2026-11-26/2');
   await expect(exercise(page, 'Bench press')).toBeVisible();
   await page.goto('/#/2026-11-26/3');
-  await expect(page.getByText('This workout is not on this device.')).toBeVisible();
+  await expect(page.getByText('This session is not on this device.')).toBeVisible();
 
-  await page.goto('/#/');
-  const links = page.getByRole('list', { name: 'Today' }).getByRole('link');
+  await page.goto('/#/calendar');
+  const links = page.getByRole('list', { name: 'Sessions' }).getByRole('link');
   await expect(links.nth(0)).toHaveAttribute('href', '#/2026-11-26/2');
   await expect(links.nth(1)).toHaveAttribute('href', '#/2026-11-26');
 });
@@ -447,9 +450,9 @@ test('opens back into a workout that is going', async ({ page }) => {
 
 test('drops a workout left with nothing in it', async ({ page }) => {
   await startWorkout(page);
-  await page.goBack(); // the browser's back, as there is no back link
-  await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Today' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('button', { name: 'Start a session' })).toBeVisible(); // still the first visit
+  await expect(page.getByRole('heading', { name: 'Last session' })).toHaveCount(0);
 });
 
 test('fits a set row on a 360 px wide phone', async ({ page }) => {
@@ -477,18 +480,18 @@ test.describe('on an iPhone', () => {
 
 test('shows undo on a workout only', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start a session' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'New workout' }).click();
+  await newSession(page);
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
-  await page.getByRole('button', { name: 'Options' }).click();
+  await page.goto('/#/settings');
   await expect(page.getByRole('button', { name: 'Redo' })).toHaveCount(0);
 });
 
 test('switches the theme from the app menu, and keeps it', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Options' }).click();
+  await openSettings(page);
   const dark = page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' });
   await expect(dark).toHaveAttribute('aria-pressed', 'false');
   await dark.click();
@@ -535,18 +538,15 @@ test('shows last time for an exercise, and a new one starts from it', async ({ p
   await startWorkout(page);
   await addExercise(page, 'squat');
   const card = exercise(page, 'squat');
-  // The best set shows; last time's sets only once asked for
-  await expect(card.locator('.best')).toHaveText(/^Best\s*8\s+×\s+60 kg$/);
-  await expect(card.locator('.last')).toHaveCount(0);
-  await card.getByRole('button', { name: 'Last time' }).click();
-  await expect(card.locator('.last')).toHaveText(/^\s*2 sets of 8\s*×\s*60 kg\s*$/);
+  // Last time's sets in one line under its name
+  await expect(card.locator('.last-line')).toHaveText('Last time · 2 sets of 8 × 60 kg');
   await expect(card.getByLabel('Set 1 weight in kg')).toHaveValue('60');
   await expect(card.getByLabel('Set 1 reps')).toHaveValue('8');
   await expect(card.getByLabel('Set 2 weight in kg')).toHaveValue('60');
   await expect(card.getByRole('list', { name: 'Sets of squat' }).locator(':scope > li')).toHaveCount(2);
 });
 
-test('opens last time for the one exercise tapped', async ({ page }) => {
+test("shows each exercise's own last time", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 23, 18, 0) });
   await startWorkout(page);
   for (const name of ['Squat', 'Deadlift']) {
@@ -560,22 +560,23 @@ test('opens last time for the one exercise tapped', async ({ page }) => {
   await page.clock.setSystemTime(new Date(2026, 10, 26, 18, 0));
   await startWorkout(page);
   for (const name of ['Squat', 'Deadlift']) await addExercise(page, name);
-  await exercise(page, 'Squat').getByRole('button', { name: 'Last time' }).click();
-  await expect(exercise(page, 'Squat').locator('.last')).toBeVisible();
-  await expect(exercise(page, 'Deadlift').locator('.last')).toHaveCount(0);
+  await expect(exercise(page, 'Deadlift').locator('.last-line')).toHaveText('Last time · 5 × 60 kg');
+  await openExercise(page, 'Squat');
+  await expect(exercise(page, 'Squat').locator('.last-line')).toHaveText('Last time · 5 × 60 kg');
+  await expect(exercise(page, 'Deadlift').locator('.last-line')).toHaveCount(0);
 });
 
-test('moves between Today, Plan and Exercises by the tab bar, which a workout hides', async ({ page }) => {
+test('moves between Today, Progress and Plan by the tab bar, which a session hides', async ({ page }) => {
   await page.goto('/');
   const tabs = page.getByRole('navigation', { name: 'Sections' });
   await expect(tabs.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
   await tabs.getByRole('link', { name: 'Plan' }).click();
-  await expect(page.getByRole('heading', { name: 'Blocks' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plan' })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
-  await tabs.getByRole('link', { name: 'Exercises' }).click();
-  await expect(page.getByRole('heading', { name: 'Exercises' })).toBeVisible();
+  await tabs.getByRole('link', { name: 'Progress' }).click();
+  await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
   await tabs.getByRole('link', { name: 'Today' }).click();
-  await page.getByRole('button', { name: 'New workout' }).click();
+  await newSession(page);
   await expect(page.getByRole('button', { name: 'Add exercise' })).toBeVisible();
   await expect(tabs).toHaveCount(0);
 });

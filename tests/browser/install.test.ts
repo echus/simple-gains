@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, startWorkout } from './helpers.ts';
+import { addExercise, openSettings, startWorkout } from './helpers.ts';
 
 // Installing the app, and using it with the network off
 
@@ -38,7 +38,7 @@ test('says how to install it in browsers without a prompt', async ({ page, userA
       : null;
   test.skip(!steps, 'A computer browser: its own prompt, or none');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Options' }).click();
+  await openSettings(page);
   await expect(page.getByRole('heading', { name: 'Install app' })).toBeVisible();
   await expect(page.getByText(steps!)).toBeVisible();
 });

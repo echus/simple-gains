@@ -9,6 +9,7 @@ import { addItem } from '$lib/workouts/items';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
 import { listSaved, newSaved } from '$lib/workouts/saved';
+import { archiveBlock, archiveSaved } from '$lib/workouts/blocks';
 import { newWorkout, planWorkout, updateWorkout } from '$lib/workouts/workouts';
 
 const ok = (p: Parsed) => {
@@ -170,8 +171,8 @@ describe('cardio', () => {
     const csv = await buildCsv('kg');
     const made = new Date(2026, 10, 20, 18, 5).toISOString();
     expect(csv.split('\n').slice(1)).toEqual([
-      `2026-11-20T18:05,Friday workout,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km,,,,,,,${made}`,
-      `2026-11-20T18:05,Friday workout,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,,,,,,,,${made}`,
+      `2026-11-20T18:05,Friday session,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km,,,,,,,${made},`,
+      `2026-11-20T18:05,Friday session,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,,,,,,,,${made},`,
     ]);
     await Promise.all([db.workouts.clear(), db.items.clear(), db.sets.clear()]);
     await importText(csv);
@@ -188,8 +189,8 @@ describe('cardio', () => {
     await db.items.update(item, { nameAsTyped: 'Swimming', exerciseId: 'swimming' });
     const [set] = await db.sets.where('itemId').equals(item).toArray();
     await updateSet(set.id, { seconds: 600, distance: 400, done: true });
-    expect((await buildCsv('kg')).split('\n')[1]).toMatch(/,10:00,400,m,{7}[^,]+$/);
-    expect((await buildCsv('lb')).split('\n')[1]).toMatch(/,10:00,437.45,yd,{7}[^,]+$/);
+    expect((await buildCsv('kg')).split('\n')[1]).toMatch(/,10:00,400,m,{7}[^,]+,$/);
+    expect((await buildCsv('lb')).split('\n')[1]).toMatch(/,10:00,437.45,yd,{7}[^,]+,$/);
     const parsed = ok(parseCsv(['date,exercise,weight,reps,time,distance,distance_unit', '2026-11-20,Swimming,,,10:00,400,m', '2026-11-20,Swimming,,,10:00,400,yd'].join('\n')));
     expect(parsed.workouts[0].items[0].sets.map((s) => s.distance)).toEqual([400, 365.76]);
   });
@@ -360,6 +361,25 @@ describe('templates and blocks', () => {
     expect([await templates(), await blocks()]).toEqual(before);
   });
 
+  it('keeps archived templates and blocks archived through a file', async () => {
+    const parsed = ok(parseCsv(PLAN));
+    await commitImport(await planImport(parsed.workouts, parsed.errors, parsed.blocks), new Map());
+    const lower = (await db.workouts.toArray()).find((w) => w.saved && w.name === 'Lower A')!;
+    await archiveSaved(lower.id, true);
+    await archiveBlock((await db.blocks.toArray())[0].id, true);
+    const csv = await buildCsv('kg');
+    await Promise.all([db.workouts.clear(), db.items.clear(), db.sets.clear(), db.blocks.clear(), db.exercises.clear(), db.aliases.clear()]);
+    const back = ok(parseCsv(csv));
+    expect(back.errors).toEqual([]);
+    await commitImport(await planImport(back.workouts, back.errors, back.blocks), new Map());
+    const saved = (await db.workouts.filter((w) => !!w.saved).toArray()).map((w) => [w.name, !!w.archived]).sort();
+    expect(saved).toEqual([
+      ['Lower A', true],
+      ['Upper A', false],
+    ]);
+    expect(await db.blocks.toArray()).toMatchObject([{ name: 'Strength', start: '', archived: true }]);
+  });
+
   it('reads a block with no start as inactive, and exports it the same', async () => {
     const parsed = ok(parseCsv([PLAN.split('\n').slice(0, 5).join('\n'), 'block,,Upper A,,,,,,,,,Someday,,3,Tue'].join('\n')));
     expect(parsed.errors).toEqual([]);
@@ -367,7 +387,7 @@ describe('templates and blocks', () => {
     expect(await commitImport(await planImport(parsed.workouts, parsed.errors, parsed.blocks), new Map())).toMatchObject({ blocksAdded: 1 });
     expect(await blocks()).toEqual([['Someday', '', 3, [[2, 'Upper A']]]]);
     expect(await db.workouts.filter((w) => !!w.blockId).count()).toBe(0);
-    expect((await buildCsv('kg')).split('\n').at(-1)).toMatch(/^,Upper A,,,,,,,,,,,,,,block,,Someday,,3,Tue,\d{4}-.+Z$/);
+    expect((await buildCsv('kg')).split('\n').at(-1)).toMatch(/^,Upper A,,,,,,,,,,,,,,block,,Someday,,3,Tue,\d{4}-.+Z,$/);
   });
 
   it('keeps when templates and blocks were made, lists them newest first, and moves an existing one earlier', async () => {

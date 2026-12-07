@@ -14,7 +14,7 @@
   let { points, label, unit }: { points: Point[]; label: string; unit: string } = $props();
 
   const HEIGHT = 168;
-  const PAD = { top: 12, right: 10, bottom: 22, left: 40 };
+  const PAD = { top: 12, right: 16, bottom: 22, left: 40 };
   let width = $state(320);
 
   const time = (d: string) => new Date(`${d}T12:00`).getTime();
@@ -25,6 +25,7 @@
   // The values' range with a little room, never flat
   const range = $derived.by(() => {
     const vs = points.map((p) => p.value);
+    const positive = Math.min(...vs) >= 0;
     let lo = Math.min(...vs);
     let hi = Math.max(...vs);
     if (hi - lo < 1) {
@@ -32,7 +33,8 @@
       hi += 2.5;
     }
     const pad = (hi - lo) * 0.1;
-    return { lo: lo - pad, hi: hi + pad };
+    // Values that are all 0 or more: the axis never goes below 0
+    return { lo: positive ? Math.max(0, lo - pad) : lo - pad, hi: hi + pad };
   });
 
   const x = (t: number) => PAD.left + ((t - x0) / Math.max(x1 - x0, 1)) * (width - PAD.left - PAD.right);

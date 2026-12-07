@@ -4,7 +4,24 @@ import { expect, type Page } from '@playwright/test';
 
 export async function startWorkout(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'New workout' }).click();
+  await newSession(page);
+}
+
+/**
+ * Starts an empty session from Today, whatever it shows: Start a session on a first visit, Start
+ * empty under the workouts with nothing planned, or Start empty in Other workout's menu.
+ */
+export async function newSession(page: Page) {
+  const first = page.getByRole('button', { name: 'Start a session' });
+  const empty = page.getByRole('button', { name: 'Start empty' });
+  const other = page.getByRole('button', { name: 'Other workout' });
+  await expect(first.or(empty).or(other).first()).toBeVisible();
+  if (await first.isVisible()) await first.click();
+  else if (await empty.isVisible()) await empty.click();
+  else {
+    await other.click();
+    await page.getByRole('menuitem', { name: 'Start empty' }).click();
+  }
   await expect(page.getByRole('button', { name: 'Add exercise' })).toBeVisible();
 }
 
@@ -43,26 +60,52 @@ export async function reloadSaved(page: Page) {
 }
 
 /**
- * Makes a template from the list: on Plan, Workout templates, New workout template. Each exercise
- * with the weight and reps of its first set - a range like "10-12" too. Ends back on Plan.
+ * Makes a workout (a template) from Plan: Workouts, New workout. Each exercise with the weight and
+ * reps of its first set - a range like "10-12" too. Ends back on Plan.
  */
 export async function makeTemplate(page: Page, name: string, exercises: [string, string, string][]) {
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
-  await page.getByRole('button', { name: 'New workout template' }).click();
-  await page.getByLabel('Workout template name').fill(name);
+  await page.getByRole('button', { name: 'Workouts', exact: true }).click();
+  await page.getByRole('button', { name: 'New workout' }).click();
+  await page.getByLabel('Workout name').fill(name);
   for (const [called, weight, reps] of exercises) {
     await addExercise(page, called);
     await exercise(page, called).getByLabel('Set 1 weight in kg').fill(weight);
     await exercise(page, called).getByLabel('Set 1 reps').fill(reps);
   }
   await page.getByRole('link', { name: 'Done' }).click();
-  await expect(page.getByRole('list', { name: 'Workout templates' })).toContainText(name);
+  await expect(page.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
 }
 
-/** Adds a template to a day of the block being made: a tap in the day's empty space, its name typed, Enter. */
+/** Adds a workout to a day of the block being made: the + at the day's end, then the workout. */
 export async function addToDay(page: Page, day: string, template: string) {
-  await page.getByRole('button', { name: `Add a workout template on ${day}` }).click();
-  await page.getByLabel(`Find a workout template for ${day}`).fill(template);
-  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: `Add a workout on ${day}` }).click();
+  await page.getByRole('menu', { name: `Workouts for ${day}` }).getByRole('menuitem', { name: template, exact: true }).click();
   await expect(page.getByRole('listitem', { name: day })).toContainText(template);
+}
+
+/** Opens the month's calendar, from any screen. */
+export async function openCalendar(page: Page) {
+  await page.evaluate(() => (location.hash = '#/calendar'));
+  await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
+}
+
+/** Opens an exercise folded in a session: only one is open at a time. */
+export async function openExercise(page: Page, name: string) {
+  const open = exercise(page, name).getByRole('button', { name: `Open ${name}`, exact: true });
+  if (await open.isVisible()) await open.click();
+  await expect(exercise(page, name).getByLabel('Exercise name')).toBeVisible();
+}
+
+/** Goes to a tab, from any screen. In the page, so what the app keeps while open stays. */
+export async function toTab(page: Page, name: 'Today' | 'Progress' | 'Plan') {
+  const hash = { Today: '#/', Progress: '#/e', Plan: '#/plan' }[name];
+  await page.evaluate((h) => (location.hash = h), hash);
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+}
+
+/** Opens Settings, from any screen. */
+export async function openSettings(page: Page) {
+  await page.evaluate(() => (location.hash = '#/settings'));
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 }

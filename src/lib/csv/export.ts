@@ -59,6 +59,7 @@ export async function buildCsv(unit: Unit): Promise<string> {
             distance_unit: s.distance == null ? '' : distanceUnit,
             created_at: w.createdAt,
             ...(template && { row_type: 'template' }),
+            ...(template && w.archived && { archived: 'true' }),
             ...(range && { reps_max: formatNumber(s.repsMax!) }),
           });
           firstOfItem = false;
@@ -84,7 +85,7 @@ export async function buildCsv(unit: Unit): Promise<string> {
 
     // Blocks by start: a row for each day, or one with no day for a block of rest
     for (const b of (await db.blocks.toArray()).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))) {
-      const block = { row_type: 'block', block: b.name, block_start: b.start, block_weeks: String(b.weeks), created_at: b.createdAt };
+      const block = { row_type: 'block', block: b.name, block_start: b.start, block_weeks: String(b.weeks), created_at: b.createdAt, ...(b.archived && { archived: 'true' }) };
       const days = b.days.filter((d) => names.has(d.from));
       if (!days.length) rows.push(block);
       for (const d of days) rows.push({ ...block, weekday: WEEKDAYS[d.weekday - 1], workout: names.get(d.from)! });

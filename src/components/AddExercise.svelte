@@ -6,7 +6,8 @@
 
   // Adds an empty exercise and puts the caret in its name. The name is matched once it's left
   // (see ExerciseCard)
-  let { workoutId }: { workoutId: string } = $props();
+  // onadd: told the new exercise's id, so the session opens it
+  let { workoutId, onadd }: { workoutId: string; onadd?: (itemId: string) => void } = $props();
 
   // Safari on iPhone opens the keyboard only for a field focused in the tap itself. So the tap
   // focuses this hidden one at once, and focus moves on to the new name once it's on screen:
@@ -16,6 +17,7 @@
   async function add() {
     holder?.focus();
     const id = await edit(workoutId, () => addItem(workoutId));
+    onadd?.(id);
     focusName(id);
   }
 
@@ -38,23 +40,35 @@
 </script>
 
 <div class="row">
-  <button class="action add" onclick={add}><Icon svg={ui.plus} size={12} />Add exercise</button>
+  <button class="add" onclick={add}><Icon svg={ui.plus} size={14} />Add exercise</button>
   <input class="holder" bind:this={holder} tabindex="-1" aria-hidden="true" autocomplete="off" />
 </div>
 
 <style>
-  /* Under the exercises on the page, its pill at the left like Add set */
+  /* Under the exercises, quiet words across the page */
   .row {
     position: relative;
     display: flex;
-    padding: 12px 0;
+    justify-content: center;
+    padding: 8px 0;
   }
 
-  /* A pill (.action, app.css), as the buttons in Dumb Tasks' menus */
   .add {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .add:hover {
+    color: var(--text);
   }
 
   /* Out of sight, but focusable (not display: none) */

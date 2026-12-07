@@ -12,9 +12,9 @@
   import { distanceShown, toShown } from '$lib/units';
   import type { WorkoutSet } from '$lib/types';
 
-  // One exercise's history: its best set, a chart over time, and every session newest first.
-  // A session opens its workout. Warm-ups and sets never ticked are grey (see SPEC "History").
-  // Cardio has no best, and its chart is each session's total time or distance
+  // One exercise's progress: its best set and how far it has come, a chart over time, and every
+  // session newest first with its top set. A session opens it. Cardio has no best, and its chart
+  // is each session's total time or distance
 
   let { id }: { id: string } = $props();
 
@@ -75,7 +75,30 @@
   );
   const points = $derived(cardio ? cardioPoints : liftPoints);
 
-  const weight = (s: WorkoutSet) => (s.weight === null ? '–' : `${formatNumber(toShown(s.weight, unit))} ${unit}`);
+  // How far the best set's weight has come since the first session with one
+  const gain = $derived.by(() => {
+    const first = sessions.filter((s) => s.best).at(-1);
+    if (!best || !first || first.workout.date === best.date || !best.set.weight || best.set.weight <= 0) return null;
+    const change = toShown(best.set.weight - first.best!.weight!, unit)!;
+    return change > 0 ? { words: `+${formatNumber(change)} ${unit}`, since: formatDate(first.workout.date) } : null;
+  });
+
+  // Only sessions with something done, each with its top set: "8 × 72.5 kg", or for cardio its total
+  const done = $derived(sessions.filter((s) => s.sets.some((set) => set.done)));
+  function topOf(s: (typeof sessions)[number]): string {
+    if (cardio) {
+      const sets = s.sets.filter((set) => set.done);
+      return cardioText({ seconds: sum(sets, 'seconds') || null, distance: sum(sets, 'distance') || null }, distanceUnit);
+    }
+    if (!s.best) return '';
+    if (!s.best.weight) return `${s.best.reps} reps`;
+    const row = setRow(s.best, unit);
+    return `${row.reps} × ${row.weight}`;
+  }
+  const countOf = (s: (typeof sessions)[number]) => {
+    const n = s.sets.filter((set) => set.done && !set.isWarmup).length;
+    return `${n} ${n === 1 ? 'set' : 'sets'}`;
+  };
 
   async function open(workoutId: string) {
     const place = await placeInDay(workoutId);
@@ -85,13 +108,16 @@
 
 <main>
   {#if history}
+    <!-- The answer first: the best set, and how far it has come -->
     <header class="head">
-      <h2>{name}</h2>
+      <h1 class="page-title">{name}</h1>
       {#if best}
         {@const row = setRow(best.set, unit)}
-        <p class="best" title="On {formatDate(best.date)}">
-          <span class="label">Best</span>{row.reps} × {row.weight}
+        <p class="best">
+          <span class="best-set">{best.set.weight ? `${row.reps} × ${row.weight}` : `${row.reps} reps`}</span>
+          {#if gain}<span class="gain">{gain.words} since {gain.since}</span>{/if}
         </p>
+        <p class="when">Best set, on {formatDate(best.date)}</p>
       {/if}
     </header>
 
@@ -121,31 +147,20 @@
       </section>
     {/if}
 
-    {#if sessions.length}
-      <ul class="sessions" aria-label="Sessions">
-        {#each sessions as s (s.workout.id)}
-          <li>
-            <button class="card session" onclick={() => open(s.workout.id)}>
-              <span class="line">
-                <span class="date">{formatDate(s.workout.date)}</span>
-                <span class="workout">{s.workout.name}</span>
-              </span>
-              {#if s.names.some((n) => n !== name)}
-                <span class="typed">as “{s.names.join('”, “')}”</span>
-              {/if}
-              <span class="sets">
-                {#each s.sets as set (set.id)}
-                  <span class="set" class:quiet={!set.done || set.isWarmup}
-                    >{#if set.isWarmup}<span class="warm">{cardio ? 'Easy' : 'Warm up'}</span>{/if}{cardio
-                      ? cardioText(set, distanceUnit) || '–'
-                      : `${set.reps ?? '–'} × ${weight(set)}`}</span
-                  >
-                {/each}
-              </span>
-            </button>
-          </li>
-        {/each}
-      </ul>
+    {#if done.length}
+      <section aria-labelledby="sessions">
+        <h2 class="group-label" id="sessions">Sessions</h2>
+        <ul class="card rows" aria-label="Sessions">
+          {#each done as s (s.workout.id)}
+            <li>
+              <button class="session" onclick={() => open(s.workout.id)}>
+                <span class="side"><span class="date">{formatDate(s.workout.date)}</span><span class="quiet">{s.workout.name}</span></span>
+                <span class="side end"><span class="top">{topOf(s)}</span><span class="quiet">{cardio ? '' : countOf(s)}</span></span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
     {:else}
       <p class="empty">No sessions yet.</p>
     {/if}
@@ -157,106 +172,101 @@
     flex: 1;
     display: grid;
     align-content: start;
-    gap: 8px;
+    gap: 16px;
     padding: 0 0 64px;
   }
 
-  /* Straight on the page, as a workout's details */
   .head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 12px 10px;
+    display: grid;
+    gap: 4px;
+    padding: 0 4px;
   }
 
-  h2 {
+  .head p {
     margin: 0;
-    font-family: var(--font-title);
-    font-variation-settings: var(--title-opsz);
-    font-size: 1rem;
-    font-weight: 500;
   }
 
   .best {
-    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 
-  .label {
-    margin-right: 6px;
+  .best-set {
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+
+  .gain {
+    color: var(--done-ink);
+    font-weight: 600;
+  }
+
+  .when {
     color: var(--muted);
-    font-weight: 500;
+    font-size: 0.875rem;
   }
 
-  /* White panels, as the exercises on the workout screen */
   .panel {
     display: grid;
     gap: 10px;
-    padding: 12px;
+    padding: 14px 12px 10px;
   }
 
   .switch {
     justify-self: start;
   }
 
-  .sessions {
+  section {
     display: grid;
     gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
   .session {
-    display: grid;
-    gap: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
-    padding: 12px;
+    min-height: 60px;
+    padding: 8px 16px;
+    border: none;
+    background: none;
     color: inherit;
+    font-size: 1rem;
     text-align: left;
     cursor: pointer;
   }
 
   .session:hover {
-    background: color-mix(in srgb, var(--text) 4%, var(--surface));
+    background: var(--tint-focus);
   }
 
-  .line {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
+  .side {
+    min-width: 0;
+    display: grid;
   }
 
-  .date {
-    font-weight: 500;
-  }
-
-  .workout,
-  .typed {
-    color: var(--muted);
-  }
-
-  .sets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 14px;
+  .end {
+    flex: none;
+    justify-items: end;
     font-variant-numeric: tabular-nums;
   }
 
-  /* Warm-ups and sets never ticked */
-  .quiet {
-    color: var(--muted);
+  .date,
+  .top {
+    font-weight: 600;
   }
 
-  .warm {
-    margin-right: 5px;
-    font-size: 0.8rem;
+  .quiet {
+    color: var(--muted);
+    font-size: 0.875rem;
   }
 
   .empty {
-    padding: 0 12px;
+    padding: 0 4px;
     color: var(--muted);
   }
 </style>

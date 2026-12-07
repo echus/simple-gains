@@ -32,7 +32,7 @@ describe('newWorkout', () => {
     const at = new Date(2026, 10, 26, 23, 30);
     const workout = await db.workouts.get(await newWorkout(at));
     expect(workout).toMatchObject({ date: '2026-11-26', time: '23:30', notes: '', lastActivityAt: at.toISOString() });
-    expect(workout!.name).toBe(`${at.toLocaleDateString(undefined, { weekday: 'long' })} workout`);
+    expect(workout!.name).toBe(`${at.toLocaleDateString(undefined, { weekday: 'long' })} session`);
   });
 });
 
@@ -82,6 +82,12 @@ describe('a template', () => {
     // Only as a template: no date, so no logged workout
     expect((await buildCsv('kg')).split('\n').slice(1).filter(Boolean).map((r) => r.split(',')[0] + '|' + r.split(',')[15])).toEqual(['|template']);
     expect((await listSaved()).map((s) => [s.workout.name, s.exerciseNames])).toEqual([['Upper A', ['Squat']]]);
+  });
+
+  it('goes when left with the name it started with - "Sunday workout" from before too', async () => {
+    const id = await newWorkout(new Date(2026, 10, 29, 18, 0));
+    await updateWorkout(id, { name: 'Sunday workout' });
+    expect(await dropIfEmpty(id)).toBe(true);
   });
 
   it('goes when left empty, and stays once named', async () => {

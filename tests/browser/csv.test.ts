@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { addExercise, startWorkout } from './helpers.ts';
+import { addExercise, openCalendar, openSettings, startWorkout } from './helpers.ts';
 
-// Export to and import from a CSV file through the Options menu
+// Export to and import from a CSV file through Settings
 
 async function chooseFile(page: Page, name: string, text: string) {
-  await page.getByRole('button', { name: 'Options' }).click();
+  await openSettings(page);
   await page.getByLabel('CSV file to import').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 }
 
@@ -23,14 +23,14 @@ async function loggedSquat(page: Page) {
 test('exports every workout to a CSV file, as a download where files can\'t be shared', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }));
   await loggedSquat(page);
-  await page.getByRole('button', { name: 'Options' }).click();
+  await openSettings(page);
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
   expect(download.suggestedFilename()).toBe('simple-gains-2026-11-20.csv');
   const text = await readFile((await download.path())!, 'utf8');
   const [header, row, ...rest] = text.split('\n');
-  expect(header).toBe('date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,workout_notes,time,distance,distance_unit,row_type,reps_max,block,block_start,block_weeks,weekday,created_at');
+  expect(header).toBe('date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,workout_notes,time,distance,distance_unit,row_type,reps_max,block,block_start,block_weeks,weekday,created_at,archived');
   // Made when it started, as an ISO timestamp
-  expect(row).toMatch(/^2026-11-20T18:05,Friday workout,Squat,barbell_back_squat,1,100,kg,5,false,,true,,,,,,,,,,,2026-11-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  expect(row).toMatch(/^2026-11-20T18:05,Friday session,Squat,barbell_back_squat,1,100,kg,5,false,,true,,,,,,,,,,,2026-11-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z,$/);
   expect(rest).toEqual([]);
 });
 
@@ -40,16 +40,17 @@ test('imports a file after a summary, and adds nothing the second time', async (
   const csv = 'date,workout,exercise,weight,reps\n2026-11-20T18:05,Upper A,Bench press,60,8\n2026-11-20T18:05,Upper A,Bench press,60,8\n2026-11-20T18:05,Upper A,Bench press,bad,8\n';
   await chooseFile(page, 'old.csv', csv);
   const summary = page.getByRole('region', { name: 'Summary' });
-  await expect(summary).toContainText('2 sets across 1 workout');
+  await expect(summary).toContainText('2 sets across 1 session');
   await expect(summary).toContainText('1 row with errors, left out');
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await expect(page.getByText('Imported 2 sets across 1 workout.')).toBeVisible();
-  await page.getByRole('button', { name: 'Back to workouts' }).click();
-  await page.getByRole('button', { name: 'Show every workout in November' }).click();
-  await expect(page.getByRole('list', { name: 'Workouts' })).toContainText('Upper A');
+  await expect(page.getByText('Imported 2 sets across 1 session.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to Today' }).click();
+  await openCalendar(page);
+  await page.getByRole('button', { name: 'Show every session in November' }).click();
+  await expect(page.getByRole('list', { name: 'Sessions' })).toContainText('Upper A');
 
   await chooseFile(page, 'old.csv', csv);
-  await expect(summary).toContainText('0 sets across 1 workout');
+  await expect(summary).toContainText('0 sets across 1 session');
   await expect(summary).toContainText('2 sets already here, left out.');
   await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
 });
@@ -64,14 +65,14 @@ test('asks about a name that may be a logged exercise', async ({ page }) => {
   await page.goto('/');
   await chooseFile(page, 'a.csv', 'date,exercise,weight,reps\n2026-11-19,Dumbbell shoulder press,20,10\n');
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await page.getByRole('button', { name: 'Back to workouts' }).click();
+  await page.getByRole('button', { name: 'Back to Today' }).click();
   await chooseFile(page, 'b.csv', 'date,exercise,weight,reps\n2026-11-20,shoulder press,22,10\n');
   const ask = page.getByRole('group', { name: 'Which exercise is shoulder press?' });
   await expect(ask.getByRole('button', { name: 'Its own exercise' })).toHaveAttribute('aria-pressed', 'true');
   await ask.getByRole('button', { name: 'Dumbbell shoulder press' }).click();
   await expect(ask.getByRole('button', { name: 'Dumbbell shoulder press' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await expect(page.getByText('Imported 1 set across 1 workout.')).toBeVisible();
+  await expect(page.getByText('Imported 1 set across 1 session.')).toBeVisible();
 });
 
 test('hands the file to the share sheet where files can be shared', async ({ page }) => {
@@ -84,7 +85,7 @@ test('hands the file to the share sheet where files can be shared', async ({ pag
     });
   });
   await loggedSquat(page);
-  await page.getByRole('button', { name: 'Options' }).click();
+  await openSettings(page);
   await page.getByRole('button', { name: 'Export CSV' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { shared?: string }).shared)).toContain('simple-gains-2026-11-20.csv\ndate,workout');
 });

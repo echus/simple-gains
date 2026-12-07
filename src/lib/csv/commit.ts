@@ -95,7 +95,7 @@ async function exerciseFor(entry: NameEntry, picks: Picks): Promise<string> {
 async function writeTemplate(pw: ParsedWorkout, idFor: Map<string, string>, created: Date): Promise<string> {
   const at = created.toISOString();
   const id = ulid(created.getTime());
-  await db.workouts.add({ id, date: '', time: null, name: pw.name, notes: pw.notes, createdAt: at, updatedAt: at, lastActivityAt: at, planned: true, saved: true });
+  await db.workouts.add({ id, date: '', time: null, name: pw.name, notes: pw.notes, createdAt: at, updatedAt: at, lastActivityAt: at, planned: true, saved: true, ...(pw.archived && { archived: true }) });
   let itemPosition: string | null = null;
   for (const pi of pw.items) {
     itemPosition = generateKeyBetween(itemPosition, null);
@@ -156,7 +156,7 @@ async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
     }
     // Saving plans its workouts from today, as a block saved in the app does
     const createdAt = pb.createdAt ?? new Date(now.getTime() + order++).toISOString();
-    await saveBlock({ name: pb.name, start, weeks: pb.weeks, days: pb.days.map((d) => ({ weekday: d.weekday, from: templateId.get(d.template)! })), createdAt }, now);
+    await saveBlock({ name: pb.name, start: pb.archived ? '' : start, weeks: pb.weeks, days: pb.days.map((d) => ({ weekday: d.weekday, from: templateId.get(d.template)! })), createdAt, archived: pb.archived }, now);
     outcome.blocksAdded++;
   }
 

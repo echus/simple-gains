@@ -20,10 +20,10 @@
     blocks: Block[];
     first: string; // the first month to step back to
     today: string; // YYYY-MM-DD
-    listed: boolean; // the whole month's workouts listed under it
+    listed: boolean; // the whole month's sessions listed under it
     show: (month: string) => void;
     pick: (day: string) => void;
-    list: () => void; // the month's name tapped: its workouts listed
+    list: () => void; // the month's name tapped: its sessions listed
   }
 
   let { month, picked, counts, plannedDays, blocks, first, today, listed, show, pick, list }: Props = $props();
@@ -56,7 +56,7 @@
     </button>
     <!-- The month's name lists the whole month, or hides the list -->
     <h2 class="month-heading">
-      <button class="month" aria-label="Show every workout in {monthLabel(month)}" aria-pressed={listed} onclick={list}
+      <button class="month" aria-label="Show every session in {monthLabel(month)}" aria-pressed={listed} onclick={list}
         >{monthLabel(month)}</button
       >
     </h2>
@@ -81,7 +81,7 @@
           class:today={day === today}
           class:picked={day === picked}
           aria-pressed={day === picked}
-          aria-label="{n} {plannedDays.has(day) ? 'planned ' : ''}{n === 1 ? 'workout' : 'workouts'} on {dayLabel(day)}{day === today ? ', today' : ''}"
+          aria-label="{n} {plannedDays.has(day) ? 'planned ' : ''}{n === 1 ? 'session' : 'sessions'} on {dayLabel(day)}{day === today ? ', today' : ''}"
           onclick={() => pick(day)}>{Number(day.slice(8))}</button
         >
       {:else if day >= today}
