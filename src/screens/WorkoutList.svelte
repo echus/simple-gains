@@ -23,8 +23,8 @@
   import * as ui from '$lib/ui/icons';
 
   // Today first: the blocks running and their week, today's workouts, and the buttons to start
-  // or plan. Then a month's calendar. Under it, once asked for, that month's workouts newest
-  // first - or one day's, picked on the calendar. Each shows its name first with its length beside it - or, while it hasn't
+  // or plan. Then a month's calendar. Under it one day's workouts - today until another day is
+  // picked - or the whole month's, newest first. Each shows its name first with its length beside it - or, while it hasn't
   // ended, a green dot that it's in progress - its exercises under the name, and its day in a
   // small calendar block at the right
 
@@ -44,7 +44,9 @@
   const today = $derived(localDate(new Date(now)));
   const month = $derived(shown.month ?? monthOf(today));
   const inMonth = $derived((workouts ?? []).filter((w) => monthOf(w.workout.date) === month));
-  const listed = $derived(shown.day ? inMonth.filter((w) => w.workout.date === shown.day) : inMonth);
+  // The day picked on the calendar - today until another is - or none while the whole month is listed
+  const picked = $derived(shown.whole ? null : (shown.day ?? today));
+  const listed = $derived(picked ? inMonth.filter((w) => w.workout.date === picked) : inMonth);
 
   // Workouts on each day of the month, for the calendar, and the days with only planned ones
   const counts = $derived.by(() => {
@@ -63,20 +65,21 @@
   // Back as far as the first workout (newest first, so the last one)
   const first = $derived(workouts?.length ? monthOf(workouts.at(-1)!.workout.date) : monthOf(today));
 
+  // Back to this month: today picked again. Another month: listed whole
   function show(m: string) {
     shown.month = m === monthOf(today) ? null : m;
     shown.day = null;
+    shown.whole = m !== monthOf(today);
   }
 
-  // A day lists just its workouts, until the same day again or "Whole month"
+  // A day lists just its workouts, until another day, the month's name or "Whole month"
   function pickDay(day: string) {
-    shown.day = shown.day === day ? null : day;
+    shown.day = day === today ? null : day;
+    shown.whole = false;
   }
 
-  // The month's name lists the whole month - or, listed already, hides it
   function listMonth() {
-    shown.listed = shown.day ? true : !shown.listed;
-    shown.day = null;
+    shown.whole = true;
   }
 
   // Today: the blocks running and their week, and today's workouts
@@ -90,15 +93,16 @@
   // "Thu, Nov 26"
   const shortDay = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
-  // "13 workouts in November", "1 workout on Thu, Nov 26", "1 planned workout on Mon, Dec 7"
-  // - planned when every one listed is
+  // "13 workouts in November", "1 workout on Thu, Nov 26", "1 planned workout on Mon, Dec 7",
+  // "No workouts on Tue, Dec 8" - planned when every one listed is
   const heading = $derived.by(() => {
     const n = listed.length;
     const planned = n > 0 && listed.every((w) => w.workout.planned);
     const what = n === 1 ? 'workout' : 'workouts';
-    if (!shown.day) return { n, planned, words: `${what} in ${monthLabel(month)}` };
+    const count = n || 'No';
+    if (!picked) return { n: count, planned, words: `${what} in ${monthLabel(month)}` };
     // Short, so "Whole month" fits beside it on a phone
-    return { n, planned, words: `${what} on ${shortDay(shown.day)}` };
+    return { n: count, planned, words: `${what} on ${shortDay(picked)}` };
   });
 
   // Sample workouts from a first visit, until the user starts one of their own
@@ -246,37 +250,29 @@
         <p class="rest">Rest day</p>
       {/if}
       {#if samples}
-        <p class="samples">Sample workouts to look around - tap a day on the calendar. They go when you start your own. <button class="text-button" onclick={removeSamples}>Remove now</button></p>
+        <p class="samples">These are sample workouts to show how the app works. Tap a day on the calendar to see one. They are deleted when you start your first workout. <button class="text-button" onclick={removeSamples}>Delete them now</button></p>
       {/if}
     </section>
 
     <section class="browse box" aria-label="Calendar">
       <MonthCalendar
         {month}
-        picked={shown.day}
+        {picked}
         {counts}
         {plannedDays}
         blocks={blocks.filter((b) => !running.includes(b))}
         {first}
         {today}
-        listed={shown.listed}
+        listed={shown.whole}
         {show}
         pick={pickDay}
         list={listMonth}
       />
 
-      <!-- Asked for: a day's workouts, or the month's. The eye goes to the number; the words after
-           are quieter -->
-      {#if shown.day || shown.listed}
-        <div class="listed">
+      <!-- A day's workouts, or the month's. The eye goes to the number; the words after are quieter -->
+      <div class="listed">
           <h2 id="listed"><span class="n">{heading.n}</span> {#if heading.planned}<span class="planned-word">planned</span>{' '}{/if}{heading.words}</h2>
-          {#if shown.day}<button
-              class="text-button"
-              onclick={() => {
-                shown.day = null;
-                shown.listed = true;
-              }}>Whole month</button
-            >{/if}
+          {#if picked}<button class="text-button" onclick={listMonth}>Whole month</button>{/if}
         </div>
         {#if listed.length}
           <ul class="cards" aria-label="Workouts">
@@ -285,7 +281,6 @@
             {/each}
           </ul>
         {/if}
-      {/if}
     </section>
   {/if}
 

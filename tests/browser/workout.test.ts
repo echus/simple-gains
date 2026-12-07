@@ -356,7 +356,7 @@ test('renames an exercise when the field is left', async ({ page }) => {
   await expect(page.getByLabel('Exercise name')).toHaveValue('Back squat');
 });
 
-test("shows today's workouts first, and lists a month or day only once asked", async ({ page }) => {
+test("shows today's workouts first, and lists today, a day picked or the whole month", async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
   await startWorkout(page);
   await page.getByLabel('Workout name').fill('Upper A');
@@ -366,27 +366,38 @@ test("shows today's workouts first, and lists a month or day only once asked", a
   await expect(today).toContainText('Upper A');
   await expect(today).toContainText('Bench press');
   await expect(today).toContainText('In progress');
-  await expect(page.getByRole('list', { name: 'Workouts' })).toHaveCount(0); // no list yet
+  // Today picked to begin with
+  await expect(page.getByRole('heading', { name: '1 workout on Thu, Nov 26' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^1 workout on Thursday, November 26, today/ })).toHaveAttribute('aria-pressed', 'true');
 
   // Nothing before the first workout's month. Later months, to plan workouts on
   await expect(page.getByRole('button', { name: 'Previous month' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Next month' })).toBeVisible();
 
-  // The month's name lists the month, and again hides it
-  await page.getByRole('button', { name: 'Show every workout in November' }).click();
+  // The month's name lists the month, and stays on it when tapped again
+  const month = page.getByRole('button', { name: 'Show every workout in November' });
+  await month.click();
   await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Workouts' }).getByRole('link')).toContainText('Upper A');
-  await page.getByRole('button', { name: 'Show every workout in November' }).click();
-  await expect(page.getByRole('list', { name: 'Workouts' })).toHaveCount(0);
+  await month.click();
+  await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
 
-  // A workout day lists just that day, until "Whole month"
+  // A day lists just that day, until "Whole month". One with nothing on it says so
+  await page.getByRole('button', { name: /^Nothing on Friday, November 27/ }).click();
+  await expect(page.getByRole('heading', { name: 'No workouts on Fri, Nov 27' })).toBeVisible();
   await page.getByRole('button', { name: /^1 workout on Thursday, November 26/ }).click();
   await expect(page.getByRole('heading', { name: '1 workout on Thu, Nov 26' })).toBeVisible();
   await page.getByRole('button', { name: 'Whole month' }).click();
   await expect(page.getByRole('heading', { name: '1 workout in November' })).toBeVisible();
+
+  // Another month lists it whole. Back to this one, today again
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.getByRole('heading', { name: 'No workouts in December' })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous month' }).click();
+  await expect(page.getByRole('heading', { name: '1 workout on Thu, Nov 26' })).toBeVisible();
 });
 
-test('lists a day with two workouts on its own, and the same day again hides it', async ({ page }) => {
+test('lists a day with two workouts on its own, and the same day again keeps it', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
   for (const name of ['Morning', 'Evening']) {
     await page.goto('/#/');
@@ -398,7 +409,7 @@ test('lists a day with two workouts on its own, and the same day again hides it'
   await page.getByRole('button', { name: /^2 workouts on Thursday, November 26/ }).click();
   await expect(page.getByRole('heading', { name: '2 workouts on Thu, Nov 26' })).toBeVisible();
   await page.getByRole('button', { name: /^2 workouts on Thursday, November 26/ }).click();
-  await expect(page.getByRole('list', { name: 'Workouts' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '2 workouts on Thu, Nov 26' })).toBeVisible();
 });
 
 test('links each workout by its day, and a second one that day by its number', async ({ page }) => {

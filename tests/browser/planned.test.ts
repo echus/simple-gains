@@ -13,8 +13,7 @@ test('plans from a template with a range of reps, and starts it on its day', asy
   // Not in the list of workouts, the calendar or the exercises logged
   await page.getByRole('link', { name: 'simple gains' }).click();
   await page.getByRole('button', { name: 'Show every workout in November' }).click();
-  await expect(page.getByText('0 workouts in November')).toBeVisible();
-  await page.getByRole('button', { name: 'Show every workout in November' }).click(); // hidden again
+  await expect(page.getByText('No workouts in November')).toBeVisible();
 
   await page.getByRole('link', { name: 'Plan', exact: true }).click();
   await page.getByRole('link', { name: 'New block' }).click();

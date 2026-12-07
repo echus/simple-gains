@@ -14,16 +14,16 @@
   // A line under the month names each training block in it
   interface Props {
     month: string; // YYYY-MM
-    picked: string | null; // the day listed on its own, if one is
+    picked: string | null; // the day listed on its own - none while the whole month is
     counts: Map<string, number>; // workouts on each day
     plannedDays: Set<string>; // the days with only planned workouts
     blocks: Block[];
     first: string; // the first month to step back to
     today: string; // YYYY-MM-DD
-    listed: boolean; // the month's workouts listed under it
+    listed: boolean; // the whole month's workouts listed under it
     show: (month: string) => void;
     pick: (day: string) => void;
-    list: () => void; // the month's name tapped: its workouts listed, or not
+    list: () => void; // the month's name tapped: its workouts listed
   }
 
   let { month, picked, counts, plannedDays, blocks, first, today, listed, show, pick, list }: Props = $props();
@@ -56,7 +56,7 @@
     </button>
     <!-- The month's name lists the whole month, or hides the list -->
     <h2 class="month-heading">
-      <button class="month" aria-label="Show every workout in {monthLabel(month)}" aria-pressed={listed && !picked} onclick={list}
+      <button class="month" aria-label="Show every workout in {monthLabel(month)}" aria-pressed={listed} onclick={list}
         >{monthLabel(month)}</button
       >
     </h2>
@@ -172,7 +172,8 @@
     white-space: nowrap;
   }
 
-  .month:hover {
+  .month:hover,
+  .month[aria-pressed='true'] {
     background: var(--tint-focus);
   }
 

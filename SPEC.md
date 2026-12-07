@@ -419,7 +419,7 @@ A first visit shows four workouts from the last two weeks - an upper and lower s
 heavier the second week - so the list, last time and history show what the app does.
 
 - Added once per device, and only with no workouts and no sync
-- A note over the list says what they are, with Remove now
+- A note in the Today box says what they are and when they go, with "Delete them now"
 - They go when the user starts a workout, connects sync or imports a CSV file
 - Fixed ids (`sample-1`), so two new devices that sync have one set
 - None in automated browsers (`navigator.webdriver`) - the browser tests start empty
@@ -526,6 +526,8 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a t
   name in, as a tag. The template found finishes the typing in grey - one whose name starts with
   what's typed, else one with it inside - and Enter or Tab adds it. The pill stays for another
   until focus leaves it. No list - the grey name is the only hint
+- The pill fills the rest of the day's row. Once what it shows does not fit there, it goes on a
+  row of its own across the day
 - Chips are dragged from one day to another - or moved a day at a time with the up and down
   arrows. The × on a chip takes it off. A template goes on a day once - its copies would be one
 
@@ -857,20 +859,22 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
 - Under New workout, in the same box, today's workouts, each opening it: planned first with
   "Start ›", then any under way with "Continue ›", then the done ones - a wash of the done
   green, and "Done · 52 min" in green. A day with none while a block runs says "Rest day"
-- The calendar's box has a month's calendar. Its workouts list under it in the same box only
-  once asked for: a day tapped, or the month's name. Its line naming blocks leaves out the ones
-  running - Today names them - in every month
+- The calendar's box has a month's calendar, with a list of its workouts under it in the same
+  box. Its line naming blocks leaves out the ones running - Today names them - in every month
 - New workout always starts a workout today, whatever day is picked
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at
   most 40px, with the month centred straight on the page - no panel behind it
 - Days with a workout are filled with a wash of the done green - today has a dot under its date and
-  days still to come are fainter. A tap on a workout day lists only that day, ringed in green -
-  the same day again hides the list. The month's name lists the whole month, and again hides
-  it. "Whole month" beside the line over a day's list lists the month. The month shown, and
-  whether its list is open, are kept while the app is open
+  days still to come are fainter
+- Under the calendar a list is always open - one day's workouts or the whole month's. Today is
+  picked to begin with. A tap on a workout day, or any day from today on, picks that day,
+  ringed in green. The same day again keeps it. The month's name, or "Whole month" beside the
+  line over a day's list, lists the whole month
+- Another month lists it whole. Back on this month, today is picked again. What is shown is
+  kept while the app is open
 - Over the list a line says how many and when, e.g. "10 workouts in November" or "2 workouts on
-  Wed, Nov 25". When every one listed is planned it says so, e.g. "1 planned workout on Mon,
+  Wed, Nov 25", or "No workouts on Tue, Dec 8". When every one listed is planned it says so, e.g. "1 planned workout on Mon,
   Dec 7" - "planned" in a dashed pill
 - Each workout is a card of its own, with a little room between. It leads with its name and its
   length just after it, e.g. "52 min", its exercises
