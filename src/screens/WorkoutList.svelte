@@ -18,7 +18,8 @@
   import { isSample, removeSamples } from '$lib/workouts/samples';
   import { shown } from '$lib/ui/calendar.svelte';
   import { go, planPath, workoutPath } from '$lib/ui/routes.svelte';
-  import { blockWeek } from '$lib/workouts/blocks';
+  import { blockWeek, planFromSaved } from '$lib/workouts/blocks';
+  import { listSaved, type SavedSummary } from '$lib/workouts/saved';
   import * as ui from '$lib/ui/icons';
 
   // Today first: the blocks running and their week, today's workouts, and the buttons to start
@@ -101,12 +102,30 @@
   // Sample workouts from a first visit, until the user starts one of their own
   const samples = $derived((workouts ?? []).some((w) => isSample(w.workout)));
 
-  async function start() {
+  // The templates, for the caret beside New workout: a copy of one, planned for today, starts
+  // on its first change as a block's copy does
+  let templates = $state.raw<SavedSummary[]>([]);
+  $effect(() => watch(listSaved, (read) => (templates = read)));
+  let picking = $state(false);
+  let picker = $state<HTMLElement>();
+
+  async function start(template?: string) {
+    picking = false;
     if (samples) await removeSamples();
-    const place = (await placeInDay(await newWorkout()))!;
+    const place = (await placeInDay(template ? await planFromSaved(template) : await newWorkout()))!;
     go(workoutPath(place.date, place.n));
   }
+
+  function onwindowclick(e: MouseEvent) {
+    if (picking && picker && !e.composedPath().includes(picker)) picking = false;
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (picking && e.key === 'Escape') picking = false;
+  }
 </script>
+
+<svelte:window onclick={onwindowclick} {onkeydown} />
 
 {#snippet card({ workout, exerciseNames }: WorkoutSummary, leaf: boolean)}
   {@const day = dayParts(workout.date)}
@@ -168,8 +187,27 @@
         <p class="rest">Rest day</p>
       {/if}
       <!-- The same whatever today holds. It always starts a workout today, whatever day is
-           picked below -->
-      <button class="action new" onclick={start}><Icon svg={ui.plus} size={14} />New workout</button>
+           picked below. With templates made, a caret at its right lists them, to start one -->
+      <div class="start" bind:this={picker}>
+        <div class="action split">
+          <button class="new" onclick={() => start()}><Icon svg={ui.plus} size={14} />New workout</button>
+          {#if templates.length}
+            <button class="caret" aria-label="Start from a workout template" title="Start from a workout template" aria-expanded={picking} onclick={() => (picking = !picking)}
+              ><Icon svg={ui.caretDown} size={14} /></button
+            >
+          {/if}
+        </div>
+        {#if picking}
+          <div class="menu-panel templates" role="menu" aria-label="Workout templates">
+            {#each templates as { workout, exerciseNames } (workout.id)}
+              <button class="menu-item" role="menuitem" onclick={() => start(workout.id)}>
+                <span class="template-name">{workout.name || 'Workout template'}</span>
+                {#if exerciseNames.length}<span class="template-exercises">{exerciseNames.join(', ')}</span>{/if}
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </div>
       {#if samples}
         <p class="samples">Sample workouts to look around - tap a day on the calendar. They go when you start your own. <button class="text-button" onclick={removeSamples}>Remove now</button></p>
       {/if}
@@ -264,14 +302,75 @@
     color: var(--muted);
   }
 
-  /* New workout across the page: a pill (.action, app.css), the same whatever today holds */
+  /* New workout across the page: a pill (.action, app.css), the same whatever today holds. With
+     templates, a caret at its right past a faint line, its menu under the pill */
+  .start {
+    position: relative;
+  }
+
+  .split {
+    display: flex;
+    padding: 0;
+  }
+
+  .split > button {
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
   .new {
+    flex: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
     padding: 10px 16px;
     font-size: 1rem;
+  }
+
+  .split > .caret {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    padding: 0 16px;
+    border-left: 1px solid var(--glow-ring);
+    color: var(--muted);
+  }
+
+  .split > .caret:hover,
+  .split > .caret[aria-expanded='true'] {
+    color: var(--accent);
+  }
+
+  /* As wide as the pill, each template's exercises quiet under its name */
+  .templates {
+    left: 0;
+    display: grid;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  .templates .menu-item {
+    display: grid;
+    gap: 1px;
+    padding: 8px 10px;
+  }
+
+  .template-name {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  .template-exercises {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-overflow: ellipsis;
   }
 
   .card.complete {

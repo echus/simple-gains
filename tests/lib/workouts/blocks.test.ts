@@ -1,7 +1,7 @@
 import '../reset';
 import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
-import { adoptSources, blockEnd, blockWeek, deleteBlock, deleteSaved, dropSavedIfEmpty, refreshCopies, saveBlock } from '$lib/workouts/blocks';
+import { adoptSources, blockEnd, blockWeek, deleteBlock, deleteSaved, dropSavedIfEmpty, planFromSaved, refreshCopies, saveBlock } from '$lib/workouts/blocks';
 import { newSaved } from '$lib/workouts/saved';
 import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
@@ -234,5 +234,26 @@ describe('saving again', () => {
     const after = await db.changes.toArray();
     // Only the block itself changed
     expect(after.filter((c) => !before.some((b) => JSON.stringify(b) === JSON.stringify(c))).map((c) => c.table)).toEqual(['blocks']);
+  });
+});
+
+describe('planFromSaved', () => {
+  it('plans a copy for today that starts on its first change, and that its template no longer changes', async () => {
+    const from = await upperA();
+    const id = await planFromSaved(from, NOW);
+    expect(await db.workouts.get(id)).toMatchObject({ date: '2026-11-29', name: 'Upper A', notes: '', planned: true, time: null });
+    expect((await db.workouts.get(id))!.blockId).toBeUndefined();
+    expect(await setsOf(id)).toMatchObject([{ weight: 60, reps: 8, done: false }]);
+    await updateWorkout(from, { name: 'Upper B' });
+    await refreshCopies(from, NOW);
+    expect((await db.workouts.get(id))!.name).toBe('Upper A');
+    const later = new Date(2026, 10, 29, 20, 5);
+    await markActivity(id, later);
+    expect(await db.workouts.get(id)).toMatchObject({ planned: false, time: '20:05' });
+  });
+
+  it("names a copy of an unnamed template after the day", async () => {
+    const id = await planFromSaved(await newSaved(), NOW);
+    expect((await db.workouts.get(id))!.name).not.toBe('');
   });
 });

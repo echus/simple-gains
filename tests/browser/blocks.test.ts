@@ -66,3 +66,20 @@ test('plans a block from a template, changes it, then deletes it', async ({ page
   await page.getByRole('link', { name: 'simple gains' }).click();
   await expect(page.getByRole('button', { name: /^Nothing on Monday,? December 7$/ })).toBeVisible();
 });
+
+test('starts a workout from a template with the caret beside New workout', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start from a workout template' })).toHaveCount(0);
+  await makeTemplate(page, 'Upper A', [['Squat', '100', '5']]);
+
+  await page.getByRole('link', { name: 'simple gains' }).click();
+  await page.getByRole('button', { name: 'Start from a workout template' }).click();
+  await page.getByRole('menuitem', { name: /Upper A/ }).click();
+  // Planned for today, with the template's exercises and sets, until a set changes
+  await expect(page.getByLabel('Workout name')).toHaveValue('Upper A');
+  await expect(page.getByLabel('Workout time')).toHaveText('Planned');
+  await expect(exercise(page, 'Squat').getByLabel('Set 1 weight in kg')).toHaveValue('100');
+  await exercise(page, 'Squat').getByLabel('Set 1 reps').fill('6');
+  await expect(page.getByLabel('Workout time')).not.toHaveText('Planned');
+});

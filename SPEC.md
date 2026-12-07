@@ -473,8 +473,9 @@ them. It is made from scratch with New template, never from a logged workout.
 src/lib/workouts/workouts.ts   a planned workout starting (markActivity)
 ```
 
-A copy of a template on a day, planned by a block (see Blocks). Its sets are what to aim
-for, none done.
+A copy of a template on a day, planned by a block (see Blocks) or for today from the caret
+beside New workout. Its sets are what to aim for, none done. A copy for today has the
+template's name and no block - its template changing later leaves it as it is.
 
 - `Workout.planned` - true until it starts. Its time is blank
 - A set with a range shows it grey in the empty reps field, e.g. "10–12". The set can be ticked
@@ -850,7 +851,9 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
   opening it: planned first with "Start ›", then any under way with "Continue ›", then the done
   ones - a wash of the done green, and "Done · 52 min" in green. A day with none while a block
   runs says "Rest day"
-- New workout comes after them, a pill across the page - the same whatever today holds
+- New workout comes after them, a pill across the page - the same whatever today holds. Once
+  there are templates a caret at its right lists them, each with its exercises. A tap on one
+  plans a copy of it for today and opens it
 - Then a month's calendar. Its workouts list under it only once asked for: a day tapped, or the
   month's name. Its line naming blocks leaves out the ones running - Today names them - in
   every month

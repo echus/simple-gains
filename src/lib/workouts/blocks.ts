@@ -2,7 +2,7 @@ import { generateKeyBetween } from 'fractional-indexing';
 import { ulid } from 'ulid';
 import { db } from '../db';
 import type { Block, Workout } from '../types';
-import { addDays, localDate, mondayOf } from './dates';
+import { addDays, defaultName, localDate, mondayOf } from './dates';
 import { byPosition } from './order';
 
 // Training blocks: a named run of weeks, the same each week - a template on some weekdays
@@ -80,6 +80,33 @@ async function planCopy(from: Workout, date: string, blockId: string, now: Date)
   };
   await db.workouts.add(workout);
   await writeCopy(from, workout.id);
+}
+
+/**
+ * Plans a copy of a template for today, by hand rather than by a block. Returns its id. It
+ * starts on its first change, as a block's copy does. Its name is the template's, or the day's
+ */
+export async function planFromSaved(savedId: string, now = new Date()): Promise<string> {
+  return db.transaction('rw', [db.workouts, db.items, db.sets], async () => {
+    const from = await db.workouts.get(savedId);
+    if (!from?.saved) throw new Error(`No template ${savedId}`);
+    const at = now.toISOString();
+    const date = localDate(now);
+    const workout: Workout = {
+      id: ulid(now.getTime()),
+      date,
+      time: null,
+      name: from.name.trim() || defaultName(date),
+      notes: '',
+      createdAt: at,
+      updatedAt: at,
+      lastActivityAt: at,
+      planned: true,
+    };
+    await db.workouts.add(workout);
+    await writeCopy(from, workout.id);
+    return workout.id;
+  });
 }
 
 /**
