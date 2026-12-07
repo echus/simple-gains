@@ -171,24 +171,17 @@
 
 <main>
   {#if workouts}
-    <!-- Today first, with one thing to do: today's workout to start or go on with, or a new
-         one. Plan and Exercises are in the tab bar -->
-    <section class="today" aria-labelledby="today">
+    <!-- Two boxes, for two different things. Today: something to do now - New workout, and
+         under it, joined to it in the same box, today's workouts to start or go on with. Then
+         the calendar, to look back over the workouts done and ahead at the ones planned, with
+         the day or month picked listed under it. Plan and Exercises are in the tab bar -->
+    <section class="today box" aria-labelledby="today">
       <div class="today-head">
         <h2 id="today">Today <span class="today-date">{shortDay(today)}</span></h2>
         {#each running as b (b.id)}
           <a class="running" href={planPath(b.id)}><span class="block-name">{b.name}</span> · week {blockWeek(b, today)} of {b.weeks}</a>
         {/each}
       </div>
-      {#if todays.length}
-        <ul class="cards" aria-label="Today">
-          {#each todays as summary (summary.workout.id)}
-            {@render card(summary, false)}
-          {/each}
-        </ul>
-      {:else if running.length}
-        <p class="rest">Rest day</p>
-      {/if}
       <!-- The same whatever today holds. It always starts a workout today, whatever day is
            picked below. With templates made, a caret at its right lists them, to start one -->
       <div class="start" bind:this={picker}>
@@ -211,46 +204,57 @@
           </div>
         {/if}
       </div>
+      {#if todays.length}
+        <ul class="cards" aria-label="Today">
+          {#each todays as summary (summary.workout.id)}
+            {@render card(summary, false)}
+          {/each}
+        </ul>
+      {:else if running.length}
+        <p class="rest">Rest day</p>
+      {/if}
       {#if samples}
         <p class="samples">Sample workouts to look around - tap a day on the calendar. They go when you start your own. <button class="text-button" onclick={removeSamples}>Remove now</button></p>
       {/if}
     </section>
 
-    <MonthCalendar
-      {month}
-      picked={shown.day}
-      {counts}
-      {plannedDays}
-      blocks={blocks.filter((b) => !running.includes(b))}
-      {first}
-      {today}
-      listed={shown.listed}
-      {show}
-      pick={pickDay}
-      list={listMonth}
-    />
+    <section class="browse box" aria-label="Calendar">
+      <MonthCalendar
+        {month}
+        picked={shown.day}
+        {counts}
+        {plannedDays}
+        blocks={blocks.filter((b) => !running.includes(b))}
+        {first}
+        {today}
+        listed={shown.listed}
+        {show}
+        pick={pickDay}
+        list={listMonth}
+      />
 
-    <!-- Asked for: a day's workouts, or the month's. The eye goes to the number; the words after
-         are quieter -->
-    {#if shown.day || shown.listed}
-      <div class="listed">
-        <h2 id="listed"><span class="n">{heading.n}</span> {#if heading.planned}<span class="planned-word">planned</span>{' '}{/if}{heading.words}</h2>
-        {#if shown.day}<button
-            class="text-button"
-            onclick={() => {
-              shown.day = null;
-              shown.listed = true;
-            }}>Whole month</button
-          >{/if}
-      </div>
-      {#if listed.length}
-        <ul class="cards" aria-label="Workouts">
-          {#each listed as summary (summary.workout.id)}
-            {@render card(summary, true)}
-          {/each}
-        </ul>
+      <!-- Asked for: a day's workouts, or the month's. The eye goes to the number; the words after
+           are quieter -->
+      {#if shown.day || shown.listed}
+        <div class="listed">
+          <h2 id="listed"><span class="n">{heading.n}</span> {#if heading.planned}<span class="planned-word">planned</span>{' '}{/if}{heading.words}</h2>
+          {#if shown.day}<button
+              class="text-button"
+              onclick={() => {
+                shown.day = null;
+                shown.listed = true;
+              }}>Whole month</button
+            >{/if}
+        </div>
+        {#if listed.length}
+          <ul class="cards" aria-label="Workouts">
+            {#each listed as summary (summary.workout.id)}
+              {@render card(summary, true)}
+            {/each}
+          </ul>
+        {/if}
       {/if}
-    {/if}
+    </section>
   {/if}
 
 </main>
@@ -261,12 +265,23 @@
     padding: 16px 0 64px;
   }
 
-  /* Over the calendar: Today's heading with the blocks running at its right, today's
-     workouts, and New workout */
+  /* A box each for Today and the calendar: the sheet's colour and faint edge on the page */
+  .box {
+    padding: 12px;
+    border: 1px solid var(--glow-ring);
+    border-radius: var(--radius-float);
+    background: var(--surface);
+  }
+
+  .box + .box {
+    margin-top: 16px;
+  }
+
+  /* Today's heading with the blocks running at its right, New workout, and today's workouts
+     just under it - one group */
   .today {
     display: grid;
-    gap: 10px;
-    margin-bottom: 28px;
+    gap: 8px;
   }
 
   .today-date {
@@ -389,50 +404,6 @@
     color: var(--muted);
     font-size: 0.9rem;
     font-weight: 500;
-  }
-
-  /* Over the calendar: Today's heading with the blocks running at its right, today's
-     workouts, and New workout */
-  .today {
-    display: grid;
-    gap: 10px;
-    margin-bottom: 28px;
-  }
-
-  .today-date {
-    margin-left: 4px;
-    color: var(--muted);
-    font-weight: 400;
-  }
-
-  .today-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 12px;
-    padding: 0 2px;
-  }
-
-  .today-head h2 {
-    color: var(--text);
-  }
-
-  .running {
-    color: var(--muted);
-    font-size: 0.9rem;
-    text-decoration: none;
-  }
-
-  .block-name {
-    color: var(--text);
-    font-weight: 500;
-  }
-
-  .rest {
-    margin: 0;
-    padding: 0 2px;
-    color: var(--muted);
   }
 
   /* Over the list: how many, and when. Plain above its sheet, as the bucket names in Dumb Tasks */

@@ -847,17 +847,18 @@ src/lib/exercises/region.ts          upper body, lower body or core for an exerc
 - A tab bar at the foot of the screen has the app's three places: Today (the home page), Plan and
   Exercises. It shows on those three pages only - a workout or an editor has the whole screen.
   New workout is not a tab - it is something to do, not a place
-- Today leads with one thing to do. Its heading - "Today Mon, Nov 30" - has each block running
-  at its right ("Hypertrophy · week 2 of 4", opening the block). Under it today's workouts, each
-  opening it: planned first with "Start ›", then any under way with "Continue ›", then the done
-  ones - a wash of the done green, and "Done · 52 min" in green. A day with none while a block
-  runs says "Rest day"
-- New workout comes after them, a pill across the page - the same whatever today holds. Once
+- The page is two boxes - Today for what to do now, then the calendar to look back and ahead
+- Today's box leads with its heading - "Today Mon, Nov 30" - with each block running at its
+  right ("Hypertrophy · week 2 of 4", opening the block)
+- Under the heading New workout, a pill across the box - the same whatever today holds. Once
   there are templates a caret at its right lists them, each with its exercises. A tap on one
   plans a copy of it for today and opens it
-- Then a month's calendar. Its workouts list under it only once asked for: a day tapped, or the
-  month's name. Its line naming blocks leaves out the ones running - Today names them - in
-  every month
+- Under New workout, in the same box, today's workouts, each opening it: planned first with
+  "Start ›", then any under way with "Continue ›", then the done ones - a wash of the done
+  green, and "Done · 52 min" in green. A day with none while a block runs says "Rest day"
+- The calendar's box has a month's calendar. Its workouts list under it in the same box only
+  once asked for: a day tapped, or the month's name. Its line naming blocks leaves out the ones
+  running - Today names them - in every month
 - New workout always starts a workout today, whatever day is picked
 - The calendar opens on this month. ‹ and › step back to the first workout's month and on to
   this one, with the month's name between them. Weeks run from Monday. The days are squares, at
