@@ -87,26 +87,6 @@
     padding: 0 0 32px;
   }
 
-  .search {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 0 14px;
-    border-radius: 12px;
-    background: var(--fill-quiet);
-    color: var(--muted);
-  }
-
-  .search input {
-    flex: 1;
-    min-width: 0;
-    border: none;
-    outline: none;
-    background: none;
-    color: var(--text);
-    font-size: 16px;
-  }
 
   section {
     display: grid;

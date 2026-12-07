@@ -174,10 +174,11 @@
   async function archive() {
     if (usedIn.length && confirming !== 'archive') return void (confirming = 'archive');
     closeMenu();
-    const name = loaded?.workout.name || 'workout';
-    await archiveSaved(id, true);
+    // Kept apart: once the screen goes, its id goes with it
+    const [savedId, name] = [id, loaded?.workout.name || 'workout'];
+    await archiveSaved(savedId, true);
     go(planPath());
-    showToast({ text: `Archived ${name}`, action: { label: 'Undo', run: () => archiveSaved(id, false) } });
+    showToast({ text: `Archived ${name}`, action: { label: 'Undo', run: () => archiveSaved(savedId, false) } });
   }
 
   // A session with exercises named: it can be kept as a workout, or update the one it came from

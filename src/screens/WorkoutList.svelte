@@ -3,13 +3,14 @@
   import OtherWorkoutMenu from '../components/OtherWorkoutMenu.svelte';
   import WeekStrip from '../components/WeekStrip.svelte';
   import { addDays, formatDate, formatDuration, localDate, mondayOf } from '$lib/workouts/dates';
-  import { dayNumbers, listWorkouts, loadWorkout, newWorkout, placeInDay, workoutLength, workoutState, type LoadedWorkout, type WorkoutSummary } from '$lib/workouts/workouts';
+  import { dayNumbers, listWorkouts, loadWorkout, workoutLength, workoutState, type LoadedWorkout, type WorkoutSummary } from '$lib/workouts/workouts';
+  import { startSession } from '$lib/ui/start';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
   import { isSample, removeSamples } from '$lib/workouts/samples';
   import { go, planPath, savedPath, workoutPath } from '$lib/ui/routes.svelte';
-  import { blockWeek, planFromSaved } from '$lib/workouts/blocks';
+  import { blockWeek } from '$lib/workouts/blocks';
   import { byLastDone, listSaved, newSaved, sourceOf, upNext, type SavedSummary } from '$lib/workouts/saved';
   import { plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
@@ -119,21 +120,8 @@
 
   const setCount = (sets: { done: boolean }[], going: boolean) => (going ? `${sets.filter((s) => s.done).length}/${sets.length} sets` : plural(sets.length, 'set'));
 
-  async function open(id: string) {
-    const place = (await placeInDay(id))!;
-    go(workoutPath(place.date, place.n));
-  }
-
-  /** Starts a workout today: a copy of it, planned, that starts on its first change. */
-  async function startWorkout(savedId: string) {
-    if (samples) await removeSamples();
-    await open(await planFromSaved(savedId));
-  }
-
-  async function startEmpty() {
-    if (samples) await removeSamples();
-    await open(await newWorkout());
-  }
+  const startWorkout = (savedId: string) => startSession(savedId);
+  const startEmpty = () => startSession();
 
   async function newSavedWorkout() {
     go(savedPath(await newSaved()));

@@ -5,8 +5,8 @@
   import { sync } from '$lib/sync/sync.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // The sync and backup menu, as in Dumb Tasks: a button in the header that shows how sync is
-  // going, and a panel to set it up (sync-menu/). The rest of the options are in AppMenu
+  // The sync and backup menu: a button in the header that shows how sync is going, and a
+  // popover to set it up (sync-menu/). The rest of the settings are on their own page
 
   let menu = $state<HTMLElement>();
   let open = $state(false);
@@ -34,7 +34,7 @@
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
 <div bind:this={menu}>
-  <button class="header-button" class:syncing={sync.syncing} class:attention aria-label={label} title={label} aria-expanded={open} onclick={() => (open = !open)}>
+  <button class="header-button" class:syncing={sync.syncing} class:on={connected && !attention} class:attention aria-label={label} title={label} aria-expanded={open} onclick={() => (open = !open)}>
     <Icon svg={ui.sync} size={18} />
   </button>
 
@@ -68,39 +68,41 @@
     }
   }
 
-  /* Signed out or failing: a small red dot on the icon */
+  /* How sync is going, a dot on the button: green synced, red when it needs a look, none off */
+  .header-button.on::after,
   .header-button.attention::after {
     content: '';
     position: absolute;
-    top: 8px;
-    right: 7px;
-    width: 6px;
-    height: 6px;
+    top: 10px;
+    right: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
+    background: var(--done);
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+
+  .header-button.attention::after {
     background: var(--danger);
   }
 
-  /* The panel's own look is in app.css (.menu-panel), shared with Options */
+  /* A popover under its button, as the menus are (app.css .menu-panel) */
   .panel {
     width: min(320px, calc(100vw - 2 * var(--gutter, 10px)));
-    padding: 4px 14px 14px;
+    padding: 14px;
     color: var(--muted);
     font-size: 0.9rem;
   }
 
-  /* A small heading, as Options */
   h2 {
-    margin: 0;
-    padding: 8px 0 10px;
-    color: var(--muted);
-    font-family: var(--font-title);
-    font-variation-settings: var(--title-opsz);
-    font-size: 0.85rem;
-    font-weight: 500;
+    margin: 0 2px 12px;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 600;
   }
 
   .panel :global(p) {
-    margin: 0 0 10px;
+    margin: 0 0 12px;
   }
 
   .panel :global(label) {
@@ -110,21 +112,35 @@
     font-size: 0.8rem;
   }
 
-  /* The buttons across the bottom, as in Dumb Tasks: the raised ones share the width, and a way
-     out (.text-button) keeps its own beside them */
+  /* The buttons side by side, the same width: the main one mint, a way out outlined */
   .panel :global(.actions) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     gap: 8px;
   }
 
+  .panel :global(.actions > .action),
+  .panel :global(.actions > .text-button) {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    text-decoration: none;
+  }
+
   .panel :global(.actions > .action) {
-    flex: 1;
+    border: none;
+    background: var(--action);
+    box-shadow: none;
+    color: var(--on-action);
+    font-weight: 600;
   }
 
   .panel :global(.actions > .text-button) {
-    margin-inline: 6px;
+    border: 1px solid var(--hairline-strong);
+    color: var(--muted);
+    font-weight: 500;
   }
 
   .panel :global(.error),
