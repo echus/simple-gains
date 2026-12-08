@@ -52,7 +52,8 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
 
   const row = page.getByRole('list', { name: 'Blocks' }).getByRole('link');
   await expect(row).toContainText('Hypertrophy');
-  await expect(row).toContainText('Starts Mon, Nov 30');
+  await expect(page.getByLabel('Hypertrophy starts')).toHaveValue('2026-11-30');
+  await expect(page.getByRole('switch', { name: 'Hypertrophy active' })).toHaveAttribute('aria-checked', 'true');
 
   // Four planned sessions, and the block's name under the month
   await calendar(page);
@@ -131,4 +132,43 @@ test("lists the running block's other workouts under Other workout, with their d
   await expect(menu.getByRole('menuitem')).toHaveText([/^Arms\s*Wed/, /^All workouts/, /^Start empty/]);
   await menu.getByRole('menuitem', { name: /^Arms/ }).click();
   await expect(page.getByLabel('Session name')).toHaveValue('Arms');
+});
+
+test('switches a block on and off and moves its start from the list, one block running at a time', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 2, 18, 0) }); // a Wednesday
+  await page.goto('/');
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  for (const name of ['Hypertrophy', 'Strength']) {
+    await blocksTab(page);
+    await page.getByRole('link', { name: 'New block' }).click();
+    await page.getByLabel('Block name').fill(name);
+    await addToDay(page, 'Monday', 'Upper A');
+    await page.getByRole('switch', { name: 'Active' }).click(); // inactive to begin with
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('link', { name: 'New block' })).toBeVisible();
+  }
+
+  // On from the list: from next Monday. Moved back to this week, it runs
+  await page.getByRole('switch', { name: 'Hypertrophy active' }).click();
+  const toast = (text: string) => page.getByRole('status').filter({ hasText: text });
+  await expect(toast('Hypertrophy starts Mon, Dec 7')).toBeVisible();
+  await expect(page.getByLabel('Hypertrophy starts')).toHaveValue('2026-12-07');
+  await page.getByLabel('Hypertrophy starts').fill('2026-11-30');
+  await expect(page.getByRole('link', { name: 'Edit Hypertrophy' })).toBeVisible(); // the running card
+  await expect(page.getByText('Week 1 of 4')).toBeVisible();
+
+  // Another on: the running one ends the Sunday before, and Undo puts both back
+  await page.getByRole('switch', { name: 'Strength active' }).click();
+  await expect(toast('Strength starts Mon, Dec 7. Hypertrophy now ends Sun, Dec 6')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit Strength' })).toHaveCount(0); // to come, not running
+  await expect(page.getByRole('switch', { name: 'Hypertrophy active' })).toHaveAttribute('aria-checked', 'true');
+  await toast('Strength starts').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('switch', { name: 'Strength active' })).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('Week 1 of 4')).toBeVisible();
+
+  // Off: no dates
+  await page.getByRole('switch', { name: 'Hypertrophy active' }).click();
+  await expect(toast('Hypertrophy made inactive')).toBeVisible();
+  await expect(page.getByLabel('Hypertrophy starts')).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Blocks' })).toContainText('Not scheduled');
 });

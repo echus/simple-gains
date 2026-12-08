@@ -645,8 +645,15 @@ Blocks:
 - The running block as a card - its name, "Week 2 of 6 · until Sun 10 Jan", a bar with a segment
   for each week and its training days. A tap opens it
 - Other blocks under it - to come first, then the ones not scheduled, then past ones newest
-  first. Each says "Starts Mon 30 Nov", "Not scheduled" or "Oct – Nov · 6 weeks". Only the first
-  shows - "Show N more" shows the rest
+  first. Each says "6 weeks", "Not scheduled" or "Oct – Nov · 6 weeks". Only the first shows -
+  "Show N more" shows the rest
+- The card and each row have the block's switch at the right (`ActiveToggle`) - on for a block
+  running or to come. A block to come or running has its start before it as a grey date chip
+  (`StartDate`) that opens the date picker
+- Switched on it starts next Monday (today on a Monday). Switched off it has no start - as
+  Inactive in the editor. A new start moves it. Each is saved at once, as the editor's Save does
+- A toast says what changed - "Strength starts Mon 7 Dec. Hypertrophy now ends Sun 6 Dec" - with
+  Undo. Undo puts every block back as it was (`putBlocksBack`)
 
 On both halves:
 
@@ -714,6 +721,8 @@ the workout's name, no block and `fromId` set - its workout changing later leave
 
 ```
 src/lib/workouts/blocks.ts            save and delete a block, and plan its sessions
+src/components/ActiveToggle.svelte    a block's status switch - with words or compact
+src/components/StartDate.svelte       a block's start as a date chip over the date picker
 src/lib/ui/gestures/day-drag.ts       a workout dragged from one day of the week to another
 src/components/MonthCalendar.svelte   the line naming each block in the month
 ```
@@ -723,7 +732,11 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a w
 
 - Active or inactive - an inactive block keeps its days and weeks with no start. It plans
   nothing and is not on the calendar. Made inactive its planned sessions to come go - as on a
-  delete. Plan lists it as "Not scheduled"
+  delete. Plan lists it as "Not scheduled". A block over already keeps its dates but is not active
+- One block at a time (`makeWay`). A block saved active makes each other block not over yet that
+  shares a week with it give way - one begun before it ends the Sunday before it starts, any
+  other is made inactive. Each plans again from today. Blocks that do not overlap stay - one can
+  be set to start when the running one ends
 - Weeks run Monday to Sunday - so a block lines up with the calendar's rows. A start on another
   day moves back to its Monday
 - A new block starts next Monday (today on a Monday) and runs 4 weeks. 1 to 52 weeks
@@ -731,10 +744,10 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a w
 The block editor:
 
 - The name is the title and a Save pill sits at its right
+- Save goes back to Plan. A toast names any block that made way for it
 - A card under it - Status, Starts with its date, and Length with − and +. Status is one toggle
   with Active and Inactive on it - a tap anywhere flips it and a thumb slides to the other word.
-  Green while active
-  and "Ends Sun 27 Dec" under it. A tap on the date opens the browser's date picker. Inactive
+  Green while active. Length has "Ends Sun 27 Dec" under it. A tap on the date opens the browser's date picker. Inactive
   hides Starts and Ends
 - "Each week" - a row for each day. A training day's name is bold. A rest day says "Rest"
 - The day's workouts are pills with an × inside to take one off. A + at the row's end opens a

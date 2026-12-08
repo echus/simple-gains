@@ -1,13 +1,16 @@
 <script lang="ts">
+  import ActiveToggle from '../components/ActiveToggle.svelte';
   import Icon from '../components/Icon.svelte';
+  import StartDate from '../components/StartDate.svelte';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { go, planPath } from '$lib/ui/routes.svelte';
   import { planTab } from '$lib/ui/plan-tab.svelte';
-  import { plural } from '$lib/ui/words';
+  import { showToast } from '$lib/ui/toast.svelte';
+  import { madeWayText, plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
   import { adoptSources, blockEnd, deleteBlock, saveBlock } from '$lib/workouts/blocks';
-  import { addDays, formatDate, localDate, mondayOf } from '$lib/workouts/dates';
+  import { formatDate, localDate, mondayOf, nextStart } from '$lib/workouts/dates';
   import { listSaved, type SavedSummary } from '$lib/workouts/saved';
   import { dayDrag } from '$lib/ui/gestures/day-drag';
   import { tick } from 'svelte';
@@ -46,11 +49,10 @@
 
   /** What the editor starts from: the block, or a new one from next Monday (today on a Monday). */
   function draftOf(block: Block | undefined): Draft {
-    const monday = mondayOf(today);
     return {
       name: block?.name ?? '',
       active: block ? block.start !== '' : true,
-      start: block?.start || (monday === today ? today : addDays(monday, 7)),
+      start: block?.start || nextStart(today),
       weeks: block?.weeks ?? 4,
       days: (block?.days ?? []).map((d, key) => ({ key, from: d.from, weekday: d.weekday })),
     };
@@ -119,7 +121,8 @@
     saving = true;
     try {
       const days = draft.days.map(({ weekday, from }) => ({ weekday, from }));
-      await saveBlock({ id: id === 'new' ? undefined : id, name: draft.name, start: draft.active ? draft.start : '', weeks: draft.weeks, days });
+      const { moved } = await saveBlock({ id: id === 'new' ? undefined : id, name: draft.name, start: draft.active ? draft.start : '', weeks: draft.weeks, days });
+      if (moved.length) showToast({ text: madeWayText(moved) });
       planTab.current = 'blocks';
       go(planPath());
     } finally {
@@ -146,7 +149,9 @@
   {#if missing}
     <p class="gone">No block here. It may have been deleted.</p>
   {:else if draft}
-    <!-- Enter in a field ends the edit there. Only Save saves and leaves -->
+    <!-- Enter in a field ends the edit there. Only Save saves and leaves. The keys are the
+         fields', caught where they all pass -->
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <form
       onsubmit={(e) => {
         e.preventDefault();
@@ -167,25 +172,12 @@
       <div class="card rows schedule">
         <div class="row">
           <span>Status</span>
-          <!-- One control: a tap anywhere flips it, the thumb slides to the other word -->
-          <button type="button" class="toggle" role="switch" aria-checked={draft.active} aria-label="Active" onclick={() => (draft!.active = !draft!.active)}>
-            <span class="thumb" aria-hidden="true"></span>
-            <span class="word" class:chosen={draft.active}>Active</span>
-            <span class="word" class:chosen={!draft.active}>Inactive</span>
-          </button>
+          <ActiveToggle words active={draft.active} onflip={() => (draft!.active = !draft!.active)} />
         </div>
         {#if draft.active}
           <div class="row">
             <span>Starts</span>
-            <span class="date"
-              >{formatDate(start)}<input
-                type="date"
-                aria-label="Starts"
-                required
-                bind:value={draft.start}
-                onclick={(e) => (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.()}
-              /></span
-            >
+            <StartDate value={start} label="Starts" onpick={(date) => (draft!.start = date)} />
           </div>
         {/if}
         <div class="row">
@@ -260,70 +252,6 @@
 </main>
 
 <style>
-  /* The status toggle: a track with both words, a thumb behind the chosen one. Green all over
-     while the block is active, grey while not */
-  .toggle {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr; /* the same width each, so the thumb fits either */
-    padding: 3px;
-    border: none;
-    border-radius: 999px;
-    background: var(--fill-quiet);
-    font-family: var(--font-title);
-    font-variation-settings: var(--title-opsz);
-    font-size: 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 200ms ease-out;
-  }
-
-  .toggle[aria-checked='true'] {
-    background: var(--fill-done);
-  }
-
-  .thumb {
-    position: absolute;
-    inset: 3px auto 3px 3px;
-    width: calc(50% - 3px);
-    border-radius: 999px;
-    background: var(--surface);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
-    translate: 100%;
-    transition:
-      translate 200ms ease-out,
-      background-color 200ms ease-out;
-  }
-
-  .toggle[aria-checked='true'] .thumb {
-    background: var(--action);
-    translate: 0;
-  }
-
-  .word {
-    position: relative; /* over the thumb */
-    padding: 5px 10px;
-    color: var(--muted);
-    white-space: nowrap;
-    transition: color 200ms ease-out;
-  }
-
-  .word.chosen {
-    color: var(--text);
-  }
-
-  .toggle[aria-checked='true'] .word.chosen {
-    color: var(--on-action);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .toggle,
-    .thumb,
-    .word {
-      transition: none;
-    }
-  }
-
   main {
     flex: 1;
     padding: 0 0 64px;
@@ -410,31 +338,6 @@
   }
 
   /* The date as a grey field: a tap opens the browser's date picker over it */
-  .date {
-    position: relative;
-    padding: 6px 12px;
-    border-radius: 10px;
-    background: var(--fill-quiet);
-    font-weight: 500;
-  }
-
-  .date input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .date input::-webkit-calendar-picker-indicator {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    height: auto;
-    opacity: 0;
-    cursor: pointer;
-  }
-
   /* The week: a row a day */
   .week {
     display: grid;

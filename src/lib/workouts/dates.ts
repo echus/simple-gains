@@ -79,3 +79,9 @@ export function mondayOf(date: string): string {
   const weekday = (new Date(`${date}T12:00`).getDay() + 6) % 7; // 0 Monday
   return addDays(date, -weekday);
 }
+
+/** Where a block made active starts: today on a Monday, else next Monday. */
+export function nextStart(today: string): string {
+  const monday = mondayOf(today);
+  return monday === today ? today : addDays(monday, 7);
+}
