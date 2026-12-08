@@ -168,8 +168,9 @@
 
     {#if hero}
       {@const going = hero === live}
-      <!-- The one thing to do: the session planned or going, with one big button -->
-      <section class="card hero" aria-labelledby="hero-name">
+      <!-- The one thing to do: the session planned or going, with one big button. A tap anywhere
+           on the card is a tap on it -->
+      <section class="card hero whole" aria-labelledby="hero-name">
         <div class="hero-head">
           {#if going}
             <span class="line live"><span class="dot" aria-hidden="true"></span>In progress</span>
@@ -273,6 +274,23 @@
     display: grid;
     gap: 14px;
     padding: 20px;
+  }
+
+  /* The button's link covers the whole card */
+  .hero.whole {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .hero.whole .primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+  }
+
+  .hero.whole:has(.primary:hover) {
+    background: color-mix(in srgb, var(--text) 3%, var(--surface));
   }
 
   .hero-head {
