@@ -167,10 +167,12 @@
       <div class="card rows schedule">
         <div class="row">
           <span>Status</span>
-          <div class="switch" class:running={draft.active} role="group" aria-label="Status">
-            <button type="button" class="on" aria-pressed={draft.active} onclick={() => (draft!.active = true)}>Active</button>
-            <button type="button" aria-pressed={!draft.active} onclick={() => (draft!.active = false)}>Inactive</button>
-          </div>
+          <!-- One control: a tap anywhere flips it, the thumb slides to the other word -->
+          <button type="button" class="toggle" role="switch" aria-checked={draft.active} aria-label="Active" onclick={() => (draft!.active = !draft!.active)}>
+            <span class="thumb" aria-hidden="true"></span>
+            <span class="word" class:chosen={draft.active}>Active</span>
+            <span class="word" class:chosen={!draft.active}>Inactive</span>
+          </button>
         </div>
         {#if draft.active}
           <div class="row">
@@ -258,14 +260,68 @@
 </main>
 
 <style>
-  /* An active block's switch is green all over, Active in the action green: the block runs */
-  .switch.running {
+  /* The status toggle: a track with both words, a thumb behind the chosen one. Green all over
+     while the block is active, grey while not */
+  .toggle {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* the same width each, so the thumb fits either */
+    padding: 3px;
+    border: none;
+    border-radius: 999px;
+    background: var(--fill-quiet);
+    font-family: var(--font-title);
+    font-variation-settings: var(--title-opsz);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 200ms ease-out;
+  }
+
+  .toggle[aria-checked='true'] {
     background: var(--fill-done);
   }
 
-  .switch > .on[aria-pressed='true'] {
+  .thumb {
+    position: absolute;
+    inset: 3px auto 3px 3px;
+    width: calc(50% - 3px);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+    translate: 100%;
+    transition:
+      translate 200ms ease-out,
+      background-color 200ms ease-out;
+  }
+
+  .toggle[aria-checked='true'] .thumb {
     background: var(--action);
+    translate: 0;
+  }
+
+  .word {
+    position: relative; /* over the thumb */
+    padding: 5px 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: color 200ms ease-out;
+  }
+
+  .word.chosen {
+    color: var(--text);
+  }
+
+  .toggle[aria-checked='true'] .word.chosen {
     color: var(--on-action);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toggle,
+    .thumb,
+    .word {
+      transition: none;
+    }
   }
 
   main {

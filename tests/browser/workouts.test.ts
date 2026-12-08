@@ -21,7 +21,8 @@ test('archives a workout from its menu, undone from the toast, and brought back 
   await page.getByRole('link', { name: /^Arms/ }).click();
   await page.getByRole('button', { name: 'More for workout' }).click();
   await page.getByRole('menuitem', { name: 'Archive workout' }).click();
-  await page.getByRole('link', { name: /^Archived/ }).click();
+  await page.getByRole('link', { name: /^Archived workouts/ }).click();
+  await expect(page.getByRole('heading', { name: 'Archived workouts' })).toBeVisible();
   await page.getByRole('button', { name: 'Unarchive Arms' }).click();
   await expect(page.getByText('No archived workouts.')).toBeVisible();
   await toTab(page, 'Plan');

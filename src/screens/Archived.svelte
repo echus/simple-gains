@@ -7,54 +7,53 @@
   import { archiveBlock, archiveSaved, deleteBlock, deleteSaved } from '$lib/workouts/blocks';
   import { byLastDone, listSaved, type SavedSummary } from '$lib/workouts/saved';
 
-  // The workouts and blocks put away: out of every list and picker, their sessions still in
-  // history. Each comes back with Unarchive. A swipe left shows Delete
+  // The workouts or the blocks put away, each from its own half of Plan: out of every list and
+  // picker, their sessions still in history. Each comes back with Unarchive. A swipe left shows
+  // Delete
+
+  let { kind }: { kind: 'workouts' | 'blocks' } = $props();
 
   let saved = $state.raw<SavedSummary[] | undefined>(undefined);
   $effect(() => watch(listSaved, (read) => (saved = read.filter((s) => s.workout.archived).sort(byLastDone))));
-  let blocks = $state.raw<Block[]>([]);
+  let blocks = $state.raw<Block[] | undefined>(undefined);
   $effect(() => watch(() => db.blocks.toArray(), (read) => (blocks = read.filter((b) => b.archived))));
 </script>
 
 <main>
-  <h1 class="page-title">Archived</h1>
+  <h1 class="page-title">Archived {kind}</h1>
 
-  {#if saved}
-    <section aria-labelledby="archived-workouts">
-      <h2 class="group-label" id="archived-workouts">Workouts</h2>
-      {#if saved.length}
-        <ul class="card rows" aria-label="Archived workouts">
-          {#each saved as s (s.workout.id)}
-            {@const name = s.workout.name || 'Workout'}
-            <li use:swipeActions={{ actions: [{ label: 'Delete', danger: true, run: () => deleteSaved(s.workout.id) }] }}>
-              <div class="row">
-                <span class="body"
-                  ><span class="name">{name}</span><span class="meta">{s.lastDone ? `Last done ${formatDate(s.lastDone)}` : 'Not done'}</span></span
-                >
-                <button class="unarchive" aria-label="Unarchive {name}" onclick={() => archiveSaved(s.workout.id, false)}>Unarchive</button>
-              </div>
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <p class="empty">No archived workouts.</p>
-      {/if}
-    </section>
-
+  {#if kind === 'workouts' && saved}
+    {#if saved.length}
+      <ul class="card rows" aria-label="Archived workouts">
+        {#each saved as s (s.workout.id)}
+          {@const name = s.workout.name || 'Workout'}
+          <li use:swipeActions={{ actions: [{ label: 'Delete', danger: true, run: () => deleteSaved(s.workout.id) }] }}>
+            <div class="row">
+              <span class="body"
+                ><span class="name">{name}</span><span class="meta">{s.lastDone ? `Last done ${formatDate(s.lastDone)}` : 'Not done'}</span></span
+              >
+              <button class="unarchive" aria-label="Unarchive {name}" onclick={() => archiveSaved(s.workout.id, false)}>Unarchive</button>
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="empty">No archived workouts.</p>
+    {/if}
+  {:else if kind === 'blocks' && blocks}
     {#if blocks.length}
-      <section aria-labelledby="archived-blocks">
-        <h2 class="group-label" id="archived-blocks">Blocks</h2>
-        <ul class="card rows" aria-label="Archived blocks">
-          {#each blocks as b (b.id)}
-            <li use:swipeActions={{ actions: [{ label: 'Delete', danger: true, run: () => deleteBlock(b.id) }] }}>
-              <div class="row">
-                <span class="body"><span class="name">{b.name}</span><span class="meta">{b.weeks} {b.weeks === 1 ? 'week' : 'weeks'}</span></span>
-                <button class="unarchive" aria-label="Unarchive {b.name}" onclick={() => archiveBlock(b.id, false)}>Unarchive</button>
-              </div>
-            </li>
-          {/each}
-        </ul>
-      </section>
+      <ul class="card rows" aria-label="Archived blocks">
+        {#each blocks as b (b.id)}
+          <li use:swipeActions={{ actions: [{ label: 'Delete', danger: true, run: () => deleteBlock(b.id) }] }}>
+            <div class="row">
+              <span class="body"><span class="name">{b.name}</span><span class="meta">{b.weeks} {b.weeks === 1 ? 'week' : 'weeks'}</span></span>
+              <button class="unarchive" aria-label="Unarchive {b.name}" onclick={() => archiveBlock(b.id, false)}>Unarchive</button>
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="empty">No archived blocks.</p>
     {/if}
   {/if}
 </main>
@@ -66,11 +65,6 @@
     flex-direction: column;
     gap: 20px;
     padding: 4px 0 32px;
-  }
-
-  section {
-    display: grid;
-    gap: 8px;
   }
 
   .row {

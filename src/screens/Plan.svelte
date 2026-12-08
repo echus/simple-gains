@@ -15,7 +15,7 @@
 
   // Planning ahead, in two halves: the workouts - to start any time, or for blocks to repeat -
   // and the blocks. Each half its New button first, then its list: the ones in use first, the
-  // rest behind Show more, the archived ones behind a row at the foot
+  // rest behind Show more, the archived ones behind a row at the foot of each half
 
   const today = localDate(new Date());
 
@@ -29,7 +29,9 @@
   $effect(() => watch(() => db.blocks.toArray(), (read) => (blocks = read)));
 
   const active = $derived((saved ?? []).filter((s) => !s.workout.archived));
-  const archivedCount = $derived((saved ?? []).filter((s) => s.workout.archived).length + (blocks ?? []).filter((b) => b.archived).length);
+  const archivedCount = $derived(
+    planTab.current === 'workouts' ? (saved ?? []).filter((s) => s.workout.archived).length : (blocks ?? []).filter((b) => b.archived).length,
+  );
   const running = $derived((blocks ?? []).filter((b) => !b.archived && blockWeek(b, today)));
 
   // Monday first, in the browser's language. 2024-01-01 was a Monday
@@ -205,7 +207,9 @@
   {/if}
 
   {#if archivedCount}
-    <a class="archived" href={archivedPath}><Icon svg={ui.archive} size={16} /><span>Archived</span><span class="count">{archivedCount}</span><span aria-hidden="true">›</span></a>
+    <a class="archived" href={archivedPath(planTab.current)}
+      ><Icon svg={ui.archive} size={16} /><span>Archived {planTab.current}</span><span class="count">{archivedCount}</span><span aria-hidden="true">›</span></a
+    >
   {/if}
 </main>
 
