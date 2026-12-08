@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addToDay, exercise, makeTemplate, toTab } from './helpers.ts';
+import { activateBlock, addToDay, exercise, makeTemplate, toTab } from './helpers.ts';
 
 // A training block: a workout made on Plan, a block repeating it, planned on the calendar,
 // changed and deleted
@@ -28,18 +28,8 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
   await page.getByLabel('Block name').press('Enter');
   await expect(page.getByLabel('Block name')).not.toBeFocused();
   await expect(page.getByLabel('Block name')).toHaveValue('Hypertrophy');
-  // Its status flips with a tap anywhere on the toggle, and back
-  const active = page.getByRole('switch', { name: 'Active' });
-  await expect(active).toHaveAttribute('aria-checked', 'true');
-  await active.click({ position: { x: 4, y: 4 } });
-  await expect(active).toHaveAttribute('aria-checked', 'false');
+  // Its dates are set on Plan, not here
   await expect(page.getByLabel('Starts')).toHaveCount(0);
-  await active.click();
-  await expect(active).toHaveAttribute('aria-checked', 'true');
-  // 4 weeks to begin with
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
-  await expect(page.getByText('2 weeks')).toBeVisible();
-  await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // next Monday
   await addToDay(page, 'Monday', 'Upper A');
   await addToDay(page, 'Thursday', 'Upper A');
   // Once a day: on it already, it isn't offered again
@@ -49,10 +39,11 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
   await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toHaveCount(1);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
+  await expect(page.getByRole('list', { name: 'Blocks' })).toContainText('Not scheduled'); // till it's in the box
 
-  // To come, so in the Active block box
+  // In the box from next Monday, for 2 weeks: to come
+  await activateBlock(page, 'Hypertrophy', '2026-11-30', '2026-12-13');
   await expect(page.locator('[data-drop="active-block"]')).toContainText(/Hypertrophy\s*2 weeks, not started yet/);
-  await expect(page.getByLabel('Hypertrophy starts')).toHaveValue('2026-11-30');
 
   // Four planned sessions, and the block's name under the month
   await calendar(page);
@@ -118,11 +109,11 @@ test("lists the running block's other workouts under Other workout, with their d
   await page.getByRole('button', { name: 'Blocks', exact: true }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Block name').fill('Hypertrophy');
-  await expect(page.getByLabel('Starts')).toHaveValue('2026-11-30'); // today
   await addToDay(page, 'Monday', 'Upper A');
   await addToDay(page, 'Wednesday', 'Arms');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
+  await activateBlock(page, 'Hypertrophy'); // from today, a Monday
 
   await toTab(page, 'Today');
   await expect(page.getByRole('link', { name: 'Start Upper A' })).toBeVisible();
@@ -133,8 +124,7 @@ test("lists the running block's other workouts under Other workout, with their d
   await expect(page.getByLabel('Session name')).toHaveValue('Arms');
 });
 
-test('makes a block active by dragging it into the box, one at a time, and sets its dates there', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'a mouse drag'); // a finger holds first, which Playwright can't do
+test('makes a block active by dragging it into the box, one at a time, and sets its dates there', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 2, 18, 0) }); // a Wednesday
   await page.goto('/');
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
@@ -143,8 +133,7 @@ test('makes a block active by dragging it into the box, one at a time, and sets 
     await page.getByRole('link', { name: 'New block' }).click();
     await page.getByLabel('Block name').fill(name);
     await addToDay(page, 'Monday', 'Upper A');
-    await page.getByRole('switch', { name: 'Active' }).click(); // inactive to begin with
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Save' }).click(); // inactive till it's in the box
     await expect(page.getByRole('link', { name: 'New block' })).toBeVisible();
   }
   const box = page.locator('[data-drop="active-block"]');
@@ -185,7 +174,6 @@ test('makes a block active held by a finger and dragged into the box', async ({ 
   await blocksTab(page);
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Block name').fill('Hypertrophy');
-  await page.getByRole('switch', { name: 'Active' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   const box = page.locator('[data-drop="active-block"]');
   await expect(box).toContainText('No active block');

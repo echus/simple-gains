@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addExercise, addToDay, exercise, makeTemplate, startWorkout, toTab } from './helpers.ts';
+import { activateBlock, addExercise, addToDay, exercise, makeTemplate, startWorkout, toTab } from './helpers.ts';
 
 // Workouts to repeat (templates in the code): a plan with a range of reps, a block repeating
 // it, a change to the plan reaching the copies not started, and a copy started on its day
@@ -29,9 +29,6 @@ test('plans from a workout with a range of reps, and starts it on its day', asyn
 
   await plan(page, 'Blocks');
   await page.getByRole('link', { name: 'New block' }).click();
-  // 4 weeks to begin with
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
-  await expect(page.getByText('2 weeks')).toBeVisible();
   await addToDay(page, 'Monday', 'Upper A');
   // Dragged to Thursday
   await page.getByRole('button', { name: /^Upper A on Monday/ }).dragTo(page.getByRole('listitem', { name: 'Thursday' }));
@@ -39,6 +36,7 @@ test('plans from a workout with a range of reps, and starts it on its day', asyn
   await expect(page.getByRole('listitem', { name: 'Monday' })).not.toContainText('Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
+  await activateBlock(page, 'Block', '2026-11-30', '2026-12-13'); // 2 weeks from next Monday
 
   // The plan changes: 8-10 reps. Its copies not started follow it
   await plan(page, 'Workouts');
@@ -80,7 +78,6 @@ test('keeps a planned day changed by hand until its workout changes', async ({ p
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
   await page.getByRole('button', { name: 'Blocks', exact: true }).click();
   await page.getByRole('link', { name: 'New block' }).click();
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
   await addToDay(page, 'Monday', 'Upper A');
   // Moved to Thursday with the arrow keys, a day at a time
   await page.getByRole('button', { name: /^Upper A on Monday/ }).focus();
@@ -88,6 +85,7 @@ test('keeps a planned day changed by hand until its workout changes', async ({ p
   await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toBeFocused();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
+  await activateBlock(page, 'Block', '2026-11-30', '2026-12-06'); // next week only
 
   // Thursday lighter, by hand
   // The calendar keeps its month and day picked while the app is open: only the first visit picks
@@ -158,6 +156,7 @@ test("puts today's planned session first, and the one done earlier under it", as
   await addToDay(page, 'Monday', 'Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
+  await activateBlock(page, 'Block'); // from today, a Monday
 
   await toTab(page, 'Today');
   await expect(page.getByRole('link', { name: 'Start Upper A' })).toBeVisible();

@@ -109,3 +109,18 @@ export async function openSettings(page: Page) {
   await page.evaluate(() => (location.hash = '#/settings'));
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 }
+
+/**
+ * Makes a block on Plan's Blocks half the active one: its row dragged into the Active block box
+ * - from this week's Monday - then its start and end set there if given.
+ */
+export async function activateBlock(page: Page, name: string, start?: string, end?: string) {
+  const box = page.locator('[data-drop="active-block"]');
+  await page.getByRole('list', { name: 'Blocks' }).getByRole('link', { name: new RegExp(`^${name}`) }).dragTo(box);
+  await expect(page.getByLabel(`${name} starts`)).toBeVisible();
+  for (const [field, date] of [['starts', start], ['ends', end]] as const) {
+    if (!date) continue;
+    await page.getByLabel(`${name} ${field}`).fill(date);
+    await expect(page.getByLabel(`${name} ${field}`)).toHaveValue(date);
+  }
+}

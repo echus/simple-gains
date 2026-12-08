@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { db } from '$lib/db';
 import { adoptSources, archiveBlock, archiveSaved, blockEnd, blockWeek, deleteBlock, deleteSaved, dropSavedIfEmpty, planFromSaved, putBlocksBack, refreshCopies, saveAsSaved, saveBlock, updateSavedFrom } from '$lib/workouts/blocks';
 import { listSaved, newSaved, upNext } from '$lib/workouts/saved';
-import { addDays, mondayOf, nextStart } from '$lib/workouts/dates';
+import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
 import { byPosition } from '$lib/workouts/order';
 import { addSet, updateSet } from '$lib/workouts/sets';
@@ -35,8 +35,6 @@ describe('dates', () => {
     expect(blockEnd(block)).toBe('2027-01-24');
     expect(blockWeek(block, '2026-12-16')).toBe(3);
     expect(blockWeek(block, '2027-01-25')).toBeNull();
-    expect(nextStart('2026-11-30')).toBe('2026-11-30');
-    expect(nextStart('2026-12-02')).toBe('2026-12-07');
   });
 });
 
