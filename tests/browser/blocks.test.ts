@@ -39,7 +39,12 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
   await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toHaveCount(1);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
-  await expect(page.getByRole('list', { name: 'Blocks' })).toContainText('Not scheduled'); // till it's in the box
+  // Till it's in the box, a row with its name and week, which opens it
+  const listed = page.getByRole('list', { name: 'Blocks' }).getByRole('link', { name: /^Hypertrophy/ });
+  await expect(listed.getByLabel('Trains Mon, Thu')).toBeVisible();
+  await listed.click();
+  await expect(page.getByLabel('Block name')).toHaveValue('Hypertrophy');
+  await page.getByRole('link', { name: 'Plan' }).click();
 
   // In the box from next Monday, for 2 weeks: to come
   await activateBlock(page, 'Hypertrophy', '2026-11-30', 2);

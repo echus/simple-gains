@@ -96,13 +96,9 @@
       .sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start))),
   );
   const rank = (b: Block) => (b.start > today ? 0 : !b.start ? 1 : 2);
-  function whenOf(b: Block): string {
-    if (!b.start) return 'Not scheduled';
-    if (b.start > today) return `Starts ${formatDate(b.start)}`;
-    const month = (date: string) => new Date(`${date}T12:00`).toLocaleDateString(undefined, { month: 'short' });
-    const [from, to] = [month(b.start), month(blockEnd(b))];
-    return `${from === to ? from : `${from} – ${to}`} · ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}`;
-  }
+  // A block's week at a glance: Monday to Sunday, the training days green
+  const trainingDays = (b: Block) => new Set(b.days.map((d) => d.weekday));
+  const WEEK = [1, 2, 3, 4, 5, 6, 7];
   let showAllBlocks = $state(false);
 
   // The active block's dates and status, changed on Plan - as Save in the editor does. Each
@@ -262,6 +258,7 @@
         <h2 class="group-label" id="other-blocks">{current ? 'Other blocks' : 'Blocks'}</h2>
         <ul class="card rows" aria-label="Blocks">
           {#each showAllBlocks ? otherBlocks : otherBlocks.slice(0, SHOWN) as b (b.id)}
+            {@const trains = trainingDays(b)}
             <li
               use:swipeActions={{
                 actions: [
@@ -280,7 +277,13 @@
                   drop: () => activate(b),
                 }}
               >
-                <a class="row-link" href={planPath(b.id)}><span class="row-name">{b.name}</span><span class="row-meta">{whenOf(b)}</span></a>
+                <a class="row-link" href={planPath(b.id)}
+                  ><span class="row-name">{b.name}</span><span
+                    class="week-dots"
+                    aria-label={trains.size ? `Trains ${WEEK.filter((d) => trains.has(d)).map((d) => dayName(d)).join(', ')}` : 'No training days'}
+                    >{#each WEEK as d (d)}<span class:trains={trains.has(d)} title={dayName(d)}></span>{/each}</span
+                  ></a
+                >
                 <!-- The drag's way for a keyboard or a screen reader: unseen until it has focus -->
                 <button class="make-active" onclick={() => activateByKey(b)}>Make {b.name} active</button>
               </div>
@@ -501,6 +504,37 @@
 
   .to {
     color: var(--muted);
+  }
+
+  /* A block row: its name, and its week as seven small bars at the right, the training days green */
+  .row-link:has(.week-dots) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+  }
+
+  .row-link:has(.week-dots) .row-name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .week-dots {
+    flex: none;
+    display: flex;
+    gap: 3px;
+    margin-right: 6px;
+  }
+
+  .week-dots > span {
+    width: 8px;
+    height: 16px;
+    border-radius: 3px;
+    background: var(--fill-quiet);
+  }
+
+  .week-dots > .trains {
+    background: var(--done);
   }
 
   /* Make active: out of sight and out of a pointer's way, a pill at the row's right on focus */
