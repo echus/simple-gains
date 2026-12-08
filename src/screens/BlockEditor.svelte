@@ -1,7 +1,7 @@
 <script lang="ts">
   import ActiveToggle from '../components/ActiveToggle.svelte';
   import Icon from '../components/Icon.svelte';
-  import StartDate from '../components/StartDate.svelte';
+  import DateChip from '../components/DateChip.svelte';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { go, planPath } from '$lib/ui/routes.svelte';
@@ -172,12 +172,12 @@
       <div class="card rows schedule">
         <div class="row">
           <span>Status</span>
-          <ActiveToggle words active={draft.active} onflip={() => (draft!.active = !draft!.active)} />
+          <ActiveToggle active={draft.active} onflip={() => (draft!.active = !draft!.active)} />
         </div>
         {#if draft.active}
           <div class="row">
             <span>Starts</span>
-            <StartDate value={start} label="Starts" onpick={(date) => (draft!.start = date)} />
+            <DateChip value={start} label="Starts" onpick={(date) => (draft!.start = date)} />
           </div>
         {/if}
         <div class="row">

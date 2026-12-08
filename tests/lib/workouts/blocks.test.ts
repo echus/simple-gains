@@ -130,13 +130,15 @@ describe('one block at a time', () => {
     expect(await db.blocks.get(past)).toMatchObject({ start: '2026-10-05', weeks: 4 });
   });
 
-  it('leaves a block that starts after another ends, and puts both back on an undo', async () => {
+  it('leaves a block that ends before another starts, and puts every block back on an undo', async () => {
     const from = await upperA();
     const { id: first } = await saveBlock({ name: 'First', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
     const before = (await db.blocks.toArray()).map((b) => ({ ...b }));
     const { moved: none } = await saveBlock({ name: 'Next', start: '2026-12-14', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
     expect(none).toEqual([]);
-    const { id: over } = await saveBlock({ name: 'Over', start: '2026-11-30', weeks: 1, days: [{ weekday: 3, from }] }, NOW);
+    const { id: over, moved } = await saveBlock({ name: 'Over', start: '2026-11-30', weeks: 1, days: [{ weekday: 3, from }] }, NOW);
+    // Both give way: one from the same week, and one to come later though it overlaps nothing
+    expect(moved).toEqual([{ name: 'First' }, { name: 'Next' }]);
     expect(await db.blocks.get(first)).toMatchObject({ start: '' });
     await putBlocksBack(before, NOW);
     await db.blocks.delete(over);

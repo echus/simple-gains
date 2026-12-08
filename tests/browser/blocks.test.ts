@@ -50,10 +50,9 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
 
-  const row = page.getByRole('list', { name: 'Blocks' }).getByRole('link');
-  await expect(row).toContainText('Hypertrophy');
+  // To come, so in the Active block box
+  await expect(page.locator('[data-drop="active-block"]')).toContainText(/Hypertrophy\s*2 weeks, not started yet/);
   await expect(page.getByLabel('Hypertrophy starts')).toHaveValue('2026-11-30');
-  await expect(page.getByRole('switch', { name: 'Hypertrophy active' })).toHaveAttribute('aria-checked', 'true');
 
   // Four planned sessions, and the block's name under the month
   await calendar(page);
@@ -69,7 +68,7 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
   // Thursdays become rest
   await page.getByRole('link', { name: 'Today' }).click();
   await blocksTab(page);
-  await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
+  await page.getByRole('link', { name: 'Edit Hypertrophy' }).click({ position: { x: 24, y: 24 } }); // on its name
   await page.getByRole('button', { name: 'Take Upper A off Thursday' }).click();
   await expect(page.getByRole('listitem', { name: 'Thursday' })).not.toContainText('Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -80,11 +79,11 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
 
   // Deleting takes its planned sessions with it
   await blocksTab(page);
-  await page.getByRole('list', { name: 'Blocks' }).getByRole('link').click();
+  await page.getByRole('link', { name: 'Edit Hypertrophy' }).click({ position: { x: 24, y: 24 } }); // on its name
   await page.getByRole('button', { name: 'Delete block' }).click();
   await page.getByRole('button', { name: 'Delete block and its planned sessions?' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // back on Plan
-  await expect(page.getByRole('list', { name: 'Blocks' })).toHaveCount(0);
+  await expect(page.locator('[data-drop="active-block"]')).toContainText('No active block');
   await calendar(page);
   await expect(page.getByRole('button', { name: /^Nothing on Monday,? December 7$/ })).toBeVisible();
 });
@@ -134,7 +133,8 @@ test("lists the running block's other workouts under Other workout, with their d
   await expect(page.getByLabel('Session name')).toHaveValue('Arms');
 });
 
-test('switches a block on and off and moves its start from the list, one block running at a time', async ({ page }) => {
+test('makes a block active by dragging it into the box, one at a time, and sets its dates there', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a mouse drag'); // a finger holds first, which Playwright can't do
   await page.clock.install({ time: new Date(2026, 11, 2, 18, 0) }); // a Wednesday
   await page.goto('/');
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
@@ -147,28 +147,61 @@ test('switches a block on and off and moves its start from the list, one block r
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('link', { name: 'New block' })).toBeVisible();
   }
-
-  // On from the list: from next Monday. Moved back to this week, it runs
-  await page.getByRole('switch', { name: 'Hypertrophy active' }).click();
+  const box = page.locator('[data-drop="active-block"]');
   const toast = (text: string) => page.getByRole('status').filter({ hasText: text });
-  await expect(toast('Hypertrophy starts Mon, Dec 7')).toBeVisible();
-  await expect(page.getByLabel('Hypertrophy starts')).toHaveValue('2026-12-07');
-  await page.getByLabel('Hypertrophy starts').fill('2026-11-30');
-  await expect(page.getByRole('link', { name: 'Edit Hypertrophy' })).toBeVisible(); // the running card
-  await expect(page.getByText('Week 1 of 4')).toBeVisible();
+  const row = (name: string) => page.getByRole('list', { name: 'Blocks' }).getByRole('link', { name: new RegExp(`^${name}`) });
+  await expect(box).toContainText('No active block');
 
-  // Another on: the running one ends the Sunday before, and Undo puts both back
-  await page.getByRole('switch', { name: 'Strength active' }).click();
-  await expect(toast('Strength starts Mon, Dec 7. Hypertrophy now ends Sun, Dec 6')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Edit Strength' })).toHaveCount(0); // to come, not running
-  await expect(page.getByRole('switch', { name: 'Hypertrophy active' })).toHaveAttribute('aria-checked', 'true');
-  await toast('Strength starts').getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('switch', { name: 'Strength active' })).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByText('Week 1 of 4')).toBeVisible();
+  // Dropped in the box: active from this week
+  await row('Hypertrophy').dragTo(box);
+  await expect(toast('Hypertrophy active from Mon, Nov 30')).toBeVisible();
+  await expect(box).toContainText('Week 1 of 4');
+  await expect(page.getByLabel('Hypertrophy starts')).toHaveValue('2026-11-30');
+  await expect(page.getByLabel('Hypertrophy ends')).toHaveValue('2026-12-27');
 
-  // Off: no dates
-  await page.getByRole('switch', { name: 'Hypertrophy active' }).click();
+  // Its end moved to another week's day: it runs to that Sunday
+  await page.getByLabel('Hypertrophy ends').fill('2026-12-16');
+  await expect(toast('Hypertrophy ends Sun, Dec 20')).toBeVisible();
+  await expect(box).toContainText('Week 1 of 3');
+
+  // Another in its place: the first ends before it, and Undo puts both back
+  await row('Strength').dragTo(box);
+  await expect(toast('Strength active from Mon, Nov 30. Hypertrophy made inactive')).toBeVisible();
+  await expect(box).toContainText('Strength');
+  await toast('Strength active').getByRole('button', { name: 'Undo' }).click();
+  await expect(box).toContainText('Hypertrophy');
+  await expect(box).toContainText('Week 1 of 3');
+
+  // Taken out: no active block
+  await page.getByRole('button', { name: 'Make Hypertrophy inactive' }).click();
   await expect(toast('Hypertrophy made inactive')).toBeVisible();
-  await expect(page.getByLabel('Hypertrophy starts')).toHaveCount(0);
-  await expect(page.getByRole('list', { name: 'Blocks' })).toContainText('Not scheduled');
+  await expect(box).toContainText('No active block');
+});
+
+test('makes a block active held by a finger and dragged into the box', async ({ page, browserName, hasTouch }) => {
+  test.skip(!(hasTouch && browserName === 'chromium'), 'Touch through Chromium only');
+  await page.goto('/');
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  await blocksTab(page);
+  await page.getByRole('link', { name: 'New block' }).click();
+  await page.getByLabel('Block name').fill('Hypertrophy');
+  await page.getByRole('switch', { name: 'Active' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  const box = page.locator('[data-drop="active-block"]');
+  await expect(box).toContainText('No active block');
+
+  // Held, then dragged: the page doesn't scroll and the row lands in the box
+  const from = (await page.getByRole('list', { name: 'Blocks' }).getByRole('link').boundingBox())!;
+  const to = (await box.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const [x, y] = [from.x + 40, from.y + from.height / 2];
+  await touch('touchStart', x, y);
+  await page.waitForTimeout(500); // past the hold
+  for (let i = 1; i <= 10; i++) await touch('touchMove', x, y + ((to.y + to.height / 2 - y) * i) / 10);
+  await touch('touchEnd', x, to.y + to.height / 2);
+  await cdp.detach();
+  await expect(box).toContainText('Hypertrophy');
+  await expect(box).toContainText(/Week 1 of 4/);
 });
