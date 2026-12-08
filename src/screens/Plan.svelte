@@ -114,7 +114,7 @@
   </div>
 
   {#if planTab.current === 'workouts'}
-    <button class="secondary" onclick={newSavedWorkout}><Icon svg={ui.plus} size={14} />New workout</button>
+    <button class="primary" onclick={newSavedWorkout}><Icon svg={ui.plus} size={16} />New workout</button>
 
     {#if active.length > 3}
       <label class="search">
@@ -157,7 +157,7 @@
       {/if}
     {/if}
   {:else}
-    <a class="secondary" href={planPath('new')}><Icon svg={ui.plus} size={14} />New block</a>
+    <a class="primary" href={planPath('new')}><Icon svg={ui.plus} size={16} />New block</a>
 
     {#each running as block (block.id)}
       {@const week = blockWeek(block, today)!}

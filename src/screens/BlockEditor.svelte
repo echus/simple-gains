@@ -167,7 +167,7 @@
       <div class="card rows schedule">
         <div class="row">
           <span>Status</span>
-          <div class="switch" role="group" aria-label="Status">
+          <div class="switch" class:running={draft.active} role="group" aria-label="Status">
             <button type="button" class="on" aria-pressed={draft.active} onclick={() => (draft!.active = true)}>Active</button>
             <button type="button" aria-pressed={!draft.active} onclick={() => (draft!.active = false)}>Inactive</button>
           </div>
@@ -258,7 +258,11 @@
 </main>
 
 <style>
-  /* Active, once chosen, in the action green: the block is running */
+  /* An active block's switch is green all over, Active in the action green: the block runs */
+  .switch.running {
+    background: var(--fill-done);
+  }
+
   .switch > .on[aria-pressed='true'] {
     background: var(--action);
     color: var(--on-action);

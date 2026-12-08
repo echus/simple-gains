@@ -500,7 +500,7 @@ li.drag-source {
   background: var(--tint-focus);
 }
 
-/* A page's title, on the tabs that have no wordmark: Progress, Plan */
+/* A page's title, on a screen gone into from a tab */
 .page-title {
   margin: 0;
   font-family: var(--font-title);
