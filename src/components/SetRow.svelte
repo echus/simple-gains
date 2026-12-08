@@ -22,6 +22,7 @@
     type SetField,
   } from '$lib/workouts/sets';
   import type { WorkoutSet } from '$lib/types';
+  import { afterPress } from '$lib/ui/pointer';
   import * as ui from '$lib/ui/icons';
 
   // One set: its number (tap for warm-up), weight, reps and done. For cardio, time and distance
@@ -207,8 +208,10 @@
   let pressedAt = 0;
   function autoTick() {
     if (plan || set.done || editing || isLeavingForUndo() || Date.now() - pressedAt < 800) return;
-    if (!fields.every((f) => touched[f.key]) || !canTick) return;
-    markDone(true);
+    // A press elsewhere - Add set, say - gets its click before the tick folds the card under it
+    afterPress(() => {
+      if (!set.done && fields.every((f) => touched[f.key]) && canTick) markDone(true);
+    });
   }
 
   // A done set being changed: it stays done, with its fields back until focus leaves the row

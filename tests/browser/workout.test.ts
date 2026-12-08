@@ -663,3 +663,19 @@ test("opens the session going from anywhere on Today's card", async ({ page }) =
   await page.getByRole('region', { name: /session/ }).click({ position: { x: 24, y: 24 } });
   await expect(page).toHaveURL(url);
 });
+
+test('adds a set when its last set ticks itself on the way to Add set', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const card = exercise(page, 'Squat');
+  await card.getByLabel('Set 1 weight in kg').fill('100');
+  await card.getByLabel('Set 1 reps').fill('5');
+  // A finger held a moment: the field's blur comes at the press, the click at the lift
+  const add = (await card.getByRole('button', { name: 'Add set to Squat' }).boundingBox())!;
+  await page.mouse.move(add.x + add.width / 2, add.y + add.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await expect(card.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(card.getByLabel('Set 2 weight in kg')).toHaveValue('100');
+});

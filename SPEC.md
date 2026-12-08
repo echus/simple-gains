@@ -438,6 +438,8 @@ shows on the open exercise while the session is going and the exercise has a set
 - Values filled from the set above or from a plan do not count as typed
 - A tap inside the row - the tick, the other field - is not leaving it. Safari gives no focus to a
   tapped button, so the row goes by the tap's pointerdown, which comes before the field's blur
+- A press elsewhere that blurs the field - "Add set", say - gets its click first. The tick waits
+  for it, so folding the card cannot swallow the press
 - For cardio both time and distance must be typed. Auto-ticking is one undo step of its own
 
 | Set | Row | Numbers |
