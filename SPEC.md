@@ -642,18 +642,23 @@ Workouts:
 Blocks:
 
 - "+ New block" opens the block editor
-- The running block as a card - its name, "Week 2 of 6 · until Sun 10 Jan", a bar with a segment
-  for each week and its training days. A tap opens it
+- "Active block" - a box with room for one block: the one running, else the next to come
+  - The block as a card - its name, "Week 2 of 6" (or "6 weeks, not started yet"), a bar with a
+    segment for each week, its dates and its training days. A tap opens it
+  - Its dates are two grey chips - "Mon 30 Nov to Sun 10 Jan" (`DateChip`). Each opens the date
+    picker. A start moves the block. An end sets its weeks - it runs to that week's Sunday
+  - A round × makes it inactive
+  - Empty, the box is dashed and says "No active block" and how to fill it
 - Other blocks under it - to come first, then the ones not scheduled, then past ones newest
-  first. Each says "6 weeks", "Not scheduled" or "Oct – Nov · 6 weeks". Only the first shows -
-  "Show N more" shows the rest
-- The card and each row have the block's switch at the right (`ActiveToggle`) - on for a block
-  running or to come. A block to come or running has its start before it as a grey date chip
-  (`StartDate`) that opens the date picker
-- Switched on it starts next Monday (today on a Monday). Switched off it has no start - as
-  Inactive in the editor. A new start moves it. Each is saved at once, as the editor's Save does
-- A toast says what changed - "Strength starts Mon 7 Dec. Hypertrophy now ends Sun 6 Dec" - with
-  Undo. Undo puts every block back as it was (`putBlocksBack`)
+  first. Each says "Starts Mon 30 Nov", "Not scheduled" or "Oct – Nov · 6 weeks". Only the first
+  shows - "Show N more" shows the rest
+- A block row dragged into the box becomes the active block, from this week's Monday
+  (`block-drag.ts`). A mouse drags at once. A finger holds still for 350 ms first, so a scroll or
+  a swipe on the row stays one. A copy of the row follows the pointer. While it moves the box is
+  outlined green and says what a drop does. Under the pointer it fills pale green
+- Each change is saved at once, as the editor's Save does. A toast says what changed -
+  "Strength active from Mon 30 Nov. Hypertrophy made inactive" - with Undo. Undo puts every block
+  back as it was (`putBlocksBack`)
 
 On both halves:
 
@@ -721,8 +726,9 @@ the workout's name, no block and `fromId` set - its workout changing later leave
 
 ```
 src/lib/workouts/blocks.ts            save and delete a block, and plan its sessions
-src/components/ActiveToggle.svelte    a block's status switch - with words or compact
-src/components/StartDate.svelte       a block's start as a date chip over the date picker
+src/components/ActiveToggle.svelte    a block's status switch in its editor
+src/components/DateChip.svelte        a block's start or end as a date chip over the date picker
+src/lib/ui/gestures/block-drag.ts     a block row dragged into Plan's Active block box
 src/lib/ui/gestures/day-drag.ts       a workout dragged from one day of the week to another
 src/components/MonthCalendar.svelte   the line naming each block in the month
 ```
@@ -733,10 +739,9 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a w
 - Active or inactive - an inactive block keeps its days and weeks with no start. It plans
   nothing and is not on the calendar. Made inactive its planned sessions to come go - as on a
   delete. Plan lists it as "Not scheduled". A block over already keeps its dates but is not active
-- One block at a time (`makeWay`). A block saved active makes each other block not over yet that
-  shares a week with it give way - one begun before it ends the Sunday before it starts, any
-  other is made inactive. Each plans again from today. Blocks that do not overlap stay - one can
-  be set to start when the running one ends
+- One block active at a time (`makeWay`). A block saved active makes each other block not over
+  yet give way - one begun before it that runs into its weeks ends the Sunday before it starts,
+  any other one to come is made inactive. Each plans again from today
 - Weeks run Monday to Sunday - so a block lines up with the calendar's rows. A start on another
   day moves back to its Monday
 - A new block starts next Monday (today on a Monday) and runs 4 weeks. 1 to 52 weeks

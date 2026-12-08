@@ -1,19 +1,19 @@
 <script lang="ts">
-  import ActiveToggle from '../components/ActiveToggle.svelte';
+  import DateChip from '../components/DateChip.svelte';
   import Icon from '../components/Icon.svelte';
-  import StartDate from '../components/StartDate.svelte';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
   import { archivedPath, go, planPath, savedPath } from '$lib/ui/routes.svelte';
   import { startSession } from '$lib/ui/start';
   import { planTab } from '$lib/ui/plan-tab.svelte';
+  import { blockDrag } from '$lib/ui/gestures/block-drag';
   import { swipeActions } from '$lib/ui/gestures/swipe-actions';
   import { showToast } from '$lib/ui/toast.svelte';
   import * as ui from '$lib/ui/icons';
   import { madeWayText, plural } from '$lib/ui/words';
   import { adoptSources, archiveBlock, archiveSaved, blockEnd, blockWeek, deleteBlock, deleteSaved, putBlocksBack, saveBlock } from '$lib/workouts/blocks';
-  import { formatDate, localDate, mondayOf, nextStart } from '$lib/workouts/dates';
+  import { formatDate, localDate, mondayOf } from '$lib/workouts/dates';
   import { byLastDone, listSaved, newSaved, type SavedSummary } from '$lib/workouts/saved';
 
   // Planning ahead, in two halves: the workouts - to start any time, or for blocks to repeat -
@@ -78,43 +78,53 @@
   // A workout a block repeats, or a block with dates: archiving it asks first, so no long swipe
   const inUse = (id: string) => (blocks ?? []).some((b) => !b.archived && b.days.some((d) => d.from === id));
 
-  // The blocks not running: to come first, then the ones with no dates, then the past ones newest first
+  // The active block, in its box: the one running, else the next to come. One at a time (see
+  // makeWay in blocks.ts)
+  const current = $derived(
+    running[0] ??
+      (blocks ?? [])
+        .filter((b) => !b.archived && b.start > today)
+        .sort((a, b) => a.start.localeCompare(b.start))[0],
+  );
+
+  // The other blocks: to come first, then the ones with no dates, then the past ones newest first
   const otherBlocks = $derived(
     (blocks ?? [])
-      .filter((b) => !b.archived && !running.includes(b))
+      .filter((b) => !b.archived && b !== current)
       .sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start))),
   );
   const rank = (b: Block) => (b.start > today ? 0 : !b.start ? 1 : 2);
   function whenOf(b: Block): string {
     if (!b.start) return 'Not scheduled';
-    if (b.start > today) return plural(b.weeks, 'week'); // the date on its chip
+    if (b.start > today) return `Starts ${formatDate(b.start)}`;
     const month = (date: string) => new Date(`${date}T12:00`).toLocaleDateString(undefined, { month: 'short' });
     const [from, to] = [month(b.start), month(blockEnd(b))];
     return `${from === to ? from : `${from} – ${to}`} · ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}`;
   }
   let showAllBlocks = $state(false);
 
-  // Running or to come: a block over already is not active, though it keeps its dates
-  const isActive = (b: Block) => !!b.start && blockEnd(b) >= today;
-
-  // Made active or not, or moved to another start, from the list - as Save in the editor does.
-  // One made active starts next Monday. The toast says what changed, the blocks that made way
-  // too, and Undo puts every block back as it was
-  async function setStart(b: Block, start: string) {
+  // The active block's dates and status, changed on Plan - as Save in the editor does. A toast
+  // says what changed, the blocks that made way too, and Undo puts every block back as it was
+  async function change(b: Block, fields: Partial<Pick<Block, 'start' | 'weeks'>>, text: string) {
     const before = (blocks ?? []).filter((x) => !x.archived).map((x) => ({ ...x, days: [...x.days] }));
-    const { moved } = await saveBlock({ ...b, start }, new Date());
-    const text = start ? [`${b.name} starts ${formatDate(mondayOf(start))}`, madeWayText(moved)].filter(Boolean).join('. ') : `${b.name} made inactive`;
-    showToast({ text, action: { label: 'Undo', run: () => putBlocksBack(before) } });
+    const { moved } = await saveBlock({ ...b, ...fields }, new Date());
+    showToast({ text: [text, madeWayText(moved)].filter(Boolean).join('. '), action: { label: 'Undo', run: () => putBlocksBack(before) } });
   }
-  const flip = (b: Block) => setStart(b, isActive(b) ? '' : nextStart(today));
-</script>
 
-{#snippet controls(b: Block)}
-  <span class="controls">
-    {#if isActive(b)}<StartDate value={b.start} label="{b.name} starts" onpick={(date) => setStart(b, date)} />{/if}
-    <ActiveToggle active={isActive(b)} label="{b.name} active" onflip={() => flip(b)} />
-  </span>
-{/snippet}
+  // Dropped in the box: active from this week, so it runs now
+  const activate = (b: Block) => change(b, { start: mondayOf(today) }, `${b.name} active from ${formatDate(mondayOf(today))}`);
+  const setStart = (b: Block, date: string) => change(b, { start: date }, `${b.name} starts ${formatDate(mondayOf(date))}`);
+  // An end picked runs it to that week's Sunday
+  function setEnd(b: Block, date: string) {
+    const weeks = Math.max(1, Math.round((Date.parse(`${mondayOf(date)}T12:00`) - Date.parse(`${b.start}T12:00`)) / (7 * 86_400_000)) + 1);
+    change(b, { weeks }, `${b.name} ends ${formatDate(blockEnd({ start: b.start, weeks }))}`);
+  }
+  const stop = (b: Block) => change(b, { start: '' }, `${b.name} made inactive`);
+
+  // A block row being dragged, and whether it's over the box
+  let dragging = $state(false);
+  let overBox = $state(false);
+</script>
 
 {#snippet workoutRow(s: SavedSummary, meta: string)}
   <li
@@ -185,30 +195,51 @@
   {:else}
     <a class="primary" href={planPath('new')}><Icon svg={ui.plus} size={16} />New block</a>
 
-    {#each running as block (block.id)}
-      {@const week = blockWeek(block, today)!}
-      <!-- The block running: where it's at, a part a week, and its training days -->
-      <!-- The whole card opens the block, but for its start and switch -->
-      <div class="card block">
-        <a class="cover" href={planPath(block.id)} aria-label="Edit {block.name}"></a>
-        <span class="block-head"><span class="block-name">{block.name}</span>{@render controls(block)}</span>
-        <span class="block-when"><span class="running">Week {week} of {block.weeks}</span> · until {formatDate(blockEnd(block))}</span>
-        <span class="weeks-bar" aria-hidden="true">
-          {#each Array.from({ length: block.weeks }, (_, i) => i) as i (i)}
-            <span class:past={i < week - 1} class:now={i === week - 1}></span>
-          {/each}
-        </span>
-        <span class="block-days">
-          {#each [...block.days].sort((a, b) => a.weekday - b.weekday) as d (d.weekday + d.from)}
-            <span class="block-day"><span class="block-weekday">{dayName(d.weekday)}</span>{active.find((s) => s.workout.id === d.from)?.workout.name || 'Workout'}</span>
-          {/each}
-        </span>
+    <!-- The active block's box: one block in it at most. A block row dragged here makes it the
+         one. Empty, it says so -->
+    <section aria-labelledby="active-block">
+      <h2 class="group-label" id="active-block">Active block</h2>
+      <div class="card active-box" class:empty={!current} class:target={dragging} class:over={overBox} data-drop="active-block">
+        {#if current}
+          {@const week = blockWeek(current, today) ?? 0}
+          <a class="cover" href={planPath(current.id)} aria-label="Edit {current.name}"></a>
+          <span class="block-head"
+            ><span class="block-name">{current.name}</span><button class="stop" aria-label="Make {current.name} inactive" title="Make inactive" onclick={() => stop(current)}
+              ><Icon svg={ui.x} size={14} /></button
+            ></span
+          >
+          <span class="block-when"
+            >{#if week}<span class="running">Week {week} of {current.weeks}</span>{:else}{plural(current.weeks, 'week')}, not started yet{/if}</span
+          >
+          <span class="weeks-bar" aria-hidden="true">
+            {#each Array.from({ length: current.weeks }, (_, i) => i) as i (i)}
+              <span class:past={i < week - 1} class:now={i === week - 1}></span>
+            {/each}
+          </span>
+          <span class="dates"
+            ><DateChip value={current.start} label="{current.name} starts" onpick={(date) => setStart(current, date)} /><span class="to">to</span><DateChip
+              value={blockEnd(current)}
+              label="{current.name} ends"
+              onpick={(date) => setEnd(current, date)}
+            /></span
+          >
+          <span class="block-days">
+            {#each [...current.days].sort((a, b) => a.weekday - b.weekday) as d (d.weekday + d.from)}
+              <span class="block-day"><span class="block-weekday">{dayName(d.weekday)}</span>{active.find((s) => s.workout.id === d.from)?.workout.name || 'Workout'}</span>
+            {/each}
+          </span>
+        {:else}
+          <span class="hint"
+            ><strong>No active block</strong><span>{otherBlocks.length ? 'Hold a block below and drag it here to start it' : 'Make a block, then drag it here to start it'}</span></span
+          >
+        {/if}
+        {#if dragging}<span class="drop-note" aria-hidden="true">{current ? `Drop to start it in place of ${current.name}` : 'Drop to start it'}</span>{/if}
       </div>
-    {/each}
+    </section>
 
     {#if otherBlocks.length}
       <section aria-labelledby="other-blocks">
-        <h2 class="group-label" id="other-blocks">{running.length ? 'Other blocks' : 'Blocks'}</h2>
+        <h2 class="group-label" id="other-blocks">{current ? 'Other blocks' : 'Blocks'}</h2>
         <ul class="card rows" aria-label="Blocks">
           {#each showAllBlocks ? otherBlocks : otherBlocks.slice(0, 1) as b (b.id)}
             <li
@@ -219,9 +250,17 @@
                 ],
               }}
             >
-              <div class="row">
+              <div
+                class="row draggable"
+                use:blockDrag={{
+                  over: (on, box) => {
+                    dragging = on;
+                    overBox = box;
+                  },
+                  drop: () => activate(b),
+                }}
+              >
                 <a class="row-link" href={planPath(b.id)}><span class="row-name">{b.name}</span><span class="row-meta">{whenOf(b)}</span></a>
-                {@render controls(b)}
               </div>
             </li>
           {/each}
@@ -326,14 +365,64 @@
     color: var(--muted);
   }
 
-  .block {
+  /* The active block's box: the block as a card, or a dashed empty box. While a block is being
+     dragged it is outlined green, and filled pale green under the pointer */
+  .active-box {
     position: relative;
     display: grid;
     gap: 10px;
     padding: 18px 16px;
+    transition:
+      border-color 150ms ease-out,
+      background-color 150ms ease-out;
   }
 
-  /* The card's link, under everything on it but its controls */
+  .active-box.empty {
+    min-height: 96px;
+    border: 1.5px dashed var(--border-strong);
+    background: none;
+    place-items: center;
+  }
+
+  .active-box.target {
+    border: 1.5px dashed var(--done-ink);
+  }
+
+  .active-box.over {
+    background: var(--fill-complete);
+  }
+
+  .hint {
+    display: grid;
+    gap: 2px;
+    text-align: center;
+  }
+
+  .hint span {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  /* Over the box while dragging: what a drop does, at its top - the row dragged is over its middle */
+  .drop-note {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: start center;
+    padding: 20px 16px;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    color: var(--done-ink);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .active-box.empty .drop-note,
+  .active-box.over .drop-note {
+    background: color-mix(in srgb, var(--fill-complete) 92%, transparent);
+  }
+
+  /* The card's link, under everything on it but its buttons and dates */
   .cover {
     position: absolute;
     inset: 0;
@@ -347,13 +436,56 @@
     gap: 12px;
   }
 
-  /* A block's start and its switch, at a row's or the card's right */
-  .controls {
+  .stop,
+  .dates {
     position: relative; /* over the card's link */
+  }
+
+  /* Make inactive: a round grey × */
+  .stop {
+    display: grid;
+    place-items: center;
     flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--fill-quiet);
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .stop:hover {
+    color: var(--text);
+  }
+
+  /* Only its chips take a tap - a tap between them opens the block, as on the rest of the card */
+  .dates {
+    justify-self: start;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .dates > :global(*) {
+    pointer-events: auto;
+  }
+
+  .dates > .to {
+    pointer-events: none;
+  }
+
+  .to {
+    color: var(--muted);
+  }
+
+  /* A block row that can be dragged to the box: no text selection or callout on a long press */
+  .draggable {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
   .block-name {

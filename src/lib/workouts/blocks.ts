@@ -195,9 +195,9 @@ export interface MadeWay {
 }
 
 /**
- * Only one block runs at a time. Each other block not over by today that shares a week with
- * `block` makes way for it: one begun before it ends the Sunday before it starts, any other
- * goes inactive. Each plans again from today. A block over already makes nothing move.
+ * One block is active at a time. Each other block not over by today makes way for `block`: one
+ * begun before it that runs into its weeks ends the Sunday before it starts, any other one to
+ * come goes inactive. Each plans again from today. A block over already makes nothing move.
  */
 async function makeWay(block: Block, now: Date): Promise<MadeWay[]> {
   const today = localDate(now);
@@ -206,7 +206,7 @@ async function makeWay(block: Block, now: Date): Promise<MadeWay[]> {
   for (const other of await db.blocks.toArray()) {
     if (other.id === block.id || other.archived || !other.start) continue;
     const end = blockEnd(other);
-    if (end < today || end < block.start || other.start > blockEnd(block)) continue;
+    if (end < today || (other.start < block.start && end < block.start)) continue;
     const next =
       other.start < block.start
         ? { ...other, weeks: Math.round((Date.parse(`${block.start}T12:00`) - Date.parse(`${other.start}T12:00`)) / (7 * 86_400_000)) }

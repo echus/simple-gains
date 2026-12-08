@@ -616,3 +616,19 @@ li.drag-source {
 .swipe-buttons > button.danger {
   background: var(--danger);
 }
+
+/* A block row lifted to drag to Plan's Active block box: a copy that follows the pointer, and
+   the row left faded where it was (block-drag.ts) */
+.block-ghost {
+  position: fixed;
+  z-index: 50;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  pointer-events: none;
+  scale: 1.02;
+}
+
+.block-lifted {
+  opacity: 0.4;
+}
