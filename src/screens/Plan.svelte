@@ -121,11 +121,12 @@
   const setStart = (b: Block, date: string) => change(b.id, (b) => ({ fields: { start: date }, text: `${b.name} starts ${formatDate(mondayOf(date))}` }));
   const setWeeks = (b: Block, weeks: number) =>
     change(b.id, (b) => ({ fields: { weeks }, text: `${b.name} runs ${plural(weeks, 'week')}, to ${formatDate(blockEnd({ start: b.start, weeks }))}` }));
-  // From a keyboard or a screen reader, in place of the drag: focus follows the block to the box,
-  // once the box shows it
+  // From a row's ⋮ menu, as the drag does - for a keyboard or a screen reader too: focus follows
+  // the block to the box, once the box shows it
   let box = $state<HTMLElement>();
   let following = $state<string | null>(null);
-  function activateByKey(b: Block) {
+  function activateFromMenu(b: Block) {
+    closeRowMenu();
     following = b.id;
     activate(b);
   }
@@ -135,12 +136,66 @@
     tick().then(() => box?.querySelector<HTMLElement>('.cover')?.focus());
   });
 
+  // A block's ⋮ menu, on its row or on the active block's card: Make active (Make inactive for
+  // the active one), Archive, Delete. Drawn over the page, not in the row - the list's card clips
+  // what leaves it - so it lies under its ⋮ and closes on a scroll. Delete asks, and so does
+  // Archive for the active block, as its planned sessions go
+  let rowMenu = $state<{ block: Block; top: number; right: number; button: HTMLElement } | null>(null);
+  let asking = $state<'archive' | 'delete' | null>(null);
+  let rowMenuPanel = $state<HTMLElement>();
+
+  function openRowMenu(b: Block, button: HTMLElement) {
+    if (rowMenu?.block.id === b.id) return closeRowMenu();
+    const rect = button.getBoundingClientRect();
+    rowMenu = { block: b, top: rect.bottom + 4, right: innerWidth - rect.right, button };
+    asking = null;
+    tick().then(() => rowMenuPanel?.querySelector('button')?.focus()); // drawn at the page's end: focus takes the keyboard there
+  }
+
+  function closeRowMenu() {
+    rowMenu = null;
+    asking = null;
+  }
+
+  function onwindowclick(e: MouseEvent) {
+    if (!rowMenu) return;
+    const path = e.composedPath();
+    if (!path.includes(rowMenuPanel!) && !path.some((el) => (el as Element).classList?.contains('row-more'))) closeRowMenu();
+  }
+
+  function archiveFromMenu(b: Block) {
+    if (b.id === current?.id && asking !== 'archive') return void (asking = 'archive');
+    closeRowMenu();
+    archiveTheBlock(b);
+  }
+
+  function deleteFromMenu(b: Block) {
+    if (asking !== 'delete') return void (asking = 'delete');
+    closeRowMenu();
+    deleteBlock(b.id);
+  }
+
+  function stopFromMenu(b: Block) {
+    closeRowMenu();
+    stop(b);
+  }
+
   const stop = (b: Block) => change(b.id, (b) => ({ fields: { start: '' }, text: `${b.name} made inactive` }));
 
   // A block row being dragged, and whether it's over the box
   let dragging = $state(false);
   let overBox = $state(false);
 </script>
+
+<svelte:window
+  onclick={onwindowclick}
+  onscroll={closeRowMenu}
+  onkeydown={(e) => {
+    if (e.key !== 'Escape' || !rowMenu) return;
+    rowMenu.button.focus();
+    closeRowMenu();
+  }}
+/>
 
 {#snippet workoutRow(s: SavedSummary, meta: string)}
   <li
@@ -220,8 +275,12 @@
           {@const week = blockWeek(current, today) ?? 0}
           <a class="cover" href={planPath(current.id)} aria-label="Edit {current.name}"></a>
           <span class="block-head"
-            ><span class="block-name">{current.name}</span><button class="stop" aria-label="Make {current.name} inactive" title="Make inactive" onclick={() => stop(current)}
-              ><Icon svg={ui.x} size={14} /></button
+            ><span class="block-name">{current.name}</span><button
+              class="row-more"
+              aria-label="More for {current.name}"
+              title="More"
+              aria-expanded={rowMenu?.block.id === current.id}
+              onclick={(e) => openRowMenu(current, e.currentTarget)}><Icon svg={ui.more} size={18} /></button
             ></span
           >
           <span class="block-when"
@@ -284,8 +343,9 @@
                     >{#each WEEK as d (d)}<span class:trains={trains.has(d)} title={dayName(d)}></span>{/each}</span
                   ></a
                 >
-                <!-- The drag's way for a keyboard or a screen reader: unseen until it has focus -->
-                <button class="make-active" onclick={() => activateByKey(b)}>Make {b.name} active</button>
+                <button class="row-more" aria-label="More for {b.name}" title="More" aria-expanded={rowMenu?.block.id === b.id} onclick={(e) => openRowMenu(b, e.currentTarget)}
+                  ><Icon svg={ui.more} size={18} /></button
+                >
               </div>
             </li>
           {/each}
@@ -295,6 +355,23 @@
         </ul>
       </section>
     {/if}
+  {/if}
+
+  {#if rowMenu}
+    {@const b = rowMenu.block}
+    <div class="menu-panel row-menu" role="menu" aria-label="More for {b.name}" bind:this={rowMenuPanel} style:top="{rowMenu.top}px" style:right="{rowMenu.right}px">
+      {#if b.id === current?.id}
+        <button class="menu-item" role="menuitem" onclick={() => stopFromMenu(b)}><span class="icon"><Icon svg={ui.x} size={14} /></span>Make inactive</button>
+      {:else}
+        <button class="menu-item" role="menuitem" onclick={() => activateFromMenu(b)}><span class="icon"><Icon svg={ui.play} size={14} /></span>Make active</button>
+      {/if}
+      <button class="menu-item" role="menuitem" onclick={() => archiveFromMenu(b)}
+        ><span class="icon"><Icon svg={ui.archive} size={16} /></span>{asking === 'archive' ? 'Archive? Its planned sessions go' : 'Archive block'}</button
+      >
+      <button class="menu-item danger" role="menuitem" onclick={() => deleteFromMenu(b)}
+        ><span class="icon"><Icon svg={ui.trash} size={16} /></span>{asking !== 'delete' ? 'Delete block' : b.id === current?.id ? `Delete ${b.name} and its planned sessions?` : `Delete ${b.name}?`}</button
+      >
+    </div>
   {/if}
 
   {#if archivedCount}
@@ -461,28 +538,13 @@
     gap: 12px;
   }
 
-  .stop,
+  .block-head .row-more,
   .dates {
     position: relative; /* over the card's link */
   }
 
-  /* Make inactive: a round grey × */
-  .stop {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: var(--fill-quiet);
-    color: var(--muted);
-    cursor: pointer;
-  }
-
-  .stop:hover {
-    color: var(--text);
+  .block-head .row-more {
+    margin-right: -10px;
   }
 
   /* Only its chips take a tap - a tap between them opens the block, as on the rest of the card */
@@ -537,25 +599,40 @@
     background: var(--done);
   }
 
-  /* Make active: out of sight and out of a pointer's way, a pill at the row's right on focus */
-  .make-active {
-    position: absolute;
-    top: 50%;
-    right: 10px;
-    translate: 0 -50%;
-    padding: 6px 12px;
+  /* A block row's ⋮, and its menu over the page */
+  .row-more {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 44px;
+    padding: 0;
     border: none;
-    border-radius: 999px;
-    background: var(--action);
-    color: var(--on-action);
-    font-size: 0.875rem;
-    font-weight: 600;
-    opacity: 0;
-    pointer-events: none;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
   }
 
-  .make-active:focus-visible {
-    opacity: 1;
+  .row-more:hover,
+  .row-more[aria-expanded='true'] {
+    color: var(--text);
+  }
+
+  .row-menu {
+    position: fixed;
+    top: auto;
+    margin: 0;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 48px));
+  }
+
+  .row-menu .menu-item {
+    white-space: normal;
+  }
+
+  .menu-item.danger,
+  .menu-item.danger .icon {
+    color: var(--danger);
   }
 
   /* A block row that can be dragged to the box: no text selection or callout on a long press */

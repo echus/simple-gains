@@ -648,7 +648,8 @@ Blocks:
   - Its start and length are two grey chips - "Mon 30 Nov for 6 weeks". The start (`DateChip`)
     opens the date picker and moves the block. The length (`WeeksChip`) opens a list of 1 to 52
     weeks. The line under the name gives its end - "Week 2 of 6 · ends Sun 10 Jan"
-  - A round × makes it inactive
+  - A ⋮ at its name's right opens its menu - Make inactive, Archive block and Delete block. Archive
+    and Delete ask first, as its planned sessions go
   - Empty, the box is dashed and says "No active block" and how to fill it
 - Other blocks under it - to come first, then the ones not scheduled, then past ones newest
   first. A row has the block's name and its week as seven small bars, Monday to Sunday - green on
@@ -658,8 +659,10 @@ Blocks:
   (`block-drag.ts`). A mouse drags at once. A finger holds still for 350 ms first, so a scroll or
   a swipe on the row stays one. A copy of the row follows the pointer. While it moves the box is
   outlined green and says what a drop does. Under the pointer it fills pale green
-- For a keyboard or a screen reader each row has a "Make <block> active" button in place of the
-  drag. It is unseen until it has focus. Focus then moves to the block in the box
+- Each row has a ⋮ menu - Make active, Archive block and Delete block. Delete asks first. Make
+  active does what the drag does - for a keyboard or a screen reader too. Focus then moves to the
+  block in the box. The menu lies over the page under its ⋮ and closes on a scroll
+- A drag let go outside the box leaves the block as it was and stays on Plan
 - Each change is saved at once, as the editor's Save does. A toast says what changed -
   "Strength active from Mon 30 Nov. Hypertrophy made inactive" - with Undo. Undo puts every block
   back as it was (`putBlocksBack`)
@@ -760,8 +763,9 @@ The block editor:
   popover of the workouts not archived and not on that day yet
 - Pills are dragged from one day to another - or moved a day at a time with the up and down
   arrows. A workout goes on a day once - its copies would be one
-- Nothing is written before Save. Cancel leaves it as it was. Delete block asks once on the same
-  button
+- Nothing is written before Save. Cancel leaves it as it was
+- A ⋮ beside Save, for a block saved already - Archive block and Delete block. Delete asks first.
+  Archive asks first for an active block, and offers Undo on a toast
 
 ```
 Save

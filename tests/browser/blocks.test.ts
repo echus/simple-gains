@@ -168,7 +168,8 @@ test('makes a block active by dragging it into the box, one at a time, and sets 
   await expect(box).toContainText('Week 1 of 3');
 
   // Taken out: no active block
-  await page.getByRole('button', { name: 'Make Hypertrophy inactive' }).click();
+  await page.getByRole('button', { name: 'More for Hypertrophy' }).click();
+  await page.getByRole('menuitem', { name: 'Make inactive' }).click();
   await expect(toast('Hypertrophy made inactive')).toBeVisible();
   await expect(box).toContainText('No active block');
 });
@@ -200,7 +201,7 @@ test('makes a block active held by a finger and dragged into the box', async ({ 
   await expect(box).toContainText(/Week 1 of 4/);
 });
 
-test('makes a block active from the keyboard, its button seen only once it has focus', async ({ page, browserName }) => {
+test('makes a block active from its row menu by keyboard, focus following it to the box', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 30, 18, 0) }); // a Monday
   await page.goto('/');
   await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
@@ -210,15 +211,55 @@ test('makes a block active from the keyboard, its button seen only once it has f
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible();
 
-  const button = page.getByRole('button', { name: 'Make Hypertrophy active' });
-  await expect(button).toHaveCSS('opacity', '0');
-  await page.getByRole('list', { name: 'Blocks' }).getByRole('link', { name: /^Hypertrophy/ }).focus();
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari's Tab skips links and buttons
-  await expect(button).toBeFocused();
-  await expect(button).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: 'More for Hypertrophy' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Make active' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'Hypertrophy active from Mon, Nov 30' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Edit Hypertrophy' })).toBeFocused(); // followed to the box
+  await expect(page.locator('[data-drop="active-block"]')).toContainText('Week 1 of 4');
+});
+
+test('archives and deletes a block from its row menu, Delete asking first', async ({ page }) => {
+  await page.goto('/');
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  for (const name of ['Strength', 'Base']) {
+    await blocksTab(page);
+    await page.getByRole('link', { name: 'New block' }).click();
+    await page.getByLabel('Block name').fill(name);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('link', { name: 'New block' })).toBeVisible();
+  }
+  const rows = page.getByRole('list', { name: 'Blocks' }).getByRole('link');
+  await page.getByRole('button', { name: 'More for Strength' }).click();
+  await page.getByRole('menuitem', { name: 'Archive block' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Archived Strength' })).toBeVisible();
+  await expect(rows).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'More for Base' }).click();
+  await page.getByRole('menuitem', { name: 'Delete block' }).click();
+  await page.getByRole('menuitem', { name: 'Delete Base?' }).click();
+  await expect(page.getByRole('list', { name: 'Blocks' })).toHaveCount(0);
+  await expect(page.locator('[data-drop="active-block"]')).toContainText('No active block');
+});
+
+test("archives the active block from its card's menu, asking first", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 30, 18, 0) }); // a Monday
+  await page.goto('/');
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  await blocksTab(page);
+  await page.getByRole('link', { name: 'New block' }).click();
+  await page.getByLabel('Block name').fill('Hypertrophy');
+  await addToDay(page, 'Monday', 'Upper A');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await activateBlock(page, 'Hypertrophy');
+
+  await page.getByRole('button', { name: 'More for Hypertrophy' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Make inactive' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Archive block' }).click();
+  await page.getByRole('menuitem', { name: 'Archive? Its planned sessions go' }).click();
+  await expect(page.locator('[data-drop="active-block"]')).toContainText('No active block');
+  await page.getByRole('status').filter({ hasText: 'Archived Hypertrophy' }).getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('[data-drop="active-block"]')).toContainText('Week 1 of 4');
 });
 
