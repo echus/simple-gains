@@ -1,9 +1,8 @@
 <script lang="ts">
   import { formatDate } from '$lib/workouts/dates';
 
-  // A date as a grey chip: a tap opens the browser's date picker, which lies unseen over it. A
-  // block's start or end - the block takes the day picked to its week, so the chip shows its Monday
-  // or Sunday
+  // A block's start as a grey chip: a tap opens the browser's date picker, which lies unseen over
+  // it. The block starts on the Monday of the day picked, so the chip shows that Monday
   let { value, label, onpick }: { value: string; label: string; onpick: (date: string) => void } = $props();
 </script>
 

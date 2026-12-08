@@ -42,8 +42,8 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
   await expect(page.getByRole('list', { name: 'Blocks' })).toContainText('Not scheduled'); // till it's in the box
 
   // In the box from next Monday, for 2 weeks: to come
-  await activateBlock(page, 'Hypertrophy', '2026-11-30', '2026-12-13');
-  await expect(page.locator('[data-drop="active-block"]')).toContainText(/Hypertrophy\s*2 weeks, not started yet/);
+  await activateBlock(page, 'Hypertrophy', '2026-11-30', 2);
+  await expect(page.locator('[data-drop="active-block"]')).toContainText(/Hypertrophy\s*Not started yet · ends Sun, Dec 13/);
 
   // Four planned sessions, and the block's name under the month
   await calendar(page);
@@ -146,11 +146,11 @@ test('makes a block active by dragging it into the box, one at a time, and sets 
   await expect(toast('Hypertrophy active from Mon, Nov 30')).toBeVisible();
   await expect(box).toContainText('Week 1 of 4');
   await expect(page.getByLabel('Hypertrophy starts')).toHaveValue('2026-11-30');
-  await expect(page.getByLabel('Hypertrophy ends')).toHaveValue('2026-12-27');
+  await expect(page.getByLabel('Hypertrophy weeks')).toHaveValue('4');
 
-  // Its end moved to another week's day: it runs to that Sunday
-  await page.getByLabel('Hypertrophy ends').fill('2026-12-16');
-  await expect(toast('Hypertrophy ends Sun, Dec 20')).toBeVisible();
+  // Made shorter
+  await page.getByLabel('Hypertrophy weeks').selectOption('3');
+  await expect(toast('Hypertrophy runs 3 weeks, to Sun, Dec 20')).toBeVisible();
   await expect(box).toContainText('Week 1 of 3');
 
   // Another in its place: the first ends before it, and Undo puts both back
@@ -192,4 +192,26 @@ test('makes a block active held by a finger and dragged into the box', async ({ 
   await cdp.detach();
   await expect(box).toContainText('Hypertrophy');
   await expect(box).toContainText(/Week 1 of 4/);
+});
+
+test('makes a block active from the keyboard, its button seen only once it has focus', async ({ page, browserName }) => {
+  await page.clock.install({ time: new Date(2026, 10, 30, 18, 0) }); // a Monday
+  await page.goto('/');
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  await blocksTab(page);
+  await page.getByRole('link', { name: 'New block' }).click();
+  await page.getByLabel('Block name').fill('Hypertrophy');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('link', { name: 'New block' })).toBeVisible();
+
+  const button = page.getByRole('button', { name: 'Make Hypertrophy active' });
+  await expect(button).toHaveCSS('opacity', '0');
+  await page.getByRole('list', { name: 'Blocks' }).getByRole('link', { name: /^Hypertrophy/ }).focus();
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari's Tab skips links and buttons
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'Hypertrophy active from Mon, Nov 30' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit Hypertrophy' })).toBeFocused(); // followed to the box
+  await expect(page.locator('[data-drop="active-block"]')).toContainText('Week 1 of 4');
 });
