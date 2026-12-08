@@ -1,16 +1,11 @@
 <script lang="ts">
-  import ActiveToggle from '../components/ActiveToggle.svelte';
   import Icon from '../components/Icon.svelte';
-  import DateChip from '../components/DateChip.svelte';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { go, planPath } from '$lib/ui/routes.svelte';
   import { planTab } from '$lib/ui/plan-tab.svelte';
-  import { showToast } from '$lib/ui/toast.svelte';
-  import { madeWayText, plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
-  import { adoptSources, blockEnd, deleteBlock, saveBlock } from '$lib/workouts/blocks';
-  import { formatDate, localDate, mondayOf, nextStart } from '$lib/workouts/dates';
+  import { adoptSources, deleteBlock, saveBlock } from '$lib/workouts/blocks';
   import { listSaved, type SavedSummary } from '$lib/workouts/saved';
   import { dayDrag } from '$lib/ui/gestures/day-drag';
   import { tick } from 'svelte';
@@ -20,8 +15,6 @@
   // workouts/blocks.ts). id: 'new' makes one
   let { id }: { id: string } = $props();
 
-  const today = localDate(new Date());
-
   // Monday first, in the browser's language. 2024-01-01 was a Monday
   const WEEKDAYS = Array.from({ length: 7 }, (_, i) => ({
     weekday: i + 1,
@@ -30,7 +23,7 @@
   }));
 
   // The block being changed: a copy, written only on Save. days: each workout in the week and
-  // its day, in the order added
+  // its day, in the order added. Its dates are not here - Plan's Active block box sets them
   interface Placed {
     key: number;
     from: string;
@@ -38,22 +31,16 @@
   }
   interface Draft {
     name: string;
-    active: boolean; // inactive: kept with no start, planning nothing
-    start: string;
-    weeks: number;
     days: Placed[];
   }
   let draft = $state<Draft | null>(null);
   let missing = $state(false);
   let sources = $state.raw<SavedSummary[]>([]);
 
-  /** What the editor starts from: the block, or a new one from next Monday (today on a Monday). */
+  /** What the editor starts from: the block, or a new one. */
   function draftOf(block: Block | undefined): Draft {
     return {
       name: block?.name ?? '',
-      active: block ? block.start !== '' : true,
-      start: block?.start || nextStart(today),
-      weeks: block?.weeks ?? 4,
       days: (block?.days ?? []).map((d, key) => ({ key, from: d.from, weekday: d.weekday })),
     };
   }
@@ -121,8 +108,9 @@
     saving = true;
     try {
       const days = draft.days.map(({ weekday, from }) => ({ weekday, from }));
-      const { moved } = await saveBlock({ id: id === 'new' ? undefined : id, name: draft.name, start: draft.active ? draft.start : '', weeks: draft.weeks, days });
-      if (moved.length) showToast({ text: madeWayText(moved) });
+      // Its dates as they are now: a new block is inactive, 4 weeks, until it's put in the box
+      const block = id === 'new' ? undefined : await db.blocks.get(id);
+      await saveBlock({ id: block?.id, name: draft.name, start: block?.start ?? '', weeks: block?.weeks ?? 4, days });
       planTab.current = 'blocks';
       go(planPath());
     } finally {
@@ -139,8 +127,6 @@
     go(planPath());
   }
 
-  const start = $derived(draft ? mondayOf(draft.start || today) : today);
-  const weeks = $derived(draft ? Math.max(1, Math.min(52, Math.round(draft.weeks || 1))) : 1);
 </script>
 
 <svelte:window onclick={onwindowclick} {onkeydown} />
@@ -166,30 +152,6 @@
       <div class="top">
         <input class="block-name" aria-label="Block name" placeholder="Block name" autocomplete="off" bind:value={draft.name} />
         <button class="primary small" type="submit" disabled={saving}>Save</button>
-      </div>
-
-      <!-- When: active or not, from when and for how long, the end worked out under it -->
-      <div class="card rows schedule">
-        <div class="row">
-          <span>Status</span>
-          <ActiveToggle active={draft.active} onflip={() => (draft!.active = !draft!.active)} />
-        </div>
-        {#if draft.active}
-          <div class="row">
-            <span>Starts</span>
-            <DateChip value={start} label="Starts" onpick={(date) => (draft!.start = date)} />
-          </div>
-        {/if}
-        <div class="row">
-          <span class="length"
-            >Length{#if draft.active}<span class="ends">Ends {formatDate(blockEnd({ start, weeks }))}</span>{/if}</span
-          >
-          <span class="weeks">
-            <button type="button" class="step" aria-label="Fewer weeks" onclick={() => (draft!.weeks = Math.max(1, weeks - 1))}><Icon svg={ui.minus} size={14} /></button>
-            <span class="count" aria-live="polite">{plural(weeks, 'week')}</span>
-            <button type="button" class="step" aria-label="More weeks" onclick={() => (draft!.weeks = Math.min(52, weeks + 1))}><Icon svg={ui.plus} size={14} /></button>
-          </span>
-        </div>
       </div>
 
       <!-- A row a day: its workouts as pills, a + at its end to add one. A pill is dragged from
@@ -294,50 +256,6 @@
     color: var(--icon-quiet);
   }
 
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 56px;
-    padding: 0 16px;
-  }
-
-  .length {
-    display: grid;
-  }
-
-  .ends {
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-
-  .weeks {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .count {
-    min-width: 5.5em;
-    font-weight: 600;
-    text-align: center;
-  }
-
-  .step {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border: none;
-    border-radius: 10px;
-    background: var(--fill-quiet);
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  /* The date as a grey field: a tap opens the browser's date picker over it */
   /* The week: a row a day */
   .week {
     display: grid;

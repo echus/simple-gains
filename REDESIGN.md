@@ -324,7 +324,7 @@ Each step is its own branch and pull request. Tests pass and SPEC.md is updated 
 ## Decisions made in the build
 
 - The workout editor keeps a row for each set - not one row of Sets, Reps and Kg fields
-- The block editor keeps Status - a sliding toggle between Active and Inactive, green while active
+- The block editor has no Status, start or length - Plan's Active block box sets them
 - One block is active at a time. Plan's Blocks half has an Active block box with room for one -
   a block row dragged into it becomes the one, and the box sets its start and end
 - Archiving a workout takes it off its blocks as Delete does. Undo on the toast puts it back on

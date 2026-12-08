@@ -726,7 +726,6 @@ the workout's name, no block and `fromId` set - its workout changing later leave
 
 ```
 src/lib/workouts/blocks.ts            save and delete a block, and plan its sessions
-src/components/ActiveToggle.svelte    a block's status switch in its editor
 src/components/DateChip.svelte        a block's start or end as a date chip over the date picker
 src/lib/ui/gestures/block-drag.ts     a block row dragged into Plan's Active block box
 src/lib/ui/gestures/day-drag.ts       a workout dragged from one day of the week to another
@@ -744,16 +743,13 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a w
   any other one to come is made inactive. Each plans again from today
 - Weeks run Monday to Sunday - so a block lines up with the calendar's rows. A start on another
   day moves back to its Monday
-- A new block starts next Monday (today on a Monday) and runs 4 weeks. 1 to 52 weeks
+- A new block is inactive and 4 weeks long until it is dragged into the Active block box. 1 to
+  52 weeks
 
 The block editor:
 
 - The name is the title and a Save pill sits at its right
-- Save goes back to Plan. A toast names any block that made way for it
-- A card under it - Status, Starts with its date, and Length with − and +. Status is one toggle
-  with Active and Inactive on it - a tap anywhere flips it and a thumb slides to the other word.
-  Green while active. Length has "Ends Sun 27 Dec" under it. A tap on the date opens the browser's date picker. Inactive
-  hides Starts and Ends
+- Save goes back to Plan. The block keeps its dates - only the Active block box on Plan sets them
 - "Each week" - a row for each day. A training day's name is bold. A rest day says "Rest"
 - The day's workouts are pills with an × inside to take one off. A + at the row's end opens a
   popover of the workouts not archived and not on that day yet

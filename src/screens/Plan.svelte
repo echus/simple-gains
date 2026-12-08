@@ -103,23 +103,31 @@
   }
   let showAllBlocks = $state(false);
 
-  // The active block's dates and status, changed on Plan - as Save in the editor does. A toast
+  // The active block's dates and status, changed on Plan - as Save in the editor does. Each
+  // works on the block as stored, one after another, so two quick changes both land. A toast
   // says what changed, the blocks that made way too, and Undo puts every block back as it was
-  async function change(b: Block, fields: Partial<Pick<Block, 'start' | 'weeks'>>, text: string) {
-    const before = (blocks ?? []).filter((x) => !x.archived).map((x) => ({ ...x, days: [...x.days] }));
-    const { moved } = await saveBlock({ ...b, ...fields }, new Date());
-    showToast({ text: [text, madeWayText(moved)].filter(Boolean).join('. '), action: { label: 'Undo', run: () => putBlocksBack(before) } });
+  let changing = Promise.resolve();
+  function change(id: string, edit: (b: Block) => { fields: Partial<Pick<Block, 'start' | 'weeks'>>; text: string }) {
+    changing = changing.then(async () => {
+      const b = await db.blocks.get(id);
+      if (!b) return;
+      const before = (await db.blocks.toArray()).filter((x) => !x.archived);
+      const { fields, text } = edit(b);
+      const { moved } = await saveBlock({ ...b, ...fields }, new Date());
+      showToast({ text: [text, madeWayText(moved)].filter(Boolean).join('. '), action: { label: 'Undo', run: () => putBlocksBack(before) } });
+    });
   }
 
   // Dropped in the box: active from this week, so it runs now
-  const activate = (b: Block) => change(b, { start: mondayOf(today) }, `${b.name} active from ${formatDate(mondayOf(today))}`);
-  const setStart = (b: Block, date: string) => change(b, { start: date }, `${b.name} starts ${formatDate(mondayOf(date))}`);
+  const activate = (b: Block) => change(b.id, (b) => ({ fields: { start: mondayOf(today) }, text: `${b.name} active from ${formatDate(mondayOf(today))}` }));
+  const setStart = (b: Block, date: string) => change(b.id, (b) => ({ fields: { start: date }, text: `${b.name} starts ${formatDate(mondayOf(date))}` }));
   // An end picked runs it to that week's Sunday
-  function setEnd(b: Block, date: string) {
-    const weeks = Math.max(1, Math.round((Date.parse(`${mondayOf(date)}T12:00`) - Date.parse(`${b.start}T12:00`)) / (7 * 86_400_000)) + 1);
-    change(b, { weeks }, `${b.name} ends ${formatDate(blockEnd({ start: b.start, weeks }))}`);
-  }
-  const stop = (b: Block) => change(b, { start: '' }, `${b.name} made inactive`);
+  const setEnd = (b: Block, date: string) =>
+    change(b.id, (b) => {
+      const weeks = Math.max(1, Math.round((Date.parse(`${mondayOf(date)}T12:00`) - Date.parse(`${b.start}T12:00`)) / (7 * 86_400_000)) + 1);
+      return { fields: { weeks }, text: `${b.name} ends ${formatDate(blockEnd({ start: b.start, weeks }))}` };
+    });
+  const stop = (b: Block) => change(b.id, (b) => ({ fields: { start: '' }, text: `${b.name} made inactive` }));
 
   // A block row being dragged, and whether it's over the box
   let dragging = $state(false);
