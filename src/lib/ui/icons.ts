@@ -26,3 +26,4 @@ export { default as archive } from '@phosphor-icons/core/assets/bold/archive-bol
 export { default as save } from '@phosphor-icons/core/assets/bold/bookmark-simple-bold.svg?raw';
 export { default as note } from '@phosphor-icons/core/assets/bold/note-pencil-bold.svg?raw';
 export { default as search } from '@phosphor-icons/core/assets/bold/magnifying-glass-bold.svg?raw';
+export { default as timer } from '@phosphor-icons/core/assets/bold/timer-bold.svg?raw';

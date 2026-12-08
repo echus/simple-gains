@@ -4,18 +4,18 @@ import type { Workout, WorkoutItem, WorkoutSet } from '../types';
 import { defaultName, isDefaultName, localDate, localTime } from './dates';
 import { byPosition } from './order';
 
-// No Finish button: a workout goes by its last change. Its length runs from its start to that
-// change. Ten minutes without one and its timer stops on that length, as it would end there.
-// Two hours without one and it has ended - long enough for a long cardio block between sets.
-// Later edits then don't move its end, and the app no longer opens into it. A change before
-// then counts the break as part of the workout.
+// A workout goes by its last change. Its length runs from its start to that change. Ten minutes
+// without one and its timer stops on that length, as it would end there. Two hours without one
+// and it has ended - long enough for a long cardio block between sets. Later edits then don't
+// move its end, and the app no longer opens into it. A change before then counts the break as
+// part of the workout. Finish ends it at once (finishWorkout).
 const PAUSE_AFTER = 10 * 60 * 1000;
 const END_AFTER = 2 * 60 * 60 * 1000;
 
 export type WorkoutState = 'going' | 'paused' | 'ended' | 'planned' | 'missed';
 
 /** What decides a workout's state: its last change, and for a planned one its day. */
-type StateOf = Pick<Workout, 'lastActivityAt'> & Partial<Pick<Workout, 'date' | 'planned' | 'saved'>>;
+type StateOf = Pick<Workout, 'lastActivityAt'> & Partial<Pick<Workout, 'date' | 'planned' | 'saved' | 'endedAt'>>;
 
 /** Whether a workout is going (changed in the last 10 minutes), paused or ended (two hours). */
 export function workoutState(workout: StateOf, now = Date.now()): WorkoutState {
@@ -23,6 +23,7 @@ export function workoutState(workout: StateOf, now = Date.now()): WorkoutState {
   // workout has no day and is always planned
   if (workout.saved) return 'planned';
   if (workout.planned) return workout.date! < localDate(new Date(now)) ? 'missed' : 'planned';
+  if (workout.endedAt) return 'ended';
   const idle = now - Date.parse(workout.lastActivityAt);
   return idle < PAUSE_AFTER ? 'going' : idle < END_AFTER ? 'paused' : 'ended';
 }
@@ -61,6 +62,24 @@ async function startPlanned(workout: Workout, now: Date): Promise<void> {
   const at = now.toISOString();
   if (workout.date === today) await db.workouts.update(workout.id, { planned: false, time: localTime(now), createdAt: at, lastActivityAt: at });
   else await db.workouts.update(workout.id, { planned: false, lastActivityAt: workout.createdAt });
+}
+
+/**
+ * Ends a session at once, as Finish does. Going, its length runs to now. Paused, it already
+ * stands on its last change - the timer never drops back or jumps on. Call inside edit, so undo
+ * brings it back.
+ */
+export async function finishWorkout(id: string, now = new Date()): Promise<void> {
+  const workout = await db.workouts.get(id);
+  if (!workout || workout.saved || workout.planned || workout.endedAt) return;
+  const at = now.toISOString();
+  const going = workoutState(workout, now.getTime()) === 'going';
+  await db.workouts.update(id, { endedAt: at, ...(going && { lastActivityAt: at }) });
+}
+
+/** Takes back Finish: the session goes by its last change again. */
+export async function unfinishWorkout(id: string): Promise<void> {
+  await db.workouts.update(id, { endedAt: undefined });
 }
 
 /** Plans an empty workout on a later day (or today), its name from the day. Returns its id. */

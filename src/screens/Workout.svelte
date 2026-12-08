@@ -6,7 +6,7 @@
   import TextField from '../components/TextField.svelte';
   import { formatDate, formatElapsed, formatTime } from '$lib/workouts/dates';
   import { afterEdits, clearHistory, edit, editCount } from '$lib/workouts/undo.svelte';
-  import { deleteWorkout, dropIfEmpty, loadWorkout, updateWorkout, workoutLength, workoutState, type LoadedWorkout } from '$lib/workouts/workouts';
+  import { deleteWorkout, dropIfEmpty, finishWorkout, loadWorkout, unfinishWorkout, updateWorkout, workoutLength, workoutState, type LoadedWorkout } from '$lib/workouts/workouts';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
@@ -86,8 +86,9 @@
   });
 
   // In a session still to do or going, one exercise is open: the one picked, else the first with
-  // sets left. Ticking the last set of one picked opens the next. A workout, and a session that
-  // has ended, keep every exercise open
+  // sets left. Ticking the last set of one picked opens the next. Once every set is done, all
+  // fold and Finish shows under them. A workout, and a session that has ended, keep every
+  // exercise open
   let picked = $state<{ id: string; wasDone: boolean } | null>(null);
   const live = $derived.by(() => {
     if (!loaded || saved) return false;
@@ -95,16 +96,10 @@
     return state === 'going' || state === 'paused' || state === 'planned';
   });
   const complete = (sets: { done: boolean }[]) => sets.length > 0 && sets.every((s) => s.done);
-  // Every exercise done: the last one open stays open, to add a set to - or the last one
-  let lastOpen: string | null = null;
   const openId = $derived.by(() => {
     if (!loaded) return null;
-    const has = (itemId: string | null) => !!itemId && loaded!.items.some((i) => i.item.id === itemId);
-    if (picked && has(picked.id)) return picked.id;
-    return loaded.items.find((i) => !complete(i.sets))?.item.id ?? (has(lastOpen) ? lastOpen : (loaded.items.at(-1)?.item.id ?? null));
-  });
-  $effect(() => {
-    if (openId) lastOpen = openId;
+    if (picked && loaded.items.some((i) => i.item.id === picked!.id)) return picked.id;
+    return loaded.items.find((i) => !complete(i.sets))?.item.id ?? null;
   });
   $effect(() => {
     if (!picked || picked.wasDone || !loaded) return;
@@ -115,6 +110,27 @@
     const it = loaded?.items.find((i) => i.item.id === itemId);
     picked = { id: itemId, wasDone: !!it && complete(it.sets) };
   }
+
+  // Going or paused: it can be finished by hand. Every set done, Finish shows under the exercises
+  const finishable = $derived(!!loaded && !saved && ['going', 'paused'].includes(workoutState(loaded.workout, now)));
+  const allDone = $derived(!!loaded && loaded.items.length > 0 && loaded.items.every((i) => complete(i.sets)));
+
+  async function finish() {
+    closeMenu();
+    const [left, name] = [id, loaded?.workout.name || 'session'];
+    await edit(left, () => finishWorkout(left));
+    go(listPath);
+    showToast({ text: `Finished ${name}`, action: { label: 'Undo', run: () => unfinishWorkout(left) } });
+  }
+
+  // Rest: time since the last set ticked in the session, while it's going
+  const lastTick = $derived.by(() => {
+    if (!loaded) return null;
+    let at = '';
+    for (const { sets } of loaded.items) for (const s of sets) if (s.done && s.doneAt && s.doneAt > at) at = s.doneAt;
+    return at ? Date.parse(at) : null;
+  });
+  const rest = $derived(loaded && lastTick !== null && workoutState(loaded.workout, now) === 'going' ? now - lastTick : null);
 
   // How far through: one segment an exercise, filled by its sets done
   const progress = $derived(loaded && live ? loaded.items.map((i) => (i.sets.length ? i.sets.filter((s) => s.done).length / i.sets.length : 0)) : []);
@@ -243,6 +259,9 @@
                 <button class="menu-item" role="menuitem" onclick={saveAsWorkout}><span class="icon"><Icon svg={ui.save} size={16} /></span>Save as workout</button>
               {/if}
             {/if}
+            {#if finishable}
+              <button class="menu-item" role="menuitem" onclick={finish}><span class="icon"><Icon svg={ui.check} size={16} /></span>Finish session</button>
+            {/if}
             {#if !saved && !showNote}
               <button class="menu-item" role="menuitem" onclick={addNote}><span class="icon"><Icon svg={ui.note} size={16} /></span>Add note</button>
             {/if}
@@ -313,9 +332,13 @@
       }}
     >
       {#each items as { item, sets } (item.id)}
-        <ExerciseCard {item} {sets} plan={saved} open={!live || item.id === openId} onopen={() => pick(item.id)} />
+        <ExerciseCard {item} {sets} plan={saved} open={!live || item.id === openId} rest={item.id === openId ? rest : null} onopen={() => pick(item.id)} />
       {/each}
     </ul>
+
+    {#if finishable && allDone}
+      <button class="primary finish" onclick={finish}><Icon svg={ui.check} size={16} />Finish workout</button>
+    {/if}
 
     <AddExercise workoutId={id} onadd={(itemId) => (picked = { id: itemId, wasDone: false })} />
   {/if}
@@ -444,6 +467,12 @@
 
   .notes {
     margin: -4px 4px 14px;
+  }
+
+  /* Every set done: the one thing left to press, across the page under the exercises */
+  .finish {
+    width: 100%;
+    margin-top: 14px;
   }
 
   .items {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, openSettings, startWorkout } from './helpers.ts';
+import { addExercise, reopenExercise, openSettings, startWorkout } from './helpers.ts';
 
 // Installing the app, and using it with the network off
 
@@ -17,8 +17,9 @@ test('works offline once it has been opened', async ({ page, context, browserNam
   await page.getByLabel('Set 1 weight in kg').fill('100');
   await page.getByLabel('Set 1 reps').fill('5');
   await page.getByRole('button', { name: 'Set 1 done' }).click();
-  await expect(page.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'true'); // saved
+  await expect(page.getByRole('button', { name: 'Open Squat' })).toContainText('1 set'); // saved
   await page.reload();
+  await reopenExercise(page, 'Squat');
   await expect(page.getByLabel('Set 1 weight')).toContainText('100');
   await context.setOffline(false);
 });

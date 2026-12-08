@@ -64,12 +64,12 @@ test('puts the workout due next on Today, with no block', async ({ page }) => {
   await makeTemplate(page, 'Upper', [['Bench press', '60', '8']]);
   await makeTemplate(page, 'Lower', [['Squat', '100', '5']]);
   // Upper on Monday, Lower on Tuesday: on Wednesday, Upper is due
-  for (const [day, name] of [[23, 'Upper'], [24, 'Lower']] as const) {
+  for (const [day, name, lift] of [[23, 'Upper', 'Bench press'], [24, 'Lower', 'Squat']] as const) {
     await page.clock.setSystemTime(new Date(2026, 10, day, 18, 0));
     await toTab(page, 'Plan');
     await page.getByRole('button', { name: `Start ${name}` }).click();
     await page.getByRole('button', { name: 'Set 1 done' }).click();
-    await expect(page.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: `Open ${lift}` })).toContainText('1 set');
   }
   await page.clock.setSystemTime(new Date(2026, 10, 25, 18, 0));
   await page.goto('/');

@@ -43,6 +43,7 @@ export interface Workout {
   notes: string;
   createdAt: string; // ISO timestamps throughout. When it started - its timer counts from here
   lastActivityAt: string; // the last change while it was live: it ends two hours after, and its length runs to here
+  endedAt?: string; // when Finish was pressed: it has ended, whatever its last change. Absent: not finished by hand
   updatedAt: string;
   planned?: boolean; // planned for its day and not started yet. Absent: false
   blockId?: string; // the training block that planned it, if one did
@@ -95,6 +96,7 @@ export interface WorkoutSet {
   distance?: number | null; // metres, whatever unit it's shown in
   isWarmup: boolean; // a warm-up - or for cardio, an easy part between harder ones
   done: boolean;
+  doneAt?: string | null; // when it was ticked, for the rest timer. Absent on sets ticked before it was kept
 }
 
 export interface Setting {

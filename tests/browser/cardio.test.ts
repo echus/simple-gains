@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exercise, startWorkout } from './helpers.ts';
+import { addExercise, exercise, reopenExercise, startWorkout } from './helpers.ts';
 
 // Cardio: time and distance in place of weight and reps, easy parts, intervals added a round at a
 // time, and its own tab on the list of exercises
@@ -15,6 +15,7 @@ test('logs intervals by time, easy parts between, added a round at a time', asyn
   // Digits fill from the right, as on a timer: 100 is 1m. A time alone can be ticked
   await card.getByLabel('Set 1 time').pressSequentially('100');
   await card.getByRole('button', { name: 'Set 1 done' }).click();
+  await reopenExercise(page, 'Treadmill'); // every set done, it folded
   await expect(card.getByLabel('Set 1 time')).toHaveText('1m');
 
   // Another part, made easy, then one press adds a hard and an easy part again

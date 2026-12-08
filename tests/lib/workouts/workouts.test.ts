@@ -6,12 +6,14 @@ import { addSet } from '$lib/workouts/sets';
 import {
   deleteWorkout,
   dropIfEmpty,
+  finishWorkout,
   listWorkouts,
   loadWorkout,
   markActivity,
   newWorkout,
   placeInDay,
   planWorkout,
+  unfinishWorkout,
   updateWorkout,
   workoutOnDay,
   workoutLength,
@@ -131,6 +133,52 @@ describe('a change through the undo history', () => {
     const id = await newWorkout(start);
     await edit(id, () => updateWorkout(id, {}));
     expect((await db.workouts.get(id))!.lastActivityAt).toBe(start.toISOString());
+  });
+});
+
+describe('finishWorkout', () => {
+  it('ends a going workout at once, its length to now, and later changes leave it', async () => {
+    const start = new Date(Date.now() - 40 * MIN);
+    const id = await newWorkout(start);
+    await db.workouts.update(id, { lastActivityAt: new Date(Date.now() - 2 * MIN).toISOString() });
+    await edit(id, () => finishWorkout(id));
+    const w = (await db.workouts.get(id))!;
+    expect(workoutState(w)).toBe('ended');
+    expect(Date.now() - Date.parse(w.lastActivityAt)).toBeLessThan(MIN);
+    expect(await workoutToResume()).toBeUndefined();
+
+    const itemId = await addItem(id, 'Squat');
+    const [set] = await db.sets.where('itemId').equals(itemId).toArray();
+    await edit(id, () => updateSet(set.id, { reps: 5 }));
+    expect((await db.workouts.get(id))!.lastActivityAt).toBe(w.lastActivityAt);
+  });
+
+  it('leaves a paused workout on its last change, so the timer never jumps on', async () => {
+    const id = await newWorkout(new Date(Date.now() - 60 * MIN));
+    const last = new Date(Date.now() - 20 * MIN).toISOString();
+    await db.workouts.update(id, { lastActivityAt: last });
+    await finishWorkout(id);
+    const w = (await db.workouts.get(id))!;
+    expect(workoutState(w)).toBe('ended');
+    expect(w.lastActivityAt).toBe(last);
+  });
+
+  it('is taken back by undo, or by unfinishWorkout', async () => {
+    const id = await newWorkout(new Date(Date.now() - 5 * MIN));
+    await finishWorkout(id);
+    await unfinishWorkout(id);
+    const w = (await db.workouts.get(id))!;
+    expect('endedAt' in w).toBe(false);
+    expect(workoutState(w)).toBe('going');
+  });
+
+  it('leaves a planned workout or a template alone', async () => {
+    const planned = await planWorkout('2099-01-01');
+    await finishWorkout(planned);
+    expect((await db.workouts.get(planned))!.endedAt).toBeUndefined();
+    const template = await newSaved();
+    await finishWorkout(template);
+    expect((await db.workouts.get(template))!.endedAt).toBeUndefined();
   });
 });
 

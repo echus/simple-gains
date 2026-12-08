@@ -5,7 +5,7 @@
   import { units } from '$lib/unit-setting.svelte';
   import { distanceShown, distanceStored, fromShown, toShown, type DistanceUnit } from '$lib/units';
   import Icon from './Icon.svelte';
-  import { endTyping } from '$lib/workouts/undo.svelte';
+  import { endTyping, isLeavingForUndo } from '$lib/workouts/undo.svelte';
   import {
     deleteSet,
     formatNumber,
@@ -140,6 +140,7 @@
 
   function type(f: Field, e: Event) {
     typedIn = true;
+    touched[f.key] = true;
     drafts[f.key] = (e.currentTarget as HTMLInputElement).value;
     const typed = f.parse(drafts[f.key]!);
     if (typed !== undefined) {
@@ -187,10 +188,27 @@
 
   function toggleDone() {
     // As it is on the click: edits wait their turn (see undo.svelte.ts), and by then it may differ
-    const done = !set.done;
+    markDone(!set.done);
+  }
+
+  // The time it's ticked is kept for the rest timer (see Workout)
+  function markDone(done: boolean) {
     popping = done;
     editing = false;
-    change(() => updateSet(set.id, { done }));
+    touched = {};
+    change(() => updateSet(set.id, { done, doneAt: done ? new Date().toISOString() : null }));
+  }
+
+  // Both fields typed in on this visit and the row left: it ticks itself. Not on a key press -
+  // "1" on the way to "12" isn't done. Values that came from the set above or the plan don't
+  // count. A tap in the row (the tick, the other field) isn't leaving it: Safari gives no
+  // focus to a tapped button, so the tap is told by its pointerdown, which comes before the blur
+  let touched = $state<Partial<Record<SetField, boolean>>>({});
+  let pressedAt = 0;
+  function autoTick() {
+    if (plan || set.done || editing || isLeavingForUndo() || Date.now() - pressedAt < 800) return;
+    if (!fields.every((f) => touched[f.key]) || !canTick) return;
+    markDone(true);
   }
 
   // A done set being changed: it stays done, with its fields back until focus leaves the row
@@ -216,7 +234,9 @@
   }
 
   function leaveRow(e: FocusEvent) {
-    if (editing && !row?.contains(e.relatedTarget as Node | null)) editing = false;
+    if (row?.contains(e.relatedTarget as Node | null)) return;
+    if (editing) editing = false;
+    else autoTick();
   }
 
   // What a field shows
@@ -252,6 +272,9 @@
   data-id={set.id}
   bind:this={row}
   onfocusout={leaveRow}
+  onpointerdown={(e) => {
+    if (!(e.target instanceof HTMLInputElement)) pressedAt = Date.now();
+  }}
   use:swipeToDelete={remove}
   out:closeGap
 >

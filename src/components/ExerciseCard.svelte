@@ -12,6 +12,7 @@
   import { watch } from '$lib/ui/live';
   import { byStrength, cardioRows, cardioTotals, isFilled, lastTime, lastTimeRows, setRow, type LastTime } from '$lib/workouts/last-time';
   import { exercisePath } from '$lib/ui/routes.svelte';
+  import { formatElapsed } from '$lib/workouts/dates';
   import { tick } from 'svelte';
   import { units } from '$lib/unit-setting.svelte';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/gestures/drag.svelte';
@@ -23,14 +24,16 @@
   // in a session (see Workout): the others fold to one line - a done one pale green with its
   // sets and top set, one to come with its count of sets - and a tap opens one
   // plan: in a template - its sets are what to aim for, never ticked, every card open
+  // rest: milliseconds since the session's last tick, for the open card while it's going
   interface Props {
     item: WorkoutItem;
     sets: WorkoutSet[];
     open?: boolean;
     plan?: boolean;
+    rest?: number | null;
     onopen?: () => void;
   }
-  let { item, sets, open = true, plan = false, onopen }: Props = $props();
+  let { item, sets, open = true, plan = false, rest = null, onopen }: Props = $props();
 
   // For the buttons' labels: one just added has no name yet
   const called = $derived(item.nameAsTyped || 'new exercise');
@@ -158,9 +161,9 @@
   {#if folded && !exerciseDrag.folding}
     <!-- Folded: one line to open it - a tick once it's done -->
     <button class="line" aria-label="Open {called}" onclick={() => onopen?.()}>
-      {#if complete}<span class="done-tick" aria-hidden="true"><Icon svg={ui.check} size={13} /></span>{/if}
       <span class="line-name">{called}</span>
       <span class="summary">{summary}</span>
+      {#if complete}<span class="done-tick" aria-hidden="true"><Icon svg={ui.check} size={13} /></span>{/if}
     </button>
   {:else}
     <div class="head">
@@ -186,6 +189,10 @@
       {#if folded}
         <span class="summary">{summary}</span>
       {:else}
+        {#if rest !== null && current}
+          <!-- Rest since the last tick, while a set is still to do -->
+          <p class="rest" aria-label="Rest {formatElapsed(rest)}" title="Rest since the last set"><Icon svg={ui.timer} size={14} />{formatElapsed(rest)}</p>
+        {/if}
         <div class="more" bind:this={menu}>
           <button class="icon-button" aria-label="More for {called}" title="More" aria-expanded={menuOpen} onclick={() => (menuOpen = !menuOpen)}
             ><Icon svg={ui.more} size={18} /></button
@@ -339,13 +346,14 @@
     background: var(--tint-focus);
   }
 
+  /* At the end of the line, under the sets' ticks when open */
   .done-tick {
     display: grid;
     place-items: center;
     flex: none;
     width: 26px;
     height: 26px;
-    margin-left: -4px;
+    margin-right: 11px;
     border-radius: 50%;
     background: var(--done);
     color: var(--on-done);
@@ -405,6 +413,19 @@
 
   .head .summary {
     padding-right: 4px;
+  }
+
+  /* Rest since the last tick: quiet, counting up */
+  .rest {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .last-line {

@@ -56,7 +56,7 @@ export async function moveSet(id: string, beforeId: string | null): Promise<void
   });
 }
 
-export async function updateSet(id: string, changes: Partial<Pick<WorkoutSet, SetField | 'repsMin' | 'repsMax' | 'isWarmup' | 'done'>>): Promise<void> {
+export async function updateSet(id: string, changes: Partial<Pick<WorkoutSet, SetField | 'repsMin' | 'repsMax' | 'isWarmup' | 'done' | 'doneAt'>>): Promise<void> {
   await db.sets.update(id, changes);
 }
 

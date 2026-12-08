@@ -97,6 +97,12 @@ export async function openExercise(page: Page, name: string) {
   await expect(exercise(page, name).getByLabel('Exercise name')).toBeVisible();
 }
 
+/** Opens an exercise that folds once its last set is ticked, waiting for it to fold first. */
+export async function reopenExercise(page: Page, name: string) {
+  await exercise(page, name).getByRole('button', { name: `Open ${name}`, exact: true }).click();
+  await expect(exercise(page, name).getByLabel('Exercise name')).toBeVisible();
+}
+
 /** Goes to a tab, from any screen. In the page, so what the app keeps while open stays. */
 export async function toTab(page: Page, name: 'Today' | 'Progress' | 'Plan') {
   const hash = { Today: '#/', Progress: '#/e', Plan: '#/plan' }[name];

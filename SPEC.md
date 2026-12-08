@@ -195,6 +195,7 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt, archi
 | `Workout.time` | `HH:MM` or null - imported sessions can have no time |
 | `Workout.createdAt` | The start - the timer counts from here |
 | `Workout.lastActivityAt` | The last change while the session had not ended (see Ending) |
+| `Workout.endedAt` | When Finish was pressed - the session has ended whatever its last change. Absent if it ended by time |
 | `Workout.fromId` | The workout a session was started from by hand (`planFromSaved`) or saved as (`saveAsSaved`). A block's copy names its workout in its id instead |
 | `Workout.archived`, `Block.archived` | Put away (see Archive). Absent is false |
 | `position` | Fractional index (fractional-indexing) within the session or the item |
@@ -203,6 +204,7 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt, archi
 | `Set.repsMin`, `Set.repsMax` | A range of reps to aim for in a workout and its planned copies. `reps` is null with it. Absent otherwise |
 | `Set.seconds`, `Set.distance` | Cardio only - its time, and its distance in metres whatever unit it is shown in. Absent on a lift's set, null until typed |
 | `Set.isWarmup` | A warm-up - or for cardio, an easy part |
+| `Set.doneAt` | When the set was ticked, for the rest timer. Null once unticked. Absent on sets ticked before it was kept and on a workout's sets |
 | `Set.done` | False until ticked. Imported sets are done unless the file says otherwise |
 | `Block.start` | A Monday, `YYYY-MM-DD`. `''` for an inactive block |
 | `Block.days` | `weekday` 1 (Monday) to 7, `from` - the id of the workout that day repeats |
@@ -336,6 +338,8 @@ that holds decides the card.
 | No sessions of the user's own and no workouts | "No sessions yet", "Start a session" and "+ New planned workout" |
 | Anything else | "Nothing planned" - up to 3 workouts by last done, each with a ▶ to start it, and "All workouts". A "Start empty" link under the card. "<block> · rest day" over it while a block runs |
 
+- The card of a session going or planned for today opens it from a tap anywhere on it - the
+  button's link covers the card
 - Up next is the workout done longest ago among those done in the last 28 days and not today
   (`upNext`). Archived ones never count
 - Starting a workout plans a copy of it for today and opens it (`planFromSaved`, see Planned
@@ -400,21 +404,25 @@ One exercise is open while a session is planned, going or paused - the others fo
 
 - The open one is the one tapped, else the first with sets left
 - Ticking the last set of the open one opens the first with sets left
-- With every exercise done the last one open stays open - else the last exercise
+- With every exercise done they all fold and "Finish workout" shows under them (see Ending). A
+  tap still opens one
 - An exercise added opens
 - An ended session and a workout keep every exercise open
-- A folded exercise is one line. A done one is pale green with a tick and its sets and top set,
-  e.g. "4 sets · 8 × 72.5 kg" - for cardio its totals. Another shows its sets done, e.g.
+- A folded exercise is one line. A done one is pale green with its sets and top set, e.g.
+  "4 sets · 8 × 72.5 kg" - for cardio its totals - and a tick at the right under the sets' ticks. Another shows its sets done, e.g.
   "0/3 sets". A tap opens it
 
 An open exercise's card, top to bottom:
 
-- The name as a field and ⋮ - History (once named), Add note (while the note is empty) and Delete
+- The name as a field, the rest timer and ⋮ - History (once named), Add note (while the note is empty) and Delete
   exercise. Delete has no confirm - undo brings it back
 - "Last time · ..." in one grey line (see Last time)
 - The exercise note - only once it has text or after Add note
 - The column heads once - SET, KG or LB, REPS. Cardio has TIME and its distance unit
 - The set rows, then "+ Add set"
+
+The rest timer counts up from the last set ticked in the session - a timer icon and "1:23". It
+shows on the open exercise while the session is going and the exercise has a set left to do.
 
 ### Set row
 
@@ -424,6 +432,13 @@ An open exercise's card, top to bottom:
 | Weight | Decimal keypad (`inputmode="decimal"`) | |
 | Reps | Number keypad (`inputmode="numeric"`) | |
 | ✓ | Toggles done | Only once the set has a weight and reps - 0 kg counts. The tick pops in, filled green |
+
+- A set ticks itself when both its weight and reps were typed in and the row is left - Enter in
+  the reps field, or a tap outside the row. Not on a key press - "1" on the way to "12" is not done
+- Values filled from the set above or from a plan do not count as typed
+- A tap inside the row - the tick, the other field - is not leaving it. Safari gives no focus to a
+  tapped button, so the row goes by the tap's pointerdown, which comes before the field's blur
+- For cardio both time and distance must be typed. Auto-ticking is one undo step of its own
 
 | Set | Row | Numbers |
 | --- | --- | --- |
@@ -514,8 +529,14 @@ sync. Only a built-in exercise is cardio - a custom one is always a lift.
 
 ### Ending
 
-There is no Finish button. A session goes by its last change - any change that goes through
-undo, from a tick to a note.
+A session ends when Finish is pressed, or else by its last change - any change that goes
+through undo, from a tick to a note.
+
+- "Finish workout" shows under the exercises once every set is done. "Finish session" in the ⋮
+  menu ends it with sets left
+- Finish while going ends the length at now. While paused, at the last change - the timer never
+  jumps
+- Finish goes to Today with a toast - its Undo takes the finish back
 
 | Time since the last change | The session is | The timer shows |
 | --- | --- | --- |
@@ -1501,5 +1522,5 @@ tests/browser/   Playwright on the production build
 - Progression schemes - weights that go up by themselves from week to week
 - Renaming or merging exercises by hand - names are matched without the user, and the rare
   unclear name is asked once on its card (see Matching)
-- Rest timers, plate calculators, body measurements, nutrition and wearables
+- Plate calculators, body measurements, nutrition and wearables
 - A native app

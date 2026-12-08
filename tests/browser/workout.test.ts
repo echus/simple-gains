@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exercise, newSession, openExercise, openSettings, reloadSaved, startWorkout } from './helpers.ts';
+import { addExercise, exercise, newSession, openExercise, openSettings, reloadSaved, reopenExercise, startWorkout, toTab } from './helpers.ts';
 
 // Logging a workout in a real browser: the build works, and IndexedDB keeps every edit.
 
@@ -28,13 +28,17 @@ test('keeps a logged set through a reload', async ({ page }) => {
   await page.getByLabel('Set 1 reps').fill('8');
   const done = page.getByRole('button', { name: 'Set 1 done' });
   await done.click();
-  await expect(done).toHaveAttribute('aria-pressed', 'true'); // shown once it's written
+  // Its only set done: the card folds to its line, and opens again with a tap
+  await expect(exercise(page, 'Bench press')).toContainText('1 set · 8 × 62.5 kg');
+  await reopenExercise(page, 'Bench press');
+  await expect(done).toHaveAttribute('aria-pressed', 'true');
 
   // Done: the numbers show as text, until it's unticked
   await expect(page.getByLabel('Set 1 weight', { exact: true })).toHaveText('62.5');
   await expect(page.getByLabel('Set 1 reps')).toHaveText('8');
 
   await reloadSaved(page);
+  await reopenExercise(page, 'Bench press');
   await expect(page.getByLabel('Set 1 weight', { exact: true })).toHaveText('62.5');
   await expect(page.getByLabel('Set 1 reps')).toHaveText('8');
   await expect(done).toHaveAttribute('aria-pressed', 'true');
@@ -51,6 +55,7 @@ test('changes a done set after a double-click, and keeps it done', async ({ page
   await page.getByLabel('Set 1 reps').fill('5');
   const done = page.getByRole('button', { name: 'Set 1 done' });
   await done.click();
+  await reopenExercise(page, 'Squat');
   const shown = page.getByLabel('Set 1 weight', { exact: true });
   await expect(shown).toHaveText('100');
 
@@ -80,7 +85,11 @@ test('fills the sets below as the first is typed, in one undo step', async ({ pa
     await expect(page.getByLabel(`Set ${n} weight in kg`)).toHaveValue('100');
     await expect(page.getByLabel(`Set ${n} reps`)).toHaveValue('5');
   }
+  // Both typed and the row left: it ticks itself, one more step to undo
   await page.getByLabel('Set 1 reps').blur();
+  await expect(page.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: 'Undo' }).click();
   for (const n of [1, 2, 3]) await expect(page.getByLabel(`Set ${n} reps`)).toHaveValue('');
   await expect(page.getByLabel('Set 3 weight in kg')).toHaveValue('100');
@@ -102,19 +111,21 @@ test('ticks a set only once its weight and reps are in', async ({ page }) => {
 test('keeps one exercise open: the one with sets left, the next once it is done', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');
+  await page.getByRole('button', { name: 'Add set to Squat' }).click();
   await page.getByLabel('Set 1 weight in kg').fill('100');
   await page.getByLabel('Set 1 reps').fill('5');
   await addExercise(page, 'Bench press');
-  // The one just added is open, the other folded to its name and sets done
-  await expect(exercise(page, 'Squat')).toContainText('0/1 sets');
+  // The one just added is open, the other folded to its name and sets done. Set 1 had both
+  // typed, so leaving it ticked it
+  await expect(exercise(page, 'Squat')).toContainText('1/2 sets');
   await expect(page.getByRole('button', { name: 'More for Squat' })).toHaveCount(0);
   await exercise(page, 'Squat').getByRole('button', { name: 'Open Squat' }).click();
-  await expect(exercise(page, 'Squat').getByLabel('Set 1 weight in kg')).toHaveValue('100');
+  await expect(exercise(page, 'Squat').getByLabel('Set 2 weight in kg')).toHaveValue('100');
   await expect(exercise(page, 'Bench press')).toContainText('0/1 sets');
 
   // Its last set done: it folds, green with its top set, and the next with sets left opens
-  await exercise(page, 'Squat').getByRole('button', { name: 'Set 1 done' }).click();
-  await expect(exercise(page, 'Squat')).toContainText('1 set · 5 × 100 kg');
+  await exercise(page, 'Squat').getByRole('button', { name: 'Set 2 done' }).click();
+  await expect(exercise(page, 'Squat')).toContainText('2 sets · 5 × 100 kg');
   await expect(exercise(page, 'Bench press').getByLabel('Set 1 weight in kg')).toBeVisible();
 });
 
@@ -146,6 +157,7 @@ test('switches every weight to imperial from the app menu, kept in kg underneath
   await page.getByLabel('Set 1 weight in kg').fill('100');
   await page.getByLabel('Set 1 reps').fill('10');
   await page.getByRole('button', { name: 'Set 1 done' }).click();
+  await reopenExercise(page, 'Leg press');
   await page.getByRole('button', { name: 'Add set to Leg press' }).click();
 
   await page.goto('/#/settings');
@@ -201,7 +213,7 @@ test('pauses the timer at the last change, and ends the workout two hours after 
   await page.getByLabel('Set 1 reps').fill('5');
   const done = page.getByRole('button', { name: 'Set 1 done' });
   await done.click(); // the last change, at about 20:00
-  await expect(done).toHaveAttribute('aria-pressed', 'true'); // written, before the clock moves on
+  await expect(page.getByRole('button', { name: 'Open Squat' })).toContainText('1 set'); // written, before the clock moves on
   const timer = page.getByLabel('Session time');
 
   // Ten minutes on: it stands on the length to the last change, and stays there
@@ -214,6 +226,7 @@ test('pauses the timer at the last change, and ends the workout two hours after 
 
   // A change before two hours are up, as after a long cardio block: the break counts, and it's
   // going again
+  await page.getByRole('button', { name: 'Open Squat' }).click(); // not a change
   await page.getByRole('button', { name: 'Add set to Squat' }).click(); // 90 minutes on, at about 1:50:05
   await expect(page.getByLabel('Set 2 weight in kg')).toBeVisible();
   await expect(timer).toHaveText(/^1:50:\d\d$/);
@@ -295,8 +308,8 @@ test('undoes a typed weight in one step, and every other change one at a time', 
   await weight.blur();
   const reps = page.getByLabel('Set 1 reps');
   await reps.fill('5');
-  await reps.blur();
-  await page.getByRole('button', { name: 'Set 1 done' }).click();
+  await reps.blur(); // both typed: leaving the row ticks it, and the card folds
+  await expect(exercise(page, 'Bench press')).toContainText('1 set · 5 × 100 kg');
 
   const undo = page.getByRole('button', { name: 'Undo' });
   await undo.click();
@@ -518,6 +531,7 @@ test('washes an exercise green once every set is done', async ({ page }) => {
   await expect(card).not.toHaveClass(/\bcomplete\b/);
   await card.getByRole('button', { name: 'Set 2 done' }).click();
   await expect(card).toHaveClass(/\bcomplete\b/);
+  await reopenExercise(page, 'Squat');
   await card.getByRole('button', { name: 'Add set to Squat' }).click();
   await expect(card).not.toHaveClass(/\bcomplete\b/);
 });
@@ -579,4 +593,73 @@ test('moves between Today, Progress and Plan by the tab bar, which a session hid
   await newSession(page);
   await expect(page.getByRole('button', { name: 'Add exercise' })).toBeVisible();
   await expect(tabs).toHaveCount(0);
+});
+
+test('folds every exercise once every set is done, and Finish ends the session', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const finish = page.getByRole('button', { name: 'Finish workout' });
+  await page.getByLabel('Set 1 weight in kg').fill('100');
+  await page.getByLabel('Set 1 reps').fill('5');
+  await expect(finish).toHaveCount(0);
+  await page.getByRole('button', { name: 'Set 1 done' }).click();
+
+  // Nothing left open: the done tick at the end of the line, under where the sets' ticks were
+  await expect(page.getByRole('button', { name: 'Open Squat' })).toBeVisible();
+  const line = (await page.getByRole('button', { name: 'Open Squat' }).boundingBox())!;
+  const tick = (await exercise(page, 'Squat').locator('.done-tick').boundingBox())!;
+  expect(tick.x).toBeGreaterThan(line.x + line.width / 2);
+
+  await finish.click();
+  await expect(page).toHaveURL(/#\/$/);
+  const row = page.getByRole('region', { name: 'Done today' }).getByRole('link');
+  await expect(row).not.toContainText('In progress');
+  await expect(page.getByText('In progress')).toHaveCount(0);
+
+  // Undo in the toast: going again
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('In progress')).toBeVisible();
+});
+
+test('shows the rest since the last tick on the open exercise', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const card = exercise(page, 'Squat');
+  await card.getByRole('button', { name: 'Add set to Squat' }).click();
+  await expect(card.locator('.rest')).toHaveCount(0);
+  await card.getByLabel('Set 1 weight in kg').fill('100');
+  await card.getByLabel('Set 1 reps').fill('5');
+  await card.getByRole('button', { name: 'Set 1 done' }).click();
+  await expect(card.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'true');
+  await page.clock.fastForward(65_000);
+  await expect(card.locator('.rest')).toHaveText(/^1:0\d$/);
+});
+
+test('ticks a set once both its numbers are typed and the row is left, not while typing', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const card = exercise(page, 'Squat');
+  await card.getByRole('button', { name: 'Add set to Squat' }).click();
+  const done = card.getByRole('button', { name: 'Set 1 done' });
+  await card.getByLabel('Set 1 weight in kg').pressSequentially('100');
+  await card.getByLabel('Set 1 weight in kg').press('Enter');
+  await card.getByLabel('Set 1 reps').pressSequentially('12');
+  await expect(done).toHaveAttribute('aria-pressed', 'false');
+  await card.getByLabel('Set 1 reps').press('Enter'); // the keypad's Done
+  await expect(done).toHaveAttribute('aria-pressed', 'true');
+
+  // Set 2 took the numbers from set 1, but they weren't typed in it: leaving it keeps it open
+  await card.getByLabel('Set 2 reps').focus();
+  await card.getByLabel('Set 2 reps').blur();
+  await expect(card.getByRole('button', { name: 'Set 2 done' })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test("opens the session going from anywhere on Today's card", async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const url = page.url();
+  await toTab(page, 'Today');
+  await page.getByRole('region', { name: /session/ }).click({ position: { x: 24, y: 24 } });
+  await expect(page).toHaveURL(url);
 });

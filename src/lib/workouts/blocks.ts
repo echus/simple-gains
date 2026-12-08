@@ -50,7 +50,7 @@ async function writeCopy(from: Workout, to: string): Promise<void> {
     await db.items.put({ ...item, id, workoutId: to });
     let position: string | null = null;
     let m = 0;
-    for (const set of (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition)) {
+    for (const { doneAt: _, ...set } of (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition)) {
       position = generateKeyBetween(position, null);
       const setId = `${id}-${++m}`;
       keepSets.add(setId);
