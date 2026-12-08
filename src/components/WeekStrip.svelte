@@ -1,121 +1,81 @@
 <script lang="ts">
+  import CalendarHead from './CalendarHead.svelte';
+  import DayCell from './DayCell.svelte';
+  import { weekdayLabels, type DayInfo } from '$lib/workouts/calendar';
+  import { addDays, mondayOf } from '$lib/workouts/dates';
   import { calendarPath } from '$lib/ui/routes.svelte';
 
-  // This week on Today, Monday first: a circle a day - mint with a tick once a session is done,
-  // a dashed ring while one is only planned, a dark ring round today, a small dot for rest. The
-  // whole card opens the month's calendar
-  interface Day {
-    date: string;
-    letter: string;
-    long: string;
-    state: 'done' | 'planned' | 'rest';
-    today: boolean;
+  // A week on Today, Monday first, as a row of the month's calendar (see DayCell). A day picked
+  // shows its sessions under it (see WorkoutList). The arrows step a week back or on, keeping
+  // the weekday, as far as the calendar's months go. Calendar opens the month on the day picked
+  interface Props {
+    picked: string;
+    today: string;
+    info: Map<string, DayInfo>;
+    first: string; // the first day to step back to
+    last: string; // the last
+    pick: (day: string) => void;
   }
-  let { days }: { days: Day[] } = $props();
+  let { picked, today, info, first, last, pick }: Props = $props();
 
-  const WORDS = { done: 'done', planned: 'planned', rest: 'nothing' } as const;
-  const summary = $derived(days.map((d) => `${d.long} ${WORDS[d.state]}`).join(', '));
+  const weekdays = weekdayLabels();
+  const monday = $derived(mondayOf(picked));
+  const days = $derived(Array.from({ length: 7 }, (_, i) => addDays(monday, i)));
+
+  // "This week", "Last week", "Next week", else its days: "30 Nov – 6 Dec"
+  const heading = $derived.by(() => {
+    const weeks = Math.round((Date.parse(`${monday}T12:00`) - Date.parse(`${mondayOf(today)}T12:00`)) / (7 * 864e5));
+    if (weeks === 0) return 'This week';
+    if (weeks === -1) return 'Last week';
+    if (weeks === 1) return 'Next week';
+    const short = (day: string) => new Date(`${day}T12:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    return `${short(monday)} – ${short(days[6])}`;
+  });
 </script>
 
-<a class="card week" href={calendarPath}>
-  <span class="head"><span class="title">This week</span><span class="more">Calendar ›</span></span>
-  <span class="days" role="img" aria-label={summary}>
-    {#each days as day (day.date)}
-      <span class="day" class:today={day.today}>
-        <span class="letter">{day.letter}</span>
-        <span class="mark {day.state}">
-          {#if day.state === 'done'}
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
-              ><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg
-            >
-          {:else if day.state === 'rest'}
-            <span class="dot"></span>
-          {/if}
-        </span>
-      </span>
+<section class="card week" aria-label="Week">
+  <CalendarHead unit="week" canBack={monday > mondayOf(first)} canOn={days[6] < last} back={() => pick(addDays(picked, -7))} on={() => pick(addDays(picked, 7))}>
+    {#snippet title()}{heading}{/snippet}
+    {#snippet extra()}<a class="calendar" href={calendarPath}>Calendar</a>{/snippet}
+  </CalendarHead>
+  <div class="grid">
+    {#each weekdays as weekday, i (i)}
+      <span class="weekday" aria-hidden="true">{weekday}</span>
     {/each}
-  </span>
-</a>
+    {#each days as day (day)}
+      <DayCell {day} info={info.get(day)} {today} picked={day === picked} {pick} />
+    {/each}
+  </div>
+</section>
 
 <style>
   .week {
-    display: grid;
-    gap: 10px;
-    padding: 14px 16px 16px;
-    color: inherit;
+    padding: 8px 12px 12px 16px;
+  }
+
+  .calendar {
+    flex: none;
+    padding: 4px 0;
+    color: var(--muted);
+    font-size: 0.875rem;
     text-decoration: none;
   }
 
-  .week:hover {
-    background: color-mix(in srgb, var(--text) 3%, var(--surface));
+  .calendar:hover {
+    color: var(--text);
   }
 
-  .head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-
-  .title {
-    font-weight: 600;
-  }
-
-  .more {
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-
-  .days {
+  /* The month's grid, one row of it */
+  .grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 4px;
+    gap: 2px 4px;
   }
 
-  .day {
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-  }
-
-  .letter {
+  .weekday {
+    padding-bottom: 2px;
     color: var(--muted);
     font-size: 0.75rem;
-  }
-
-  .today .letter {
-    color: var(--text);
-    font-weight: 600;
-  }
-
-  .mark {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-  }
-
-  .mark.done {
-    background: var(--done);
-    color: var(--on-done);
-  }
-
-  .mark.planned {
-    border: 1.5px dashed var(--border-strong);
-  }
-
-  .today .mark {
-    box-shadow: 0 0 0 2px var(--text);
-  }
-
-  .today .mark.planned {
-    border-color: transparent;
-  }
-
-  .dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--icon-quiet);
+    text-align: center;
   }
 </style>

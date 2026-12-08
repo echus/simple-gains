@@ -33,7 +33,7 @@ src/
   App.svelte                the header or back link, and routes between the screens
   app.css                   global styles, theme colours and shared classes
   screens/
-    WorkoutList.svelte      Today - the day's main card, this week and the last session
+    WorkoutList.svelte      Today - the week and the day picked in it
     Calendar.svelte         a month's calendar and the sessions of a day or the month
     Workout.svelte          one session or one workout to edit - logging, editing a past
                             session and editing a workout use this screen
@@ -48,7 +48,10 @@ src/
     ExerciseCard.svelte     one exercise - open with its set rows and last time or folded
     SetRow.svelte           set number, weight, reps and done
     OtherWorkoutMenu.svelte the "Other workout" popover on Today
-    WeekStrip.svelte        "This week" on Today
+    WeekStrip.svelte        the week on Today
+    DayCell.svelte          one day, the same in the week and the month
+    CalendarHead.svelte     the title and arrows over the week and the month
+    SessionCard.svelte      a session in a day's or a month's list
     Toast.svelte            a short message with Undo at the foot of the screen
     UndoButton.svelte       undo at the top of a session
     SyncMenu.svelte         the header's sync popover, its tabs in sync-menu/
@@ -290,8 +293,8 @@ src/app.css   theme colours and the shared classes below
 - Menus and popovers float under their button - radius 16px (`--radius-float`) and a deeper
   shadow (`--shadow-float`). One line for each item, at least 44px tall
 - One green for everything done - a fresh, slightly teal mint (#4ade80). The tick is filled
-  with it, done set rows and calendar days are washes of it, and "In progress" and the picked
-  day's ring are written in it - a deeper shade on white so it reads
+  with it and so are done days, done set rows are washes of it, and "In progress" is written in
+  it - a deeper shade on white so it reads
 - Dashed means planned - a dashed outline with no fill
 - `.primary` is the one main action on a screen - a mint fill (`--action`) with dark ink
   (`--on-action`), e.g. Start, Continue, Save and Done. It is the one mint that does not mean done
@@ -322,12 +325,14 @@ src/lib/ui/theme.svelte.ts             Auto, Light or Dark, kept on the device
 ```
 src/screens/WorkoutList.svelte          the page
 src/components/OtherWorkoutMenu.svelte  Other workout
-src/components/WeekStrip.svelte         This week
+src/components/WeekStrip.svelte         the week, a row of the calendar
+src/components/SessionCard.svelte       another day's sessions
+src/lib/ui/calendar.svelte.ts           the day picked, shared with the calendar
 src/lib/workouts/saved.ts               last done and Up next
 ```
 
-The day's date ("Monday 7 Dec") sits over one main card with one thing to do. The first row
-that holds decides the card.
+The week sits at the top with today picked. Under it the picked day's date ("Monday 7 Dec").
+On today one main card with one thing to do follows - the first row that holds decides it.
 
 | Today holds | Main card |
 | --- | --- |
@@ -347,12 +352,22 @@ that holds decides the card.
 - "Other workout" under the main card - not on first use or with Nothing planned. A popover
   with the running block's other workouts each with their weekday - or with no block the 3 last
   done with their day. Then "All workouts ›" to Plan and "Start empty"
-- This week - 7 days, Monday first. A done day is mint with a tick, a planned day a dashed ring,
-  today ringed, a rest day a small dot. A tap opens the calendar. Not on first use with no
-  samples
-- Last session - the newest session done, today's too, as a card - a tick, its name,
-  "Yesterday · 52 min". The user's own over the samples. Not one going or paused. Left out when
-  today's done sessions are the main card already
+- Sessions done earlier today show under a main card that has something still to do, as on the
+  calendar ("Also today")
+
+### The week
+
+- 7 days, Monday first - a row of the calendar's month, each day the same (see Days). Not on
+  first use with no samples
+- Its title is "This week", "Last week", "Next week" or its days ("30 Nov – 6 Dec")
+- ‹ and › step a week back or on and keep the weekday. They go as far as the calendar's months
+- A tap on a day picks it. Another day than today lists its sessions as the calendar does, or
+  says "Nothing planned" ahead and "No sessions" before. "Back to today" beside its date picks
+  today again
+- "Calendar" opens the month on the day picked. The day picked is the calendar's too - picking
+  one on either shows it on the other
+- The day picked is kept while the app is open and goes back to today once the app has been in
+  the background for 15 minutes
 
 ## Logging a session
 
@@ -1034,9 +1049,10 @@ Starting thresholds, tuned against `name-examples.ts`:
 
 ```
 src/screens/Calendar.svelte          the month's calendar and its sessions
-src/components/MonthCalendar.svelte  a month of days, the ones with a session filled in
+src/components/MonthCalendar.svelte  a month of days in whole weeks
+src/components/DayCell.svelte        one day, as in the week on Today
 src/lib/workouts/calendar.ts         months and weeks for the calendar
-src/lib/ui/calendar.svelte.ts        the month and day shown, kept while the app is open
+src/lib/ui/calendar.svelte.ts        the month and day shown, shared with the week on Today
 src/screens/Exercises.svelte         Progress - every exercise logged
 src/screens/ExerciseHistory.svelte   one exercise - best set, chart and sessions
 src/components/Chart.svelte          SVG line chart
@@ -1046,19 +1062,16 @@ src/lib/exercises/region.ts          whether an exercise is cardio, and its dist
 
 ### Calendar
 
-- Opens from This week on Today
+- Opens from the week on Today, on the month of the day picked there
 - A month's calendar in a card and a list of its sessions under it
-- It opens on this month. ‹ and › step back to the first session's month and on up to a year
-  ahead, with the month's name between them. Weeks run from Monday. The days are squares, at
-  most 40px
-- Days with a session are filled with a wash of the done green - today has a dot under its date
-  and days still to come are fainter
-- Under the calendar a list is always open - one day's sessions or the whole month's. Today is
-  picked to begin with. A tap on a session day or any day from today on picks that day - ringed
-  in green. The same day again keeps it. The month's name or "Whole month" beside the line over a
-  day's list lists the whole month
-- Another month lists it whole. Back on this month today is picked again. What is shown is kept
-  while the app is open
+- The month's name at the left, ‹ and › at the right - the same head as the week. They step
+  back to the first session's month and on up to a year ahead
+- Weeks run from Monday and are whole - the days of the months either side fill them, faded, so
+  a week reads the same as on Today
+- Under the calendar a list is always open - one day's sessions or the whole month's. A tap on
+  any day picks it - a faded one moves to its month. The same day again keeps it. The month's
+  name or "Whole month" beside the line over a day's list lists the whole month
+- Another month lists it whole. Back on this month today is picked again
 - Over the list a line says how many and when, e.g. "10 sessions in November", "2 sessions on
   Wed, Nov 25" or "No sessions on Tue, Dec 8". When every one listed is planned it says so, e.g.
   "1 planned session on Mon, Dec 7" - "planned" in a dashed pill
@@ -1068,6 +1081,19 @@ src/lib/exercises/region.ts          whether an exercise is cardio, and its dist
 - A session that has not ended shows a green dot that breathes and "In progress" in place of
   its length
 - A past session opens in the same screen as logging - editing it works the same
+
+### Days
+
+A day is drawn the same in the week and the month (`DayCell`), so a week on Today is a row of
+the calendar.
+
+| Day | Looks |
+| --- | --- |
+| A session done | Its date in a mint circle |
+| Only planned sessions | A dashed ring |
+| Today | A dark ring - over the dashes of a planned day |
+| Nothing on it | Its date in grey, fainter ahead of today |
+| Picked | A grey tile behind it |
 
 ### Progress
 
@@ -1514,8 +1540,6 @@ tests/browser/   Playwright on the production build
 
 - Import from screenshots of another tracker such as 1FIT - an AI model reads the image into
   CSV rows and they go through the same review as a CSV import. Behind the AI setting
-- A tap on a day in This week stays on Today and lists that day's sessions in the list under
-  the strip - not the calendar
 
 ### Non-goals
 

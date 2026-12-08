@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exercise, makeTemplate, startWorkout, toTab } from './helpers.ts';
+import { addExercise, exercise, makeTemplate, startWorkout, toTab, calendarFromWeek } from './helpers.ts';
 
 // Workouts to start any time: archived and brought back, kept from a session, updated from one,
 // and the one due next on Today with no block
@@ -86,6 +86,6 @@ test('drops a session started from a workout and left untouched', async ({ page 
   await expect(page.getByLabel('Session time')).toHaveText('Planned');
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(page.getByRole('heading', { name: 'Nothing planned' })).toBeVisible();
-  await page.getByRole('link', { name: /^This week/ }).click();
+  await calendarFromWeek(page);
   await expect(page.getByRole('heading', { name: /^No sessions on/ })).toBeVisible();
 });

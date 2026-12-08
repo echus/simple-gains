@@ -1,14 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { activateBlock, addExercise, addToDay, exercise, makeTemplate, startWorkout, toTab } from './helpers.ts';
+import { activateBlock, addExercise, addToDay, exercise, makeTemplate, startWorkout, toTab, calendarFromWeek } from './helpers.ts';
 
 // Workouts to repeat (templates in the code): a plan with a range of reps, a block repeating
 // it, a change to the plan reaching the copies not started, and a copy started on its day
 
-/** The calendar, from This week on Today. */
-async function calendar(page: Page) {
-  await toTab(page, 'Today');
-  await page.getByRole('link', { name: /^This week/ }).click();
-}
+const calendar = calendarFromWeek;
 
 /** A half of Plan, from the tab bar. */
 async function plan(page: Page, half: 'Workouts' | 'Blocks') {
@@ -160,7 +156,6 @@ test("puts today's planned session first, and the one done earlier under it", as
 
   await toTab(page, 'Today');
   await expect(page.getByRole('link', { name: 'Start Upper A' })).toBeVisible();
-  const last = page.getByRole('region', { name: 'Last session' });
-  await expect(last).toContainText('Morning run');
-  await expect(last).toContainText('Today ·');
+  const also = page.getByRole('list', { name: 'Also today' });
+  await expect(also).toContainText('Morning run');
 });

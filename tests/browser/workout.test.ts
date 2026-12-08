@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExercise, exercise, newSession, openExercise, openSettings, reloadSaved, reopenExercise, startWorkout, toTab } from './helpers.ts';
+import { addExercise, exercise, newSession, openExercise, calendarFromWeek, openSettings, reloadSaved, reopenExercise, startWorkout, toTab } from './helpers.ts';
 
 // Logging a workout in a real browser: the build works, and IndexedDB keeps every edit.
 
@@ -381,8 +381,8 @@ test("shows the session going on Today, and the calendar lists today, a day pick
   await expect(today).toContainText('In progress');
   await expect(today.getByRole('link', { name: 'Continue Upper A' })).toBeVisible();
 
-  // This week opens the calendar, today picked to begin with
-  await page.getByRole('link', { name: /^This week/ }).click();
+  // The week opens the calendar, today picked to begin with
+  await calendarFromWeek(page);
   await expect(page.getByRole('heading', { name: '1 session on Thu, Nov 26' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^1 session on Thursday, November 26, today/ })).toHaveAttribute('aria-pressed', 'true');
 
@@ -465,7 +465,6 @@ test('drops a workout left with nothing in it', async ({ page }) => {
   await startWorkout(page);
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(page.getByRole('button', { name: 'Start a session' })).toBeVisible(); // still the first visit
-  await expect(page.getByRole('heading', { name: 'Last session' })).toHaveCount(0);
 });
 
 test('fits a set row on a 360 px wide phone', async ({ page }) => {
@@ -678,4 +677,30 @@ test('adds a set when its last set ticks itself on the way to Add set', async ({
   await page.mouse.up();
   await expect(card.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'true');
   await expect(card.getByLabel('Set 2 weight in kg')).toHaveValue('100');
+});
+
+test("moves through the weeks on Today, and the calendar opens on the day picked", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 1, 18, 0) }); // a Tuesday: the week starts in November
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  await toTab(page, 'Today');
+  const week = page.getByRole('region', { name: 'Week' });
+  await expect(week.getByRole('heading', { name: 'This week' })).toBeVisible();
+  await expect(week.getByRole('button', { name: /, today$/ })).toHaveAttribute('aria-pressed', 'true');
+
+  // A day of the week before the 1st: its own day under the week, and so on the calendar
+  await week.getByRole('button', { name: /^Nothing on Monday,? November 30$/ }).click();
+  await expect(page.getByText('No sessions', { exact: true })).toBeVisible();
+  await calendarFromWeek(page);
+  await expect(page.getByRole('button', { name: 'Show every session in November' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Nothing on Monday,? November 30$/ })).toHaveAttribute('aria-pressed', 'true');
+
+  // A week on: the same weekday. Back to today in one tap
+  await toTab(page, 'Today');
+  await week.getByRole('button', { name: 'Next week' }).click();
+  await expect(week.getByRole('heading', { name: 'Next week' })).toBeVisible();
+  await expect(page.getByText('Nothing planned', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to today' }).click();
+  await expect(page.getByRole('link', { name: /^Continue/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to today' })).toHaveCount(0);
 });

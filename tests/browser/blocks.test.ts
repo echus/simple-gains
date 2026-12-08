@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { activateBlock, addToDay, exercise, makeTemplate, toTab } from './helpers.ts';
+import { activateBlock, addToDay, exercise, makeTemplate, toTab, calendarFromWeek } from './helpers.ts';
 
 // A training block: a workout made on Plan, a block repeating it, planned on the calendar,
 // changed and deleted
@@ -10,11 +10,7 @@ async function blocksTab(page: Page) {
   await page.getByRole('button', { name: 'Blocks', exact: true }).click();
 }
 
-/** The calendar, from This week on Today. */
-async function calendar(page: Page) {
-  await toTab(page, 'Today');
-  await page.getByRole('link', { name: /^This week/ }).click();
-}
+const calendar = calendarFromWeek;
 
 test('plans a block from a workout, changes it, then deletes it', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday

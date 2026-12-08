@@ -1,8 +1,11 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import OtherWorkoutMenu from '../components/OtherWorkoutMenu.svelte';
+  import SessionCard from '../components/SessionCard.svelte';
   import WeekStrip from '../components/WeekStrip.svelte';
-  import { addDays, formatDate, formatDuration, localDate, mondayOf } from '$lib/workouts/dates';
+  import { addMonths, dayInfo, monthOf } from '$lib/workouts/calendar';
+  import { pickDay, shown } from '$lib/ui/calendar.svelte';
+  import { addDays, formatDate, formatDuration, localDate } from '$lib/workouts/dates';
   import { dayNumbers, listWorkouts, loadWorkout, workoutLength, workoutState, type LoadedWorkout, type WorkoutSummary } from '$lib/workouts/workouts';
   import { startSession } from '$lib/ui/start';
   import { db } from '$lib/db';
@@ -15,9 +18,10 @@
   import { plural } from '$lib/ui/words';
   import * as ui from '$lib/ui/icons';
 
-  // Today, with one thing to do: the session planned for today, or the one going, as a card with
-  // one big button. With nothing planned, the workouts to start as rows. Under it Other workout,
-  // for something else. Then this week, and the last session done
+  // A week to move through, today picked, and under it the day picked. Today has one thing to
+  // do: the session planned for today, or the one going, as a card with one big button. With
+  // nothing planned, the workouts to start as rows. Under it Other workout, for something else.
+  // Another day lists its sessions as the calendar does
 
   // Undefined until the first read
   let workouts = $state.raw<WorkoutSummary[] | undefined>(undefined);
@@ -90,34 +94,17 @@
   // With nothing planned, the workouts as rows to start, the ones done most lately first
   const rows = $derived([...saved].sort(byLastDone).slice(0, 3));
 
-  // The newest session done, not the one going - the user's own over the samples. Not when
-  // today's done ones show as the main card already
-  const lastSession = $derived.by(() => {
-    const done = (workouts ?? []).filter((w) => !w.workout.planned && w !== live && w.workout.date <= today);
-    const last = done.find((w) => !isSample(w.workout)) ?? done[0];
-    return last && !(!hero && !next && doneToday.includes(last)) ? last : undefined;
-  });
-
-  // This week, Monday first
-  const week = $derived.by(() => {
-    const monday = mondayOf(today);
-    return Array.from({ length: 7 }, (_, i) => {
-      const date = addDays(monday, i);
-      const on = (workouts ?? []).filter((w) => w.workout.date === date);
-      const d = new Date(`${date}T12:00`);
-      return {
-        date,
-        letter: d.toLocaleDateString(undefined, { weekday: 'narrow' }),
-        long: d.toLocaleDateString(undefined, { weekday: 'long' }),
-        state: on.some((w) => !w.workout.planned) ? ('done' as const) : on.length ? ('planned' as const) : ('rest' as const),
-        today: date === today,
-      };
-    });
-  });
+  // The day picked on the week - the same one as on the calendar (see calendar.svelte.ts)
+  const picked = $derived(shown.day ?? today);
+  const info = $derived(dayInfo((workouts ?? []).map((w) => w.workout)));
+  const pickedList = $derived((workouts ?? []).filter((w) => w.workout.date === picked));
+  // The week steps as far as the calendar's months: back to the first session, on a year
+  const firstDay = $derived(workouts?.length ? workouts.at(-1)!.workout.date : today);
+  const lastDay = $derived(`${addMonths(monthOf(today), 12)}-31`);
 
   // "Monday 7 Dec"
   const dayTitle = $derived.by(() => {
-    const day = new Date(`${today}T12:00`);
+    const day = new Date(`${picked}T12:00`);
     return { weekday: day.toLocaleDateString(undefined, { weekday: 'long' }), date: day.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) };
   });
 
@@ -164,9 +151,27 @@
 
 <main>
   {#if workouts}
-    <p class="day-title"><strong>{dayTitle.weekday}</strong> {dayTitle.date}</p>
+    {#if !firstUse || samples}
+      <WeekStrip {picked} {today} {info} first={firstDay} last={lastDay} pick={(day) => pickDay(day, today)} />
+    {/if}
 
-    {#if hero}
+    <div class="day-head">
+      <p class="day-title"><strong>{dayTitle.weekday}</strong> {dayTitle.date}</p>
+      {#if picked !== today}<button class="text-button" onclick={() => pickDay(today, today)}>Back to today</button>{/if}
+    </div>
+
+    {#if picked !== today}
+      <!-- Another day: its sessions, as on the calendar -->
+      {#if pickedList.length}
+        <ul class="cards" aria-label="Sessions">
+          {#each pickedList as summary (summary.workout.id)}
+            <SessionCard {summary} {now} href={linkOf(summary)} />
+          {/each}
+        </ul>
+      {:else}
+        <p class="nothing">{picked > today ? 'Nothing planned' : 'No sessions'}</p>
+      {/if}
+    {:else if hero}
       {@const going = hero === live}
       <!-- The one thing to do: the session planned or going, with one big button. A tap anywhere
            on the card is a tap on it -->
@@ -231,22 +236,20 @@
       <button class="text-link" onclick={startEmpty}><Icon svg={ui.plus} size={14} />Start empty</button>
     {/if}
 
+    {#if picked === today && (hero || next) && doneToday.length}
+      <!-- Done earlier today, under the one thing still to do -->
+      <ul class="cards" aria-label="Also today">
+        {#each doneToday as summary (summary.workout.id)}
+          <SessionCard {summary} {now} href={linkOf(summary)} />
+        {/each}
+      </ul>
+    {/if}
+
     {#if samples}
       <p class="samples">
-        These are sample sessions to show how the app works. Tap a day on the calendar to see one. They are deleted when you start your first session.
+        These are sample sessions to show how the app works. Tap a day in the week to see one. They are deleted when you start your first session.
         <button class="text-button" onclick={removeSamples}>Delete them now</button>
       </p>
-    {/if}
-
-    {#if !firstUse || samples}
-      <WeekStrip days={week} />
-    {/if}
-
-    {#if lastSession}
-      <section class="stack" aria-labelledby="last-session">
-        <h2 class="group-label" id="last-session">Last session</h2>
-        {@render sessionCard(lastSession, '')}
-      </section>
     {/if}
   {/if}
 </main>
@@ -260,8 +263,31 @@
     padding: 0 0 32px;
   }
 
-  .day-title {
+  /* The day picked, over what's on it, with the way back to today at its right */
+  .day-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
     margin: 0 4px -6px;
+  }
+
+  .day-title {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nothing {
+    margin: 0 4px;
     color: var(--muted);
   }
 

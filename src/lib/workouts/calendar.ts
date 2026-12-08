@@ -40,3 +40,47 @@ export function monthLabel(month: string, now = new Date()): string {
     ...(y !== now.getFullYear() && { year: 'numeric' }),
   });
 }
+
+/** The month's days in whole weeks from Monday, with the days of the months either side. */
+export function monthWeeks(month: string): { day: string; inMonth: boolean }[] {
+  const cells = monthCells(month);
+  const blanks = cells.indexOf(cells.find((c) => c !== null)!);
+  const first = `${month}-01`;
+  const total = Math.ceil(cells.length / 7) * 7;
+  return Array.from({ length: total }, (_, i) => {
+    const day = shiftDay(first, i - blanks);
+    return { day, inMonth: monthOf(day) === month };
+  });
+}
+
+function shiftDay(day: string, n: number): string {
+  const d = new Date(`${day}T12:00`);
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** What a day of the calendar or the week shows: done once a session on it is, else planned. */
+export type DayState = 'done' | 'planned' | 'rest';
+
+export interface DayInfo {
+  n: number; // sessions on it
+  state: DayState;
+}
+
+/** Each day with a session on it, done or planned. */
+export function dayInfo(workouts: { date: string; planned?: boolean }[]): Map<string, DayInfo> {
+  const out = new Map<string, DayInfo>();
+  for (const w of workouts) {
+    const had = out.get(w.date);
+    const state = had?.state === 'done' || !w.planned ? 'done' : 'planned';
+    out.set(w.date, { n: (had?.n ?? 0) + 1, state });
+  }
+  return out;
+}
+
+/** A day's name for a screen reader: "2 sessions on Thursday, November 26, today". */
+export function dayLabel(day: string, info: DayInfo | undefined, today: string): string {
+  const long = new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const what = info ? `${info.n} ${info.state === 'planned' ? 'planned ' : ''}${info.n === 1 ? 'session' : 'sessions'} on` : 'Nothing on';
+  return `${what} ${long}${day === today ? ', today' : ''}`;
+}

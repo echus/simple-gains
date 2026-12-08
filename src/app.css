@@ -64,7 +64,6 @@
   --fill-done: color-mix(in srgb, var(--green) 26%, #1a1b1c);
   /* An exercise with every set done: a lighter wash behind its done pills */
   --fill-complete: color-mix(in srgb, var(--green) 13%, #1f2021);
-  --fill-day: color-mix(in srgb, var(--green) 38%, var(--bg));
 
   /* Small parts (fields, chips' focus) only just softened. Cards and what floats over them
      (menus, popovers) round */
@@ -98,7 +97,6 @@
     --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
     --fill-done: color-mix(in srgb, var(--green) 24%, var(--surface));
     --fill-complete: color-mix(in srgb, var(--green) 9%, var(--surface));
-    --fill-day: color-mix(in srgb, var(--green) 34%, var(--bg)); /* stronger: on the grey page */
     --done-ink: color-mix(in srgb, var(--green) 55%, black);
     --glow-ring: rgb(0 0 0 / 0.1);
     --hairline: color-mix(in srgb, black 7%, var(--surface));
@@ -124,7 +122,6 @@
   --fill-quiet: color-mix(in srgb, var(--muted) 10%, transparent);
   --fill-done: color-mix(in srgb, var(--green) 24%, var(--surface));
   --fill-complete: color-mix(in srgb, var(--green) 9%, var(--surface));
-  --fill-day: color-mix(in srgb, var(--green) 34%, var(--bg));
   --done-ink: color-mix(in srgb, var(--green) 55%, black);
   --glow-ring: rgb(0 0 0 / 0.1);
   --hairline: color-mix(in srgb, black 7%, var(--surface));

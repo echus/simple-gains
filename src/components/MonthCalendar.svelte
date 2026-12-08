@@ -1,22 +1,20 @@
 <script lang="ts">
-  import Icon from './Icon.svelte';
-  import { addMonths, monthCells, monthLabel, weekdayLabels } from '$lib/workouts/calendar';
+  import CalendarHead from './CalendarHead.svelte';
+  import DayCell from './DayCell.svelte';
+  import { addMonths, monthLabel, monthWeeks, weekdayLabels, type DayInfo } from '$lib/workouts/calendar';
   import { blockEnd, blockWeek } from '$lib/workouts/blocks';
   import { formatDate } from '$lib/workouts/dates';
   import { planPath } from '$lib/ui/routes.svelte';
   import type { Block } from '$lib/types';
-  import * as ui from '$lib/ui/icons';
 
-  // A month of days, as the done history in Dumb Tasks: the days with a workout filled in the
-  // done green, days with only planned ones a dashed outline, today marked with a dot. A workout day,
-  // or any day from today on, lists just that day (see WorkoutList) - a later one to plan a
-  // workout on. The arrows step back to the first month with a workout, and on a year ahead.
-  // A line under the month names each training block in it
+  // A month of days in whole weeks, each day as on This week (see DayCell), the days of the
+  // months either side faded. A day lists just its sessions (see Calendar). The arrows step
+  // back to the first month with a session, and on a year ahead. A line under the month names
+  // each training block in it
   interface Props {
     month: string; // YYYY-MM
     picked: string | null; // the day listed on its own - none while the whole month is
-    counts: Map<string, number>; // workouts on each day
-    plannedDays: Set<string>; // the days with only planned workouts
+    info: Map<string, DayInfo>; // the days with sessions
     blocks: Block[];
     first: string; // the first month to step back to
     today: string; // YYYY-MM-DD
@@ -26,12 +24,10 @@
     list: () => void; // the month's name tapped: its sessions listed
   }
 
-  let { month, picked, counts, plannedDays, blocks, first, today, listed, show, pick, list }: Props = $props();
+  let { month, picked, info, blocks, first, today, listed, show, pick, list }: Props = $props();
 
   const weekdays = weekdayLabels();
   const lastMonth = $derived(addMonths(today.slice(0, 7), 12));
-  const dayLabel = (day: string) =>
-    new Date(`${day}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   // The blocks with a day in this month, earliest first
   const shownBlocks = $derived(
@@ -49,127 +45,43 @@
   }
 </script>
 
-<div class="calendar">
-  <div class="nav">
-    <button class="arrow" aria-label="Previous month" disabled={month <= first} onclick={() => show(addMonths(month, -1))}>
-      <Icon svg={ui.caretLeft} size={16} />
-    </button>
-    <!-- The month's name lists the whole month, or hides the list -->
-    <h2 class="month-heading">
-      <button class="month" aria-label="Show every session in {monthLabel(month)}" aria-pressed={listed} onclick={list}
-        >{monthLabel(month)}</button
-      >
-    </h2>
-    <button class="arrow" aria-label="Next month" disabled={month >= lastMonth} onclick={() => show(addMonths(month, 1))}>
-      <Icon svg={ui.caretRight} size={16} />
-    </button>
-  </div>
+<CalendarHead unit="month" canBack={month > first} canOn={month < lastMonth} back={() => show(addMonths(month, -1))} on={() => show(addMonths(month, 1))}>
+  {#snippet title()}
+    <!-- The month's name lists the whole month -->
+    <button class="month" aria-label="Show every session in {monthLabel(month)}" aria-pressed={listed} onclick={list}>{monthLabel(month)}</button>
+  {/snippet}
+</CalendarHead>
 
-  <div class="grid">
-    {#each weekdays as weekday, i (i)}
-      <span class="weekday" aria-hidden="true">{weekday}</span>
-    {/each}
-    {#each monthCells(month) as day, i (day ?? `blank-${i}`)}
-      {#if day === null}
-        <span></span>
-      {:else if counts.get(day)}
-        {@const n = counts.get(day)!}
-        <button
-          class="day worked"
-          class:planned={plannedDays.has(day)}
-          class:later={day > today && !plannedDays.has(day)}
-          class:today={day === today}
-          class:picked={day === picked}
-          aria-pressed={day === picked}
-          aria-label="{n} {plannedDays.has(day) ? 'planned ' : ''}{n === 1 ? 'session' : 'sessions'} on {dayLabel(day)}{day === today ? ', today' : ''}"
-          onclick={() => pick(day)}>{Number(day.slice(8))}</button
-        >
-      {:else if day >= today}
-        <!-- Free to plan a workout on -->
-        <button
-          class="day free"
-          class:today={day === today}
-          class:later={day > today}
-          class:picked={day === picked}
-          aria-pressed={day === picked}
-          aria-label="Nothing on {dayLabel(day)}{day === today ? ', today' : ''}"
-          onclick={() => pick(day)}>{Number(day.slice(8))}</button
-        >
-      {:else}
-        <span class="day" class:today={day === today}>{Number(day.slice(8))}</span>
-      {/if}
-    {/each}
-  </div>
-
-  {#if shownBlocks.length}
-    <ul class="blocks" aria-label="Blocks">
-      {#each shownBlocks as b (b.id)}
-        <li>
-          <a href={planPath(b.id)}
-            ><span class="block-name">{b.name}</span> · {blockLine(b)}</a
-          >
-        </li>
-      {/each}
-    </ul>
-  {/if}
+<div class="grid">
+  {#each weekdays as weekday, i (i)}
+    <span class="weekday" aria-hidden="true">{weekday}</span>
+  {/each}
+  {#each monthWeeks(month) as { day, inMonth } (day)}
+    <DayCell {day} info={info.get(day)} {today} picked={day === picked} outside={!inMonth} {pick} />
+  {/each}
 </div>
 
+{#if shownBlocks.length}
+  <ul class="blocks" aria-label="Blocks">
+    {#each shownBlocks as b (b.id)}
+      <li>
+        <a href={planPath(b.id)}><span class="block-name">{b.name}</span> · {blockLine(b)}</a>
+      </li>
+    {/each}
+  </ul>
+{/if}
+
 <style>
-  /* Straight on the page, with no panel: an overview over the list's sheet. The month sits in
-     the middle at its own width, so the days stay square and close together on a wide screen */
-  .calendar {
-    --cell: 40px;
-    --gap: 4px;
-    display: grid;
-    justify-content: center;
-    grid-template-columns: min(100%, calc(7 * var(--cell) + 6 * var(--gap)));
-  }
-
-  .nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-  }
-
-  .arrow {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: none;
-    border-radius: var(--radius); /* for the focus tint */
-    background: none;
-    color: var(--ink-faded);
-    cursor: pointer;
-  }
-
-  .arrow:hover {
-    color: var(--accent);
-  }
-
-  /* Before the first workout, or after this month: nothing there */
-  .arrow:disabled {
-    visibility: hidden;
-  }
-
-  .month-heading {
-    margin: 0;
-  }
-
-  /* The month, between the arrows: words, with a tint under the pointer */
+  /* The month's name as the head's title: words, with a tint while its sessions are listed */
   .month {
-    padding: 4px 12px;
+    margin-left: -8px;
+    padding: 4px 8px;
     border: none;
     border-radius: 999px;
     background: none;
     color: var(--text);
+    font: inherit;
     cursor: pointer;
-    font-family: var(--font-title);
-    font-variation-settings: var(--title-opsz);
-    font-size: 0.95rem;
-    font-weight: 500;
-    white-space: nowrap;
   }
 
   .month:hover,
@@ -177,11 +89,10 @@
     background: var(--tint-focus);
   }
 
-
   .grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: var(--gap);
+    gap: 2px 4px;
   }
 
   .weekday {
@@ -191,75 +102,7 @@
     text-align: center;
   }
 
-  /* A day: just its date, quiet. Square, at most --cell wide (see .calendar) */
-  .day {
-    position: relative;
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    padding: 0;
-    border: none;
-    border-radius: 6px;
-    background: none;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Still to come this month: fainter */
-  .later {
-    color: var(--icon-quiet);
-    opacity: 0.6;
-  }
-
-  /* A day with a workout: the done green wash, the date in ink */
-  .worked {
-    background: var(--fill-day);
-    color: var(--text);
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  @media (hover: hover) {
-    .worked:not(.picked):hover {
-      box-shadow: inset 0 0 0 1px var(--done-ink);
-    }
-  }
-
-  /* Only planned: a dashed outline with no fill - filled in green once it's done */
-  .worked.planned {
-    border: 1.5px dashed var(--border-strong);
-    background: none;
-  }
-
-  @media (hover: hover) {
-    .worked.planned:not(.picked):hover {
-      border-color: var(--text);
-      box-shadow: none;
-    }
-  }
-
-  /* A day from today on, free to plan on */
-  .free {
-    cursor: pointer;
-  }
-
-  @media (hover: hover) {
-    .free:not(.picked):hover {
-      background: var(--tint-focus);
-    }
-  }
-
-  /* The day listed on its own: a ring in the tick's green, in place of a planned day's dashes */
-  .day.picked {
-    box-shadow: inset 0 0 0 2px var(--done-ink);
-  }
-
-  .worked.planned.picked {
-    border-color: transparent;
-  }
-
-  /* Under the month, quiet: the name in ink and its week in grey, as the line over the list.
-     Each opens its block */
+  /* Under the month, quiet: the name in ink and its week in grey. Each opens its block */
   .blocks {
     display: grid;
     gap: 2px;
@@ -286,18 +129,5 @@
   .block-name {
     color: var(--text);
     font-weight: 500;
-  }
-
-  /* Today: a dot under the date */
-  .today::after {
-    content: '';
-    position: absolute;
-    bottom: 4px;
-    left: 50%;
-    width: 4px;
-    height: 4px;
-    margin-left: -2px;
-    border-radius: 50%;
-    background: currentColor;
   }
 </style>
