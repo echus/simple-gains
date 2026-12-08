@@ -220,3 +220,11 @@ test('makes a block active from the keyboard, its button seen only once it has f
   await expect(page.getByRole('link', { name: 'Edit Hypertrophy' })).toBeFocused(); // followed to the box
   await expect(page.locator('[data-drop="active-block"]')).toContainText('Week 1 of 4');
 });
+
+test('opens a block or a workout whose id has dashes, as one made by hand may', async ({ page }) => {
+  await page.goto('/#/plan/made-by-hand');
+  await expect(page.getByText('No block here. It may have been deleted.')).toBeVisible();
+  await page.goto('/#/w/made-by-hand');
+  await expect(page.getByRole('link', { name: 'Plan' }).first()).toBeVisible(); // the editor's way back, not Today
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toHaveCount(0);
+});

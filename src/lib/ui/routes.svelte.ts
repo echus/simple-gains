@@ -22,10 +22,10 @@ function parseRoute(hash: string): Route {
   const archived = hash.match(/^#\/archived(?:\/(workouts|blocks))?$/);
   if (archived) return { screen: 'archived', kind: archived[1] === 'blocks' ? 'blocks' : 'workouts' };
   if (hash === '#/settings') return { screen: 'settings' };
-  // #/blocks from before the page was Plan
-  const plan = hash.match(/^#\/(?:plan|blocks)(?:\/([a-zA-Z0-9]+))?$/);
+  // #/blocks from before the page was Plan. Ids are ULIDs, but one made by hand may have dashes
+  const plan = hash.match(/^#\/(?:plan|blocks)(?:\/([\w-]+))?$/);
   if (plan) return { screen: 'plan', block: plan[1] ?? null };
-  const saved = hash.match(/^#\/w\/([a-zA-Z0-9]+)$/);
+  const saved = hash.match(/^#\/w\/([\w-]+)$/);
   if (saved) return { screen: 'saved', id: saved[1] };
   if (hash === '#/e') return { screen: 'exercises' };
   const exercise = hash.match(/^#\/e\/([a-z0-9_]+)$/);
