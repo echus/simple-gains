@@ -447,7 +447,7 @@ shows on the open exercise while the session is going and the exercise has a set
 | Set number | Toggles warm-up | "1", "2" for working sets without the warm-ups. "W" for a warm-up. Grey |
 | Weight | Decimal keypad (`inputmode="decimal"`) | |
 | Reps | Number keypad (`inputmode="numeric"`) | |
-| ✓ | Toggles done | Only once the set has a weight and reps - 0 kg counts. The tick pops in, filled green |
+| ✓ | Toggles done | Only once the set has a weight and reps or a range of reps - 0 kg counts. The tick pops in, filled green |
 
 - A set ticks itself when its reps were typed in and the row is left - Enter in the reps field
   or a tap outside the row. Its weight can be typed or kept from the set above or the plan -
@@ -755,8 +755,8 @@ Today or Plan (`planFromSaved`). Its sets are what to aim for, none done. A copy
 the workout's name, no block and `fromId` set - its workout changing later leaves it as it is.
 
 - `Workout.planned` - true until it starts. Its time is blank
-- A set with a range shows it grey in the empty reps field, e.g. "10–12". The set can be ticked
-  once the reps done are typed
+- A set with a range shows it grey in the empty reps field, e.g. "10–12". A tick with no reps
+  typed takes the top of the range as the reps done - 12
 
 | When it changes | The planned session |
 | --- | --- |

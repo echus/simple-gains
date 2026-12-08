@@ -4,6 +4,7 @@ import { db } from '$lib/db';
 import { addItem, moveItem } from '$lib/workouts/items';
 import { byPosition, positionBefore } from '$lib/workouts/order';
 import {
+  setDone,
   addSet,
   formatNumber,
   clockTime,
@@ -332,5 +333,20 @@ describe('moving', () => {
       { id: 'c', position: 'a1' },
     ];
     expect(positionBefore(rows, 'c', 'b') > 'a0').toBe(true);
+  });
+});
+
+describe('setDone', () => {
+  it('takes the top of the range when ticked with no reps, and leaves typed reps as they are', async () => {
+    const id = await newWorkout();
+    const item = await addItem(id, 'Squat');
+    const [set] = await db.sets.where('itemId').equals(item).toArray();
+    await db.sets.update(set.id, { weight: 100, reps: null, repsMin: 8, repsMax: 10 });
+    await setDone(set.id, true, '2026-12-08T10:00:00.000Z');
+    expect(await db.sets.get(set.id)).toMatchObject({ reps: 10, done: true, doneAt: '2026-12-08T10:00:00.000Z' });
+    await setDone(set.id, false, '2026-12-08T10:01:00.000Z');
+    await db.sets.update(set.id, { reps: 9 });
+    await setDone(set.id, true, '2026-12-08T10:02:00.000Z');
+    expect(await db.sets.get(set.id)).toMatchObject({ reps: 9, done: true });
   });
 });

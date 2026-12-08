@@ -60,6 +60,17 @@ export async function updateSet(id: string, changes: Partial<Pick<WorkoutSet, Se
   await db.sets.update(id, changes);
 }
 
+/**
+ * Ticks a set done or not. Ticked with no reps but a range to aim for, it takes the top of the
+ * range as its reps.
+ */
+export async function setDone(id: string, done: boolean, at: string): Promise<void> {
+  const set = await db.sets.get(id);
+  if (!set) return;
+  const reps = done && set.reps == null && set.repsMax != null ? { reps: set.repsMax } : {};
+  await db.sets.update(id, { done, doneAt: done ? at : null, ...reps });
+}
+
 /** Ticks a set that isn't done yet and has every one of the fields given. Returns whether it did. */
 export async function tickIfFilled(id: string, fields: SetField[], at: string): Promise<boolean> {
   const set = await db.sets.get(id);

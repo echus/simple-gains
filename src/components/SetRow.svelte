@@ -17,6 +17,7 @@
     parseTime,
     parseWeight,
     startTyping,
+    setDone,
     tickIfFilled,
     updateSet,
     updateSetAndBelow,
@@ -183,7 +184,9 @@
     const untouched = draft == null || (f.key === 'seconds' && draft === '' && !typedIn);
     return untouched ? set[f.key] != null : f.parse(draft) != null;
   };
-  const canTick = $derived(set.done || (cardio ? has(fields[0]) || has(fields[1]) : has(fields[0]) && has(fields[1])));
+  // Or with no reps typed but a range to aim for: the tick takes the top of the range
+  const aimsForRange = () => !cardio && set.reps == null && set.repsMax != null && !drafts.reps;
+  const canTick = $derived(set.done || (cardio ? has(fields[0]) || has(fields[1]) : has(fields[0]) && (has(fields[1]) || aimsForRange())));
 
   // Ticking it done pops the tick, as ticking a task off in Dumb Tasks
   let popping = $state(false);
@@ -198,7 +201,8 @@
     popping = done;
     editing = false;
     touched = {};
-    change(() => updateSet(set.id, { done, doneAt: done ? new Date().toISOString() : null }));
+    const at = new Date().toISOString();
+    change(() => setDone(set.id, done, at));
   }
 
   // Reps typed in on this visit and the row left: it ticks itself, its weight as it stands - a

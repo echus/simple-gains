@@ -62,10 +62,10 @@ test('plans from a workout with a range of reps, and starts it on its day', asyn
   const reps = exercise(page, 'Bench press').getByLabel('Set 1 reps');
   await expect(reps).toHaveValue('');
   await expect(reps).toHaveAttribute('placeholder', '8–10');
-  await expect(exercise(page, 'Bench press').getByRole('button', { name: 'Set 1 done' })).toBeDisabled();
-  await reps.fill('9');
+  // Ticked with no reps typed: the top of the range
   await exercise(page, 'Bench press').getByRole('button', { name: 'Set 1 done' }).click();
   await expect(page.getByLabel('Session time')).toHaveText(/^\d+:\d{2}$/);
+  await expect(exercise(page, 'Bench press')).toContainText('10 × 60 kg'); // folded: its only set done
 });
 
 test('keeps a planned day changed by hand until its workout changes', async ({ page }) => {
