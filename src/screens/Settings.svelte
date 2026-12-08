@@ -66,18 +66,18 @@
     <h2 class="group-label" id="display">Display</h2>
     <div class="card rows">
       <div class="row">
-        <span>Units</span>
-        <div class="switch" role="group" aria-label="Units">
-          {#each UNIT_OPTIONS as option (option.value)}
-            <button aria-label={option.name} aria-pressed={units.value === option.value} onclick={() => setUnits(option.value)}>{option.label}</button>
-          {/each}
-        </div>
-      </div>
-      <div class="row">
         <span>Theme</span>
         <div class="switch" role="group" aria-label="Theme">
           {#each THEMES as theme (theme.value)}
             <button aria-pressed={themeChoice() === theme.value} onclick={() => setTheme(theme.value)}>{theme.label}</button>
+          {/each}
+        </div>
+      </div>
+      <div class="row">
+        <span>Units</span>
+        <div class="switch" role="group" aria-label="Units">
+          {#each UNIT_OPTIONS as option (option.value)}
+            <button aria-label={option.name} aria-pressed={units.value === option.value} onclick={() => setUnits(option.value)}>{option.label}</button>
           {/each}
         </div>
       </div>

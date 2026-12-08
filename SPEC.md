@@ -42,7 +42,7 @@ src/
     Plan.svelte             Plan - the workouts and the blocks
     BlockEditor.svelte      one block to make or change
     Archived.svelte         archived workouts, or blocks
-    Settings.svelte         units, theme, CSV, delete all, install, links and version
+    Settings.svelte         theme, units, CSV, delete all, install, links and version
     Import.svelte           CSV review and summary
   components/
     ExerciseCard.svelte     one exercise - open with its set rows and last time or folded
@@ -315,7 +315,7 @@ src/lib/ui/theme.svelte.ts             Auto, Light or Dark, kept on the device
 
 | Group | Rows |
 | --- | --- |
-| Display | Units kg or lb, Theme Auto, Light or Dark |
+| Display | Theme Auto, Light or Dark, then Units kg or lb |
 | Data | Export CSV, Import CSV (see CSV), Delete all data (see Deleting everything) |
 | Install app | A card until the app runs installed |
 | Foot | Feedback, Privacy and Ko-fi links, and the version |
