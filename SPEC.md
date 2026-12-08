@@ -365,8 +365,8 @@ On today one main card with one thing to do follows - the first row that holds d
 - A tap on a day picks it. Another day than today lists its sessions as the calendar does or
   says "Nothing planned" ahead and "No sessions" before. "Back to today" beside its date picks
   today again
-- "Calendar" opens the month on the day picked. The day picked is the calendar's too - picking
-  one on either shows it on the other
+- "View calendar ›" at the foot of the card on the right opens the month on the day picked. The
+  day picked is the calendar's too - picking one on either shows it on the other
 - The day picked is kept while the app is open and goes back to today once the app has been in
   the background for 15 minutes
 

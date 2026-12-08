@@ -36,8 +36,6 @@
 <section class="card week" aria-label="Week">
   <CalendarHead unit="week" canBack={monday > mondayOf(first)} canOn={days[6] < last} back={() => pick(addDays(picked, -7))} on={() => pick(addDays(picked, 7))}>
     {#snippet title()}{heading}{/snippet}
-    <!-- Picks the day again, so the calendar leaves a month it was left on for the day's -->
-    {#snippet extra()}<a class="calendar" href={calendarPath} onclick={() => pick(picked)}>Calendar</a>{/snippet}
   </CalendarHead>
   <div class="grid">
     {#each weekdays as weekday, i (i)}
@@ -47,15 +45,19 @@
       <DayCell {day} info={info.get(day)} {today} picked={day === picked} {pick} />
     {/each}
   </div>
+  <!-- Picks the day again, so the calendar leaves a month it was left on for the day's -->
+  <a class="calendar" href={calendarPath} onclick={() => pick(picked)}>View calendar ›</a>
 </section>
 
 <style>
   .week {
-    padding: 8px 12px 12px 16px;
+    display: grid;
+    padding: 8px 12px 4px 16px;
   }
 
+  /* At the foot, on the right */
   .calendar {
-    flex: none;
+    justify-self: end;
     display: inline-flex;
     align-items: center;
     min-height: 44px;

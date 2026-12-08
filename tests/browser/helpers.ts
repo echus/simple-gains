@@ -106,7 +106,7 @@ export async function reopenExercise(page: Page, name: string) {
 /** The calendar, from the week on Today. */
 export async function calendarFromWeek(page: Page) {
   await toTab(page, 'Today');
-  await page.getByRole('region', { name: 'Week' }).getByRole('link', { name: 'Calendar' }).click();
+  await page.getByRole('region', { name: 'Week' }).getByRole('link', { name: 'View calendar' }).click();
 }
 
 /** Goes to a tab, from any screen. In the page, so what the app keeps while open stays. */
