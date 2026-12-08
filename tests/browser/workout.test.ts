@@ -571,10 +571,10 @@ test('moves between Today, Progress and Plan by the tab bar, which a session hid
   const tabs = page.getByRole('navigation', { name: 'Sections' });
   await expect(tabs.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
   await tabs.getByRole('link', { name: 'Plan' }).click();
-  await expect(page.getByRole('heading', { name: 'Plan' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New workout' })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Plan' })).toHaveAttribute('aria-current', 'page');
   await tabs.getByRole('link', { name: 'Progress' }).click();
-  await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
+  await expect(page.getByText(/^Exercises show here once/)).toBeVisible();
   await tabs.getByRole('link', { name: 'Today' }).click();
   await newSession(page);
   await expect(page.getByRole('button', { name: 'Add exercise' })).toBeVisible();

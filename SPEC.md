@@ -269,7 +269,6 @@ Hash routes keep the system back button inside the installed app.
 - At the right the sync button and a gear for Settings
 - The sync button carries a dot - green while synced, red when sync needs a look, none with
   sync off (see Sync)
-- Under the header Progress and Plan have their page title
 - Every other screen has a top row in place of the header - a back link to its tab at the left.
   A session has undo at the right
 

@@ -24,6 +24,10 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
   await page.getByRole('button', { name: 'Blocks', exact: true }).click();
   await page.getByRole('link', { name: 'New block' }).click();
   await page.getByLabel('Block name').fill('Hypertrophy');
+  // Enter ends the edit, and stays on the block
+  await page.getByLabel('Block name').press('Enter');
+  await expect(page.getByLabel('Block name')).not.toBeFocused();
+  await expect(page.getByLabel('Block name')).toHaveValue('Hypertrophy');
   // 4 weeks to begin with
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
   await expect(page.getByText('2 weeks')).toBeVisible();
