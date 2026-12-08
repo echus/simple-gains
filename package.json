@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json && tsc -p tsconfig.worker.json",
     "test": "vitest run",
-    "test:browser": "playwright test --config tests/browser/playwright.config.ts"
+    "test:browser": "playwright test --config tests/browser/playwright.config.ts",
+    "test:quick": "playwright test --config tests/browser/playwright.config.ts --project=chromium-phone --project=chromium-desktop"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.70.2",

@@ -4,7 +4,8 @@ const PORT = 4174;
 
 // The browser tests (npm run test:browser): the production build in each engine, at a phone
 // size with touch and at a computer size with a mouse. Chromium covers Chrome and Edge. One
-// engine: npm run test:browser -- --project=chromium-phone
+// engine: npm run test:browser -- --project=chromium-phone. A quick check after a small change:
+// npm run test:quick - Chromium on a phone (as Chrome on Android) and on a computer
 export default defineConfig({
   testDir: '.',
   forbidOnly: true,
