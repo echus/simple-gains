@@ -14,7 +14,7 @@ export async function startWorkout(page: Page) {
 export async function newSession(page: Page) {
   const first = page.getByRole('button', { name: 'Start a session' });
   const empty = page.getByRole('button', { name: 'Start empty' });
-  const other = page.getByRole('button', { name: 'Other workout' });
+  const other = page.getByRole('button', { name: /^(Other workout|Start another workout)$/ });
   await expect(first.or(empty).or(other).first()).toBeVisible();
   if (await first.isVisible()) await first.click();
   else if (await empty.isVisible()) await empty.click();

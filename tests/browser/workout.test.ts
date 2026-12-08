@@ -614,6 +614,7 @@ test('folds every exercise once every set is done, and Finish ends the session',
   const row = page.getByRole('region', { name: 'Done today' }).getByRole('link');
   await expect(row).not.toContainText('In progress');
   await expect(page.getByText('In progress')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start another workout' })).toBeVisible(); // nothing to be other than
 
   // Undo in the toast: going again
   await page.getByRole('button', { name: 'Undo' }).click();

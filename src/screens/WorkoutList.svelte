@@ -206,7 +206,7 @@
           {@render sessionCard(w, 'Today')}
         {/each}
       </section>
-      <OtherWorkoutMenu {choices} pick={startWorkout} empty={startEmpty} />
+      <OtherWorkoutMenu {choices} pick={startWorkout} empty={startEmpty} label="Start another workout" />
     {:else if firstUse}
       <section class="card hero" aria-labelledby="hero-name">
         <h2 id="hero-name">No sessions yet</h2>

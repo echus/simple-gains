@@ -349,7 +349,8 @@ On today one main card with one thing to do follows - the first row that holds d
   (`upNext`). Archived ones never count
 - Starting a workout plans a copy of it for today and opens it (`planFromSaved`, see Planned
   sessions). Start empty and Start a session open an empty session (`newWorkout`)
-- "Other workout" under the main card - not on first use or with Nothing planned. A popover
+- "Other workout" under the main card - not on first use or with Nothing planned. It says "Start
+  another workout" when today's sessions are done and there is no main card. A popover
   with the running block's other workouts each with their weekday - or with no block the 3 last
   done with their day. Then "All workouts ›" to Plan and "Start empty"
 - Sessions done earlier today show under a main card that has something still to do - as on the
@@ -1085,15 +1086,15 @@ src/lib/exercises/region.ts          whether an exercise is cardio, and its dist
 ### Days
 
 A day is drawn the same in the week and the month (`DayCell`) - a week on Today is a row of the
-calendar.
+calendar. Every circle is 34px and its rings are drawn inside it - no state changes its size.
 
 | Day | Looks |
 | --- | --- |
 | A session done | Its date in a mint circle |
 | Only planned sessions | A dashed ring |
-| Today | A dark ring - over the dashes of a planned day |
+| Today | A dark ring inside the circle - over the dashes of a planned day |
 | Nothing on it | Its date in grey - fainter ahead of today |
-| Picked | A grey tile behind it |
+| Picked | A grey disc behind it - a little larger than the circle |
 
 ### Progress
 

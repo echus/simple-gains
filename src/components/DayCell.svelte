@@ -3,7 +3,8 @@
 
   // One day, the same in This week on Today and in the month's calendar, so a week reads as a
   // row of the month: its date in a circle - mint once a session on it is done, a dashed ring
-  // while one is only planned, a dark ring round today. The day picked sits on a grey tile
+  // while one is only planned, a dark ring round today. Every circle is the same size, the rings
+  // drawn inside it. The day picked sits on a grey disc a little larger
   interface Props {
     day: string; // YYYY-MM-DD
     info: DayInfo | undefined;
@@ -23,25 +24,38 @@
 
 <style>
   .cell {
+    position: relative;
     display: grid;
     place-items: center;
     width: 100%;
     height: 44px;
     padding: 0;
     border: none;
-    border-radius: 12px;
+    border-radius: 50%;
     background: none;
     color: var(--text);
     cursor: pointer;
   }
 
+  /* The disc behind the circle: the day picked, or fainter under the pointer */
+  .cell::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 42px;
+    height: 42px;
+    margin: -21px 0 0 -21px;
+    border-radius: 50%;
+  }
+
   @media (hover: hover) {
-    .cell:not(.picked):hover {
+    .cell:not(.picked):hover::before {
       background: var(--tint-focus);
     }
   }
 
-  .cell.picked {
+  .cell.picked::before {
     background: color-mix(in srgb, var(--text) 9%, transparent);
   }
 
@@ -50,6 +64,7 @@
   }
 
   .mark {
+    position: relative; /* over the disc */
     display: grid;
     place-items: center;
     width: 34px;
@@ -76,7 +91,7 @@
   }
 
   .mark.today {
-    box-shadow: 0 0 0 2px var(--text);
+    box-shadow: inset 0 0 0 2px var(--text);
     color: var(--text);
     font-weight: 600;
   }

@@ -26,7 +26,7 @@
     {:else if sync.syncing || sync.changesWaiting}
       <span class="state">Syncing…</span>
     {:else if sync.lastSyncedAt}
-      <span class="state">Synced <span class="ago">{ago(sync.lastSyncedAt)}</span></span>
+      <span class="state">Synced {ago(sync.lastSyncedAt)}</span>
     {/if}
     <span class="account">{sync.account}</span>
   </span>
@@ -71,11 +71,6 @@
 
   .state {
     color: var(--text);
-    font-weight: 600;
-  }
-
-  .ago {
-    font-weight: 400;
   }
 
   .account {

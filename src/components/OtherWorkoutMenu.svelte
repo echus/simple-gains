@@ -10,7 +10,8 @@
     name: string;
     meta: string; // its day in the block, or when it was last done
   }
-  let { choices, pick, empty }: { choices: Choice[]; pick: (id: string) => void; empty: () => void } = $props();
+  // label: "Start another workout" once today's session is done - there is no main card to be other than
+  let { choices, pick, empty, label = 'Other workout' }: { choices: Choice[]; pick: (id: string) => void; empty: () => void; label?: string } = $props();
 
   let open = $state(false);
   let menu = $state<HTMLElement>();
@@ -27,9 +28,9 @@
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
 <div class="other" bind:this={menu}>
-  <button class="secondary" aria-expanded={open} onclick={() => (open = !open)}>Other workout<Icon svg={ui.caretDown} size={14} /></button>
+  <button class="secondary" aria-expanded={open} onclick={() => (open = !open)}>{label}<Icon svg={ui.caretDown} size={14} /></button>
   {#if open}
-    <div class="menu-panel" role="menu" aria-label="Other workout">
+    <div class="menu-panel" role="menu" aria-label={label}>
       {#each choices as choice (choice.id)}
         <button
           class="menu-item"
