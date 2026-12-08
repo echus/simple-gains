@@ -39,7 +39,6 @@
     if (route.screen === 'plan' || route.screen === 'saved' || route.screen === 'archived') return { href: planPath(), label: 'Plan' };
     return { href: listPath, label: 'Today' };
   });
-  const TITLES = { plan: 'Plan', exercises: 'Progress' } as const;
 
   // "Loading" only once the wait is long enough to notice: read from this device, the
   // workouts are usually there at once, and the message would just flash up
@@ -67,9 +66,6 @@
       </div>
     {/if}
   </header>
-  {#if !stopped && status.ready && place !== 'today'}
-    <h1 class="page-title">{TITLES[place!]}</h1>
-  {/if}
 {:else if back}
   <!-- A screen gone into from a tab: back to it, and undo on the open session -->
   <nav class="top" aria-label="Back">
@@ -138,11 +134,6 @@
     gap: 12px;
     min-height: 44px;
     padding: 16px 0 12px;
-  }
-
-  /* Under the header, on Progress and Plan */
-  .page-title {
-    margin: 0 0 14px;
   }
 
   .wordmark {

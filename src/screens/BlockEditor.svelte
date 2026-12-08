@@ -146,10 +146,16 @@
   {#if missing}
     <p class="gone">No block here. It may have been deleted.</p>
   {:else if draft}
+    <!-- Enter in a field ends the edit there. Only Save saves and leaves -->
     <form
       onsubmit={(e) => {
         e.preventDefault();
         save();
+      }}
+      onkeydown={(e) => {
+        if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
+        e.preventDefault();
+        e.target.blur();
       }}
     >
       <div class="top">
@@ -162,7 +168,7 @@
         <div class="row">
           <span>Status</span>
           <div class="switch" role="group" aria-label="Status">
-            <button type="button" aria-pressed={draft.active} onclick={() => (draft!.active = true)}>Active</button>
+            <button type="button" class="on" aria-pressed={draft.active} onclick={() => (draft!.active = true)}>Active</button>
             <button type="button" aria-pressed={!draft.active} onclick={() => (draft!.active = false)}>Inactive</button>
           </div>
         </div>
@@ -252,6 +258,12 @@
 </main>
 
 <style>
+  /* Active, once chosen, in the action green: the block is running */
+  .switch > .on[aria-pressed='true'] {
+    background: var(--action);
+    color: var(--on-action);
+  }
+
   main {
     flex: 1;
     padding: 0 0 64px;
