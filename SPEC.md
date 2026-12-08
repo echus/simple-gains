@@ -30,7 +30,7 @@ A simple local-first log for weight training.
 index.html                  page shell
 src/
   main.ts                   starts the app
-  App.svelte                the header, and routes between the screens
+  App.svelte                the header or back link, and routes between the screens
   app.css                   global styles, theme colours and shared classes
   screens/
     WorkoutList.svelte      Today - the day's main card, this week and the last session
@@ -50,7 +50,7 @@ src/
     OtherWorkoutMenu.svelte the "Other workout" popover on Today
     WeekStrip.svelte        "This week" on Today
     Toast.svelte            a short message with Undo at the foot of the screen
-    UndoButton.svelte       undo in the header
+    UndoButton.svelte       undo at the top of a session
     SyncMenu.svelte         the header's sync popover, its tabs in sync-menu/
     InstallSection.svelte   "Install app" on Settings
     Chart.svelte            SVG line chart
@@ -230,7 +230,7 @@ src/lib/delete-all.ts   every synced table cleared in one transaction
 ## Screens
 
 ```
-src/App.svelte                the header and the screen for the address
+src/App.svelte                the header or back link, and the screen for the address
 src/lib/ui/routes.svelte.ts   hash routes
 src/components/TabBar.svelte  Today, Progress and Plan
 src/screens/Settings.svelte   the settings page
@@ -263,14 +263,15 @@ Hash routes keep the system back button inside the installed app.
 
 ### Header
 
-- Every screen has the "simple gains" wordmark at the left - a link to Today. Only the wordmark
-  is lower case. It is two-tone - "simple" in grey and "gains" in ink
-- At the right the sync button and a gear for Settings - on every screen. A session has undo
-  before them
+- Only the three tab pages have the header. It has the "simple gains" wordmark at the left - a
+  link to Today. Only the wordmark is lower case. It is two-tone - "simple" in grey and "gains"
+  in ink
+- At the right the sync button and a gear for Settings
 - The sync button carries a dot - green while synced, red when sync needs a look, none with
   sync off (see Sync)
-- Under the header Progress and Plan have their page title. Every screen but the three tab pages
-  has a back link to its tab instead
+- Under the header Progress and Plan have their page title
+- Every other screen has a top row in place of the header - a back link to its tab at the left.
+  A session has undo at the right
 
 | Screen | Back link |
 | --- | --- |

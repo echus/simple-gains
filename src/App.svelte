@@ -32,12 +32,11 @@
     return null;
   });
 
-  // Every other screen has a way back at the top left, to the tab it belongs to
+  // Every other screen has no header, only a way back at the top left to the tab it belongs to
   const back = $derived.by(() => {
     const route = router.route;
     if (route.screen === 'exercise') return { href: exercisesPath, label: 'Progress' };
     if (route.screen === 'plan' || route.screen === 'saved' || route.screen === 'archived') return { href: planPath(), label: 'Plan' };
-    if (route.screen === 'list' || route.screen === 'exercises') return null;
     return { href: listPath, label: 'Today' };
   });
   const TITLES = { plan: 'Plan', exercises: 'Progress' } as const;
@@ -52,33 +51,31 @@
   });
 </script>
 
-<header>
-  <!-- The wordmark on every screen, back to Today. Over a message that the database can't be
-       used it loads the app again. Two-tone: "gains" in ink stands out, "simple" in grey keeps
-       the name whole -->
-  <h1 class="wordmark">
-    <a class="home" href={stopped ? './' : listPath}><span class="soft">simple</span> gains</a>
-  </h1>
-  <!-- Positioned, so the sync popover lines up with the header's right edge. Sync and settings
-       on every screen -->
-  <div class="header-actions">
-    <!-- Undo covers the open session only, so it shows there alone -->
-    {#if !stopped && router.route.screen === 'workout'}<UndoButton />{/if}
+{#if stopped || place}
+  <header>
+    <!-- The wordmark on the three tabs, back to Today. Over a message that the database can't
+         be used it loads the app again. Two-tone: "gains" in ink stands out, "simple" in grey
+         keeps the name whole -->
+    <h1 class="wordmark">
+      <a class="home" href={stopped ? './' : listPath}><span class="soft">simple</span> gains</a>
+    </h1>
+    <!-- Positioned, so the sync popover lines up with the header's right edge -->
     {#if !stopped}
-      <SyncMenu />
-      <a class="header-button" href={settingsPath} aria-label="Settings" title="Settings" aria-current={router.route.screen === 'settings' ? 'page' : undefined}
-        ><Icon svg={ui.gear} size={20} /></a
-      >
+      <div class="header-actions">
+        <SyncMenu />
+        <a class="header-button" href={settingsPath} aria-label="Settings" title="Settings"><Icon svg={ui.gear} size={20} /></a>
+      </div>
     {/if}
-  </div>
-</header>
-
-{#if !stopped && status.ready}
-  {#if place && place !== 'today'}
-    <h1 class="page-title">{TITLES[place]}</h1>
-  {:else if back}
-    <a class="back" href={back.href}><Icon svg={ui.caretLeft} size={18} />{back.label}</a>
+  </header>
+  {#if !stopped && status.ready && place !== 'today'}
+    <h1 class="page-title">{TITLES[place!]}</h1>
   {/if}
+{:else if back}
+  <!-- A screen gone into from a tab: back to it, and undo on the open session -->
+  <nav class="top" aria-label="Back">
+    <a class="back" href={back.href}><Icon svg={ui.caretLeft} size={18} />{back.label}</a>
+    {#if router.route.screen === 'workout'}<span class="header-actions"><UndoButton /></span>{/if}
+  </nav>
 {/if}
 
 {#if status.outdated}
@@ -165,14 +162,22 @@
     margin-right: -8px;
   }
 
+  /* In place of the header on a screen gone into from a tab */
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 16px 0 4px;
+  }
+
   /* Back to the tab the screen belongs to: a grey caret and the tab's name */
   .back {
-    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    min-height: 40px;
-    margin: -8px 0 4px -8px;
+    min-height: 44px;
+    margin-left: -8px;
     padding-right: 8px;
     color: var(--muted);
     font-size: 1rem;

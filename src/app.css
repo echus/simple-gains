@@ -384,8 +384,7 @@ li.drag-source {
 }
 
 .header-button:hover:not(:disabled),
-.header-button[aria-expanded='true'],
-.header-button[aria-current='page'] {
+.header-button[aria-expanded='true'] {
   color: var(--accent);
 }
 

@@ -333,8 +333,8 @@ Each step is its own branch and pull request. Tests pass and SPEC.md is updated 
 - A session started from a workout and left untouched is deleted on leaving - a look at one
   leaves nothing planned
 - Up next looks back 28 days
-- The wordmark, sync and the Settings gear are on every screen. Screens that are not tabs have a
-  back link under the header
+- The wordmark, sync and the Settings gear are on the three tabs only. Other screens have a back
+  link at the top in their place, with undo at its right in a session
 - The undo toast stays 5 seconds
 - "Show N more" shows all the rest at once
 - Dark mode has its own values for the new tokens in `app.css`
