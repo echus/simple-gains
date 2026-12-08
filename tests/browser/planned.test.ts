@@ -62,7 +62,7 @@ test('plans from a workout with a range of reps, and starts it on its day', asyn
   // On its day it's Today's card, and the copy shows the range until the reps done are typed
   await page.clock.setSystemTime(new Date(2026, 11, 3, 18, 0));
   await page.goto('/');
-  await expect(page.getByText('Thursday, 3 Dec').or(page.getByText('Thursday, Dec 3'))).toBeVisible();
+  await expect(page.getByText(/^Thursday (3 Dec|Dec 3)$/)).toBeVisible();
   await page.getByRole('link', { name: 'Start Upper A' }).click();
   await expect(page.getByLabel('Session time')).toHaveText('Planned');
   const reps = exercise(page, 'Bench press').getByLabel('Set 1 reps');

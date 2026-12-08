@@ -116,7 +116,10 @@
   });
 
   // "Monday 7 Dec"
-  const dayTitle = $derived(new Date(`${today}T12:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }));
+  const dayTitle = $derived.by(() => {
+    const day = new Date(`${today}T12:00`);
+    return { weekday: day.toLocaleDateString(undefined, { weekday: 'long' }), date: day.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) };
+  });
 
   const setCount = (sets: { done: boolean }[], going: boolean) => (going ? `${sets.filter((s) => s.done).length}/${sets.length} sets` : plural(sets.length, 'set'));
 
@@ -158,7 +161,7 @@
 
 <main>
   {#if workouts}
-    <p class="day-title">{dayTitle}</p>
+    <p class="day-title"><strong>{dayTitle.weekday}</strong> {dayTitle.date}</p>
 
     {#if hero}
       {@const going = hero === live}
@@ -256,6 +259,11 @@
   .day-title {
     margin: 0 4px -6px;
     color: var(--muted);
+  }
+
+  .day-title strong {
+    color: var(--text);
+    font-weight: 600;
   }
 
   .hero {
