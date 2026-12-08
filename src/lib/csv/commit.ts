@@ -30,6 +30,7 @@ export interface Outcome {
   templatesExisting: number; // a template of the same name already here, left as it is
   blocksAdded: number;
   blocksExisting: number;
+  lengthsAdded: number; // sessions already here with no length, given the file's end
 }
 
 class DryRun extends Error {
@@ -121,7 +122,7 @@ async function writeTemplate(pw: ParsedWorkout, idFor: Map<string, string>, crea
 }
 
 async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
-  const outcome: Outcome = { workoutsAdded: 0, workoutsJoined: 0, setsAdded: 0, duplicates: 0, templatesAdded: 0, templatesExisting: 0, blocksAdded: 0, blocksExisting: 0 };
+  const outcome: Outcome = { workoutsAdded: 0, workoutsJoined: 0, setsAdded: 0, duplicates: 0, templatesAdded: 0, templatesExisting: 0, blocksAdded: 0, blocksExisting: 0, lengthsAdded: 0 };
   const idFor = new Map<string, string>();
   for (const entry of plan.names) idFor.set(entry.key, await exerciseFor(entry, picks));
 
@@ -167,13 +168,21 @@ async function write(plan: ImportPlan, picks: Picks): Promise<Outcome> {
     // sample one - neither is a workout the user did
     const sameDay = (await db.workouts.where('date').equals(pw.date).toArray()).filter((w) => !w.planned && !isSample(w));
     let workout = sameDay.find((w) => w.name === name && (!w.time || !pw.time || w.time === pw.time));
-    if (workout) outcome.workoutsJoined++;
-    else {
+    if (workout) {
+      outcome.workoutsJoined++;
+      // One with no length takes the file's end, so a file with ends fills in lengths
+      if (pw.endedAt && workout.lastActivityAt <= workout.createdAt && pw.endedAt > workout.createdAt) {
+        await db.workouts.update(workout.id, { lastActivityAt: pw.endedAt });
+        outcome.lengthsAdded++;
+      }
+    } else {
       // Made when the file says, else at its start
       const start = pw.createdAt ? new Date(pw.createdAt) : new Date(`${pw.date}T${pw.time ?? '12:00'}`);
       const at = start.toISOString();
-      // Ended: its last change is its start, so the app never opens into it
-      workout = { id: ulid(start.getTime()), date: pw.date, time: pw.time, name, notes: pw.notes, createdAt: at, updatedAt: at, lastActivityAt: at };
+      // Its last change is the file's end, else its start - no length. Either way it has ended
+      // unless the end is in the last two hours, so the app doesn't open into it
+      const end = pw.endedAt && pw.endedAt > at ? pw.endedAt : at;
+      workout = { id: ulid(start.getTime()), date: pw.date, time: pw.time, name, notes: pw.notes, createdAt: at, updatedAt: at, lastActivityAt: end };
       await db.workouts.add(workout as Workout);
       outcome.workoutsAdded++;
     }

@@ -64,7 +64,7 @@
     return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
   };
 
-  const adds = (o: Outcome) => o.setsAdded + o.templatesAdded + o.blocksAdded > 0;
+  const adds = (o: Outcome) => o.setsAdded + o.templatesAdded + o.blocksAdded + o.lengthsAdded > 0;
 
   /** Templates and blocks of the same name already here, left as they are. */
   const kept = (o: Outcome) =>
@@ -77,6 +77,7 @@
   {#if done}
     <section class="card panel">
       <p class="lead">Imported {summary(done)}.</p>
+      {#if done.lengthsAdded}<p class="note">Added the length of {plural(done.lengthsAdded, 'session')} already here.</p>{/if}
       {#if done.duplicates}<p class="note">{plural(done.duplicates, 'set')} already here, left out.</p>{/if}
       {#if kept(done)}<p class="note">{kept(done)} with the same name already here, left as they are.</p>{/if}
       <button class="action" onclick={() => go(listPath)}>Back to Today</button>
@@ -133,6 +134,7 @@
         {#if preview.workoutsJoined}
           <p class="note">{plural(preview.workoutsJoined, 'session')} already here - the new sets join {preview.workoutsJoined === 1 ? 'it' : 'them'}.</p>
         {/if}
+        {#if preview.lengthsAdded}<p class="note">Adds the length of {plural(preview.lengthsAdded, 'session')} already here.</p>{/if}
         {#if preview.duplicates}<p class="note">{plural(preview.duplicates, 'set')} already here, left out.</p>{/if}
         {#if kept(preview)}<p class="note">{kept(preview)} with the same name already here, left as they are.</p>{/if}
       {:else}

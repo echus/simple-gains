@@ -66,6 +66,13 @@ describe('workoutState and workoutLength', () => {
     expect(workoutState(w, at(start, 160).getTime())).toBe('ended');
     expect(workoutLength(w, at(start, 160).getTime())).toBe(40 * MIN);
   });
+
+  it('has no length once ended with no change after its start, as an imported workout', () => {
+    const w = aWorkout(start, 0);
+    expect(workoutLength(w, at(start, 5).getTime())).toBe(5 * MIN);
+    expect(workoutLength(w, at(start, 30).getTime())).toBe(0); // paused
+    expect(workoutLength(w, at(start, 160).getTime())).toBeNull();
+  });
 });
 
 describe('a template', () => {

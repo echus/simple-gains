@@ -214,13 +214,16 @@
         <!-- Planned and not started: says so in place of the timer. Its first change on its day
              starts it (see markActivity) -->
         <p class="timer planned" aria-label="Session time">{state === 'planned' ? 'Planned' : 'Missed'}</p>
+      {:else if workoutLength(workout, now) === null}
+        <!-- Ended with no length recorded, as an imported session: says so in place of 0:00 -->
+        <p class="timer no-length" aria-label="Session time">Ended</p>
       {:else}
         <p
           class="timer {state}"
           aria-label="Session time"
           title={state === 'going' ? undefined : state === 'paused' ? 'Paused: no change for 10 minutes' : 'Ended'}
         >
-          {#if state === 'going'}<span class="live-dot" aria-hidden="true"></span>{/if}{formatElapsed(workoutLength(workout, now))}
+          {#if state === 'going'}<span class="live-dot" aria-hidden="true"></span>{/if}{formatElapsed(workoutLength(workout, now) ?? 0)}
         </p>
       {/if}
       <div class="more" bind:this={menu}>
@@ -382,7 +385,8 @@
     color: var(--icon-quiet);
   }
 
-  .timer.planned {
+  .timer.planned,
+  .timer.no-length {
     font-weight: 500;
   }
 

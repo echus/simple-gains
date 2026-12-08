@@ -35,6 +35,7 @@ export interface ParsedWorkout {
   template?: boolean;
   archived?: boolean; // a template put away
   createdAt?: string; // ISO, from the file - else a workout's is its start, and a template's the import
+  endedAt?: string; // ISO, from the file: a logged workout's last change
 }
 
 export interface ParsedBlock {
@@ -146,6 +147,8 @@ export function parseCsv(text: string): Parsed {
     if (isWarmup === undefined || done === undefined) return errors.push({ line, reason: 'Bad true or false' });
     const createdAt = parseCreatedAt(cell(row, 'created_at'));
     if (createdAt === undefined) return errors.push({ line, reason: 'Bad created_at' });
+    const endedAt = template ? null : parseCreatedAt(cell(row, 'ended_at'));
+    if (endedAt === undefined) return errors.push({ line, reason: 'Bad ended_at' });
     const setText = cell(row, 'set');
     const setNumber = setText ? parseNumber(setText) : null;
     if (setNumber === undefined) return errors.push({ line, reason: 'Bad set number' });
@@ -160,6 +163,7 @@ export function parseCsv(text: string): Parsed {
     }
     workout.workoutNotes.push(cell(row, 'workout_notes'));
     if (createdAt && !workout.createdAt) workout.createdAt = createdAt;
+    if (endedAt && !workout.endedAt) workout.endedAt = endedAt;
     if (template && parseBool(cell(row, 'archived'), false)) workout.archived = true;
 
     // Same exercise in a workout: one item, unless its set number doesn't rise - then the

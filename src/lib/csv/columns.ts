@@ -25,6 +25,7 @@ export const COLUMNS = [
   'weekday',
   'created_at',
   'archived', // a template or block put away: "true". Blank is false
+  'ended_at', // a session's last change - its length runs from created_at to it
 ] as const;
 
 /** What a row is: a set of a logged workout (blank too), a set of a template, or a day of a block. */

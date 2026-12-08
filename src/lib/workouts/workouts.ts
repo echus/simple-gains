@@ -27,11 +27,17 @@ export function workoutState(workout: StateOf, now = Date.now()): WorkoutState {
   return idle < PAUSE_AFTER ? 'going' : idle < END_AFTER ? 'paused' : 'ended';
 }
 
-/** How long a workout has run: to now while it's going, else to its last change. */
-export function workoutLength(workout: StateOf & Pick<Workout, 'createdAt'>, now = Date.now()): number {
+/**
+ * How long a workout has run: to now while it's going, else to its last change. Null when it
+ * ended with no change after its start - no length was recorded, as for an imported workout.
+ */
+export function workoutLength(workout: StateOf & Pick<Workout, 'createdAt'>, now = Date.now()): number | null {
   if (workout.planned) return 0;
-  const end = workoutState(workout, now) === 'going' ? now : Date.parse(workout.lastActivityAt);
-  return Math.max(0, end - Date.parse(workout.createdAt));
+  const state = workoutState(workout, now);
+  const end = state === 'going' ? now : Date.parse(workout.lastActivityAt);
+  const length = end - Date.parse(workout.createdAt);
+  if (state === 'ended' && length <= 0) return null;
+  return Math.max(0, length);
 }
 
 /** Notes a change to a workout, while it hasn't ended. Call inside a transaction. */

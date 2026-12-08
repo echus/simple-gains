@@ -134,6 +134,45 @@ describe('import', () => {
   });
 });
 
+describe('session lengths', () => {
+  const HEAD = 'date,workout,exercise,weight,reps,created_at,ended_at';
+
+  it('exports a length as ended_at and imports it back, a session with none blank', async () => {
+    const id = await newWorkout(new Date(2026, 10, 20, 18, 5));
+    await addItem(id, 'Squat');
+    const [set] = await db.sets.toArray();
+    await updateSet(set.id, { weight: 100, reps: 5, done: true });
+    const end = new Date(2026, 10, 20, 19, 0).toISOString();
+    await db.workouts.update(id, { lastActivityAt: end });
+    await importText('date,workout,exercise,weight,reps\n2026-11-21,Legs,Squat,100,5\n');
+
+    const csv = await buildCsv('kg');
+    const endedAt = csv.split('\n').slice(1, 3).map((r) => r.split(',').at(-1));
+    expect(endedAt).toEqual([end, '']);
+    await Promise.all([db.workouts.clear(), db.items.clear(), db.sets.clear()]);
+    await importText(csv);
+    const back = (await db.workouts.toArray()).sort((a, b) => (a.date < b.date ? -1 : 1));
+    expect(back.map((w) => w.lastActivityAt)).toEqual([end, back[1].createdAt]);
+  });
+
+  it('fills in the length of a session already here that has none, and only once', async () => {
+    await importText(`${HEAD}\n2026-11-20T18:05,Upper,Bench press,60,8,,\n`);
+    const withEnd = `${HEAD}\n2026-11-20T18:05,Upper,Bench press,60,8,,2026-11-20T19:00\n`;
+    expect(await importText(withEnd)).toMatchObject({ workoutsJoined: 1, setsAdded: 0, lengthsAdded: 1 });
+    const [w] = await db.workouts.toArray();
+    expect(Date.parse(w.lastActivityAt) - Date.parse(w.createdAt)).toBe(55 * 60_000);
+    expect(await importText(withEnd)).toMatchObject({ lengthsAdded: 0 });
+  });
+
+  it('refuses a bad ended_at, and leaves out one before the start', async () => {
+    const parsed = parseCsv(`${HEAD}\n2026-11-20T18:05,Upper,Squat,100,5,,soon\n`);
+    expect(parsed.ok && parsed.errors).toEqual([{ line: 2, reason: 'Bad ended_at' }]);
+    await importText(`${HEAD}\n2026-11-20T18:05,Upper,Squat,100,5,,2026-11-20T17:00\n`);
+    const [w] = await db.workouts.toArray();
+    expect(w.lastActivityAt).toBe(w.createdAt);
+  });
+});
+
 describe('round trip', () => {
   it('exports and imports into an empty database the same', async () => {
     const id = await newWorkout(new Date(2026, 10, 20, 18, 5));
@@ -171,8 +210,8 @@ describe('cardio', () => {
     const csv = await buildCsv('kg');
     const made = new Date(2026, 10, 20, 18, 5).toISOString();
     expect(csv.split('\n').slice(1)).toEqual([
-      `2026-11-20T18:05,Friday session,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km,,,,,,,${made},`,
-      `2026-11-20T18:05,Friday session,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,,,,,,,,${made},`,
+      `2026-11-20T18:05,Friday session,Treadmill,treadmill,1,,kg,,false,,true,,1:00,0.25,km,,,,,,,${made},,`,
+      `2026-11-20T18:05,Friday session,Treadmill,treadmill,2,,kg,,true,,true,,1:30,,,,,,,,,${made},,`,
     ]);
     await Promise.all([db.workouts.clear(), db.items.clear(), db.sets.clear()]);
     await importText(csv);
@@ -189,8 +228,8 @@ describe('cardio', () => {
     await db.items.update(item, { nameAsTyped: 'Swimming', exerciseId: 'swimming' });
     const [set] = await db.sets.where('itemId').equals(item).toArray();
     await updateSet(set.id, { seconds: 600, distance: 400, done: true });
-    expect((await buildCsv('kg')).split('\n')[1]).toMatch(/,10:00,400,m,{7}[^,]+,$/);
-    expect((await buildCsv('lb')).split('\n')[1]).toMatch(/,10:00,437.45,yd,{7}[^,]+,$/);
+    expect((await buildCsv('kg')).split('\n')[1]).toMatch(/,10:00,400,m,{7}[^,]+,,$/);
+    expect((await buildCsv('lb')).split('\n')[1]).toMatch(/,10:00,437.45,yd,{7}[^,]+,,$/);
     const parsed = ok(parseCsv(['date,exercise,weight,reps,time,distance,distance_unit', '2026-11-20,Swimming,,,10:00,400,m', '2026-11-20,Swimming,,,10:00,400,yd'].join('\n')));
     expect(parsed.workouts[0].items[0].sets.map((s) => s.distance)).toEqual([400, 365.76]);
   });
@@ -387,7 +426,7 @@ describe('templates and blocks', () => {
     expect(await commitImport(await planImport(parsed.workouts, parsed.errors, parsed.blocks), new Map())).toMatchObject({ blocksAdded: 1 });
     expect(await blocks()).toEqual([['Someday', '', 3, [[2, 'Upper A']]]]);
     expect(await db.workouts.filter((w) => !!w.blockId).count()).toBe(0);
-    expect((await buildCsv('kg')).split('\n').at(-1)).toMatch(/^,Upper A,,,,,,,,,,,,,,block,,Someday,,3,Tue,\d{4}-.+Z,$/);
+    expect((await buildCsv('kg')).split('\n').at(-1)).toMatch(/^,Upper A,,,,,,,,,,,,,,block,,Someday,,3,Tue,\d{4}-.+Z,,$/);
   });
 
   it('keeps when templates and blocks were made, lists them newest first, and moves an existing one earlier', async () => {

@@ -143,6 +143,7 @@
 
 {#snippet sessionCard(w: WorkoutSummary, prefix: string)}
   {@const missed = workoutState(w.workout, now) === 'missed'}
+  {@const length = workoutLength(w.workout, now)}
   <a class="card session" href={linkOf(w)}>
     <span class="tick" class:missed aria-hidden="true">
       {#if !missed}<Icon svg={ui.check} size={16} />{/if}
@@ -152,7 +153,9 @@
       <span class="session-meta"
         >{prefix || (w.workout.date === today ? 'Today' : w.workout.date === addDays(today, -1) ? 'Yesterday' : formatDate(w.workout.date))}{missed
           ? ' · Missed'
-          : ` · ${formatDuration(workoutLength(w.workout, now))}`}</span
+          : length === null
+            ? ''
+            : ` · ${formatDuration(length)}`}</span
       >
     </span>
     <span class="chevron" aria-hidden="true">›</span>

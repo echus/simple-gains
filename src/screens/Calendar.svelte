@@ -125,7 +125,8 @@
                   {:else if state === 'missed'}
                     <span class="length">Missed</span>
                   {:else}
-                    <span class="length">{formatDuration(workoutLength(workout, now))}</span>
+                    {@const length = workoutLength(workout, now)}
+                    {#if length !== null}<span class="length">{formatDuration(length)}</span>{/if}
                   {/if}
                 </span>
                 {#if exerciseNames.length}

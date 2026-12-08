@@ -527,6 +527,8 @@ undo, from a tick to a note.
 - A change while paused counts the break as part of the session and the timer jumps on to now
 - Once ended, changes no longer move the last change - fixing a typo the next day leaves the
   length alone. The app no longer opens into it and Today drops "In progress"
+- A session that ended with no change after its start has no length - an import without
+  `ended_at` gives one. Its cards show no length and its timer says "Ended"
 
 ### Sample sessions
 
@@ -1147,6 +1149,7 @@ date,workout,exercise,canonical_id,set,weight,unit,reps,is_warmup,notes,done,wor
 | `weekday` | No | Blank | Added - `Mon` to `Sun`. Import also reads full names and 1 to 7 |
 | `created_at` | No | See below | Added - when the session, workout or block was made. Export writes an ISO timestamp. Import also reads `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM` in local time |
 | `archived` | No | Blank | Added - `true` on a `template` or `block` row that is archived. Blank is false |
+| `ended_at` | No | Blank | Added - a session's last change, so its length is `created_at` to it. Same forms as `created_at`. Blank for a session with no length |
 
 ### Workouts and blocks in CSV
 
@@ -1193,7 +1196,8 @@ can come back numbered. These are the only losses in a round trip.
 - Weights in the unit picked on Settings. Exercises with no name are left out and so are a
   session's sets without a weight and reps. A workout keeps every set
 - Sessions first, then workouts by name, then blocks by start. Planned sessions are left out
-- `created_at` on every row, so the times survive a round trip to the millisecond
+- `created_at` on every row and `ended_at` on a session's rows, so the times and lengths survive
+  a round trip to the millisecond
 - Blocks from before workouts get their workouts first - as opening Plan does
 - UTF-8 with a header row and comma separators
 - Rows in order of date, item position and set position
@@ -1206,15 +1210,16 @@ can come back numbered. These are the only losses in a round trip.
 
 - Papa Parse detects a comma or semicolon separator. A decimal comma is accepted in numbers
 - Column names are matched without case. Unknown columns are ignored
-- Imported sessions have ended - their last change is their start and the app never opens into
-  one
+- An imported session's last change is its `ended_at`. With none or one before its start it is
+  its start - no length. Either way it has ended and the app does not open into it, unless the
+  end is less than two hours ago
 - Made when `created_at` says. With none a session is made at its start, and workouts and blocks
   a millisecond apart from the import in the file's order
 
 | Problem | Result |
 | --- | --- |
 | A required column is missing | File refused and the message names the column |
-| Bad date, weight or reps | Row skipped and listed in the summary with its line number |
+| Bad date, weight, reps or `ended_at` | Row skipped and listed in the summary with its line number |
 | Unknown `row_type`, a `template` row with no name, a bad `reps_max` | Row skipped and listed |
 | A block row with no name, a bad start, weeks or weekday | Row skipped and listed |
 | Unit other than kg or lb | Row skipped and listed |
@@ -1242,6 +1247,8 @@ can come back numbered. These are the only losses in a round trip.
   counts only when both have one
 - Its sets that already exist are skipped - same `exerciseId` and same set number
 - Its other sets are added to the existing session
+- An existing session with no length takes the file's `ended_at` - so a file with ends added
+  fills in the lengths of sessions imported without them
 - A workout with the name of one already here is left out and the one here kept as it is -
   but it takes the file's `created_at` when that is earlier
 - A block with the name and start of one already here is left out the same way

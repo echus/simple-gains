@@ -58,6 +58,8 @@ export async function buildCsv(unit: Unit): Promise<string> {
             distance: formatNumber(distanceShown(s.distance, distanceUnit)),
             distance_unit: s.distance == null ? '' : distanceUnit,
             created_at: w.createdAt,
+            // Only with a length: one that ended at its start has none to keep
+            ended_at: !template && w.lastActivityAt > w.createdAt ? w.lastActivityAt : '',
             ...(template && { row_type: 'template' }),
             ...(template && w.archived && { archived: 'true' }),
             ...(range && { reps_max: formatNumber(s.repsMax!) }),
