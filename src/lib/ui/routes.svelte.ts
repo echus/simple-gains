@@ -11,7 +11,7 @@ export type Route =
   | { screen: 'plan'; block: string | null } // block: one block open, 'new' for a new one
   | { screen: 'saved'; id: string } // a workout to repeat (a template in the code)
   | { screen: 'calendar' }
-  | { screen: 'archived' }
+  | { screen: 'archived'; kind: 'workouts' | 'blocks' }
   | { screen: 'settings' };
 
 function parseRoute(hash: string): Route {
@@ -19,7 +19,8 @@ function parseRoute(hash: string): Route {
   if (workout) return { screen: 'workout', date: workout[1], n: Number(workout[2] ?? 1) };
   if (hash === '#/import') return { screen: 'import' };
   if (hash === '#/calendar') return { screen: 'calendar' };
-  if (hash === '#/archived') return { screen: 'archived' };
+  const archived = hash.match(/^#\/archived(?:\/(workouts|blocks))?$/);
+  if (archived) return { screen: 'archived', kind: archived[1] === 'blocks' ? 'blocks' : 'workouts' };
   if (hash === '#/settings') return { screen: 'settings' };
   // #/blocks from before the page was Plan
   const plan = hash.match(/^#\/(?:plan|blocks)(?:\/([a-zA-Z0-9]+))?$/);
@@ -40,7 +41,7 @@ export const savedPath = (id: string) => `#/w/${id}`;
 export const exercisesPath = '#/e';
 export const exercisePath = (id: string) => `#/e/${id}`;
 export const calendarPath = '#/calendar';
-export const archivedPath = '#/archived';
+export const archivedPath = (kind: 'workouts' | 'blocks') => `#/archived/${kind}`;
 export const settingsPath = '#/settings';
 
 const state = $state({ route: parseRoute(location.hash) });

@@ -28,6 +28,14 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
   await page.getByLabel('Block name').press('Enter');
   await expect(page.getByLabel('Block name')).not.toBeFocused();
   await expect(page.getByLabel('Block name')).toHaveValue('Hypertrophy');
+  // Its status flips with a tap anywhere on the toggle, and back
+  const active = page.getByRole('switch', { name: 'Active' });
+  await expect(active).toHaveAttribute('aria-checked', 'true');
+  await active.click({ position: { x: 4, y: 4 } });
+  await expect(active).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByLabel('Starts')).toHaveCount(0);
+  await active.click();
+  await expect(active).toHaveAttribute('aria-checked', 'true');
   // 4 weeks to begin with
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Fewer weeks' }).click();
   await expect(page.getByText('2 weeks')).toBeVisible();

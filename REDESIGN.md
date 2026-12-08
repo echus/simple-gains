@@ -46,7 +46,7 @@ src/
     Exercises.svelte               Progress: search, recent first, trend lines
     ExerciseHistory.svelte         one exercise: best set first, chart, sessions
     Plan.svelte                    Workouts | Blocks switch, archive, swipe
-    Archived.svelte                new - archived workouts and blocks
+    Archived.svelte                new - archived workouts, or blocks
     Settings.svelte                new - full screen, replaces the Options popover
   components/
     TabBar.svelte                  Today, Progress, Plan
@@ -324,7 +324,7 @@ Each step is its own branch and pull request. Tests pass and SPEC.md is updated 
 ## Decisions made in the build
 
 - The workout editor keeps a row for each set - not one row of Sets, Reps and Kg fields
-- The block editor keeps Status (Active or Inactive)
+- The block editor keeps Status - a sliding toggle between Active and Inactive, green while active
 - Archiving a workout takes it off its blocks as Delete does. Undo on the toast puts it back on
   their days
 - Done sets show their numbers without units - the column heads name the units

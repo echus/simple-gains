@@ -98,7 +98,9 @@
 {:else if router.route.screen === 'calendar'}
   <Calendar />
 {:else if router.route.screen === 'archived'}
-  <Archived />
+  {#key router.route.kind}
+    <Archived kind={router.route.kind} />
+  {/key}
 {:else if router.route.screen === 'plan'}
   {#if router.route.block === null}
     <Plan />

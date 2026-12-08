@@ -41,7 +41,7 @@ src/
     ExerciseHistory.svelte  one exercise - its best set, chart and sessions
     Plan.svelte             Plan - the workouts and the blocks
     BlockEditor.svelte      one block to make or change
-    Archived.svelte         archived workouts and blocks
+    Archived.svelte         archived workouts, or blocks
     Settings.svelte         units, theme, CSV, delete all, install, links and version
     Import.svelte           CSV review and summary
   components/
@@ -249,7 +249,7 @@ Hash routes keep the system back button inside the installed app.
 | `#/plan` | Plan. `#/blocks` from before goes to the same |
 | `#/plan/<blockId>`, `#/plan/new` | The block editor - one block, a new block |
 | `#/w/<id>` | The workout editor |
-| `#/archived` | Archived workouts and blocks |
+| `#/archived/workouts`, `#/archived/blocks` | Archived workouts, or archived blocks |
 | `#/settings` | Settings |
 | `#/import` | Import review |
 
@@ -619,7 +619,7 @@ src/components/UndoButton.svelte     undo in the header, as in Dumb Tasks
 ```
 src/screens/Plan.svelte               the Plan page - Workouts or Blocks
 src/screens/BlockEditor.svelte        one block to make or change
-src/screens/Archived.svelte           archived workouts and blocks
+src/screens/Archived.svelte           archived workouts, or blocks
 src/lib/ui/plan-tab.svelte.ts         which half of Plan shows, kept while the app is open
 src/lib/ui/gestures/swipe-actions.ts  swipe left for Archive and Delete
 src/lib/workouts/saved.ts             a new workout, the list with last done, Up next
@@ -650,7 +650,8 @@ Blocks:
 
 On both halves:
 
-- An "Archived N ›" row at the foot once anything is archived - it opens Archived
+- An "Archived workouts N ›" or "Archived blocks N ›" row at the foot of each half once it has
+  anything archived - it opens that half's archived list
 - Swipe left on a workout row or a block row shows Archive and Delete. Delete asks on its first
   tap. The running block's card has no swipe
 - Archive asks on its first tap too for a workout a block repeats or a block with dates. Else a
@@ -730,7 +731,9 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a w
 The block editor:
 
 - The name is the title and a Save pill sits at its right
-- A card under it - Status (Active or Inactive), Starts with its date, and Length with − and +
+- A card under it - Status, Starts with its date, and Length with − and +. Status is one toggle
+  with Active and Inactive on it - a tap anywhere flips it and a thumb slides to the other word.
+  Green while active
   and "Ends Sun 27 Dec" under it. A tap on the date opens the browser's date picker. Inactive
   hides Starts and Ends
 - "Each week" - a row for each day. A training day's name is bold. A rest day says "Rest"
@@ -780,7 +783,7 @@ planned days already show where it runs. "Hypertrophy · week 3 of 8" while it r
 src/lib/workouts/blocks.ts    archiveSaved and archiveBlock
 src/lib/ui/toast.svelte.ts    one toast at a time
 src/components/Toast.svelte   the toast
-src/screens/Archived.svelte   the archived workouts and blocks
+src/screens/Archived.svelte   the archived workouts, or blocks
 ```
 
 Archive puts a workout or a block away. Archived ones are out of Plan's lists, Today, the menus
@@ -795,8 +798,8 @@ and the pickers. Their sessions stay in history and Progress.
 - A toast at the foot - "Archived Arms" and Undo - for 5 s. A new toast takes the old one's place
 - Undo on the toast puts it back as it was - a workout on its blocks' days, a block on its dates.
   Both plan again from today
-- Archived (`#/archived`) lists the archived workouts by last done and the archived blocks, each
-  with Unarchive. Swipe left for Delete
+- Archived workouts (`#/archived/workouts`) lists them by last done. Archived blocks
+  (`#/archived/blocks`) lists the blocks. Each row has Unarchive. Swipe left for Delete
 - `archived` syncs as any other field
 
 ## Drag and drop
