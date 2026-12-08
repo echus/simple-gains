@@ -4,8 +4,10 @@
   import type { Block } from '$lib/types';
   import { go, planPath } from '$lib/ui/routes.svelte';
   import { planTab } from '$lib/ui/plan-tab.svelte';
+  import { showToast } from '$lib/ui/toast.svelte';
   import * as ui from '$lib/ui/icons';
-  import { adoptSources, deleteBlock, saveBlock } from '$lib/workouts/blocks';
+  import { adoptSources, archiveBlock, blockEnd, deleteBlock, saveBlock } from '$lib/workouts/blocks';
+  import { localDate } from '$lib/workouts/dates';
   import { listSaved, type SavedSummary } from '$lib/workouts/saved';
   import { dayDrag } from '$lib/ui/gestures/day-drag';
   import { tick } from 'svelte';
@@ -34,6 +36,7 @@
     days: Placed[];
   }
   let draft = $state<Draft | null>(null);
+  let stored = $state.raw<Block | undefined>(undefined); // as saved, for the ⋮ menu's questions
   let missing = $state(false);
   let sources = $state.raw<SavedSummary[]>([]);
 
@@ -56,6 +59,7 @@
       if (!current) return;
       if (id !== 'new' && !block) return void (missing = true);
       sources = list;
+      stored = block;
       draft = draftOf(block);
     })();
     return () => (current = false);
@@ -78,10 +82,12 @@
 
   function onwindowclick(e: MouseEvent) {
     if (adding !== null && !(e.target as Element).closest?.(`[data-weekday="${adding}"] .adding`)) adding = null;
+    if (menuOpen && menu && !e.composedPath().includes(menu)) closeMenu();
   }
 
   function onkeydown(e: KeyboardEvent) {
     if (adding !== null && e.key === 'Escape') adding = null;
+    if (menuOpen && e.key === 'Escape') closeMenu();
   }
 
   async function moveWorkout(key: number, weekday: number) {
@@ -118,10 +124,34 @@
     }
   }
 
-  // Two presses: the first asks
-  let deleting = $state(false);
+  // The ⋮ menu, beside Save: Archive and Delete, for a block saved already. Delete always asks
+  // first, as the screen goes with it. Archive asks for an active block - its planned sessions go -
+  // and offers Undo on a toast
+  let menuOpen = $state(false);
+  let confirming = $state<'archive' | 'delete' | null>(null);
+  let menu = $state<HTMLElement>();
+  const running = $derived(!!stored?.start && blockEnd(stored) >= localDate(new Date()));
+
+  function closeMenu() {
+    menuOpen = false;
+    confirming = null;
+  }
+
+  async function archive() {
+    if (running && confirming !== 'archive') return void (confirming = 'archive');
+    closeMenu();
+    // Kept apart: once the screen goes, its id goes with it
+    const block = await db.blocks.get(id);
+    if (!block) return;
+    await archiveBlock(block.id, true);
+    planTab.current = 'blocks';
+    go(planPath());
+    showToast({ text: `Archived ${block.name}`, action: { label: 'Undo', run: () => archiveBlock(block.id, false, new Date(), block.start) } });
+  }
+
   async function removeBlock() {
-    if (!deleting) return void (deleting = true);
+    if (confirming !== 'delete') return void (confirming = 'delete');
+    closeMenu();
     await deleteBlock(id);
     planTab.current = 'blocks';
     go(planPath());
@@ -152,6 +182,23 @@
       <div class="top">
         <input class="block-name" aria-label="Block name" placeholder="Block name" autocomplete="off" bind:value={draft.name} />
         <button class="primary small" type="submit" disabled={saving}>Save</button>
+        {#if id !== 'new'}
+          <div class="more" bind:this={menu}>
+            <button type="button" class="icon-button" aria-label="More for block" title="More" aria-expanded={menuOpen} onclick={() => (menuOpen ? closeMenu() : (menuOpen = true))}
+              ><Icon svg={ui.more} size={18} /></button
+            >
+            {#if menuOpen}
+              <div class="menu-panel" role="menu" aria-label="More for block">
+                <button type="button" class="menu-item" class:warn={confirming === 'archive'} role="menuitem" onclick={archive}
+                  ><span class="icon"><Icon svg={ui.archive} size={16} /></span>{confirming === 'archive' ? 'Archive? Its planned sessions go' : 'Archive block'}</button
+                >
+                <button type="button" class="menu-item danger" role="menuitem" onclick={removeBlock}
+                  ><span class="icon"><Icon svg={ui.trash} size={16} /></span>{confirming === 'delete' ? 'Delete block and its planned sessions?' : 'Delete block'}</button
+                >
+              </div>
+            {/if}
+          </div>
+        {/if}
       </div>
 
       <!-- A row a day: its workouts as pills, a + at its end to add one. A pill is dragged from
@@ -203,11 +250,6 @@
 
       <div class="buttons">
         <a class="text-button" href={planPath()}>Cancel</a>
-        {#if id !== 'new'}
-          <button class="text-button delete" type="button" onclick={removeBlock} onblur={() => (deleting = false)}
-            >{deleting ? 'Delete block and its planned sessions?' : 'Delete block'}</button
-          >
-        {/if}
       </div>
     </form>
   {/if}
@@ -384,8 +426,41 @@
     padding: 4px 4px 0;
   }
 
-  .delete {
-    margin-left: auto;
+  /* The ⋮ beside Save and its menu, as on the workout editor */
+  .more {
+    position: relative;
+    margin-right: -10px;
+  }
+
+  .icon-button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .icon-button:hover,
+  .icon-button[aria-expanded='true'] {
+    color: var(--text);
+  }
+
+  .menu-panel {
+    width: max-content;
+    max-width: min(300px, calc(100vw - 48px));
+  }
+
+  .menu-panel .menu-item {
+    white-space: normal;
+  }
+
+  .menu-item.danger,
+  .menu-item.danger .icon {
     color: var(--danger);
   }
 </style>
