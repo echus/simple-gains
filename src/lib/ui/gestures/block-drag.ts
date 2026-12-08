@@ -52,7 +52,10 @@ export function blockDrag(row: HTMLElement, initial: BlockDragOptions) {
     const dropped = !!ghost && onBox(x, y);
     // The click a drag ends with is no tap: it's dropped, and only that one
     if (ghost) {
-      const swallow = (c: Event) => c.stopImmediatePropagation();
+      const swallow = (c: Event) => {
+        c.preventDefault(); // not the row's link, if it ends where it began
+        c.stopImmediatePropagation();
+      };
       addEventListener('click', swallow, { capture: true, once: true });
       setTimeout(() => removeEventListener('click', swallow, { capture: true }));
     }

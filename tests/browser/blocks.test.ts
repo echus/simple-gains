@@ -76,8 +76,9 @@ test('plans a block from a workout, changes it, then deletes it', async ({ page 
   // Deleting takes its planned sessions with it
   await blocksTab(page);
   await page.getByRole('link', { name: 'Edit Hypertrophy' }).click({ position: { x: 24, y: 24 } }); // on its name
-  await page.getByRole('button', { name: 'Delete block' }).click();
-  await page.getByRole('button', { name: 'Delete block and its planned sessions?' }).click();
+  await page.getByRole('button', { name: 'More for block' }).click();
+  await page.getByRole('menuitem', { name: 'Delete block' }).click();
+  await page.getByRole('menuitem', { name: 'Delete block and its planned sessions?' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // back on Plan
   await expect(page.locator('[data-drop="active-block"]')).toContainText('No active block');
   await calendar(page);
@@ -227,4 +228,54 @@ test('opens a block or a workout whose id has dashes, as one made by hand may', 
   await page.goto('/#/w/made-by-hand');
   await expect(page.getByRole('link', { name: 'Plan' }).first()).toBeVisible(); // the editor's way back, not Today
   await expect(page.getByRole('navigation', { name: 'Sections' })).toHaveCount(0);
+});
+
+test('archives a block from its menu, asking first while it is active, and undoes it', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 30, 18, 0) }); // a Monday
+  await page.goto('/');
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  for (const name of ['Hypertrophy', 'Strength']) {
+    await blocksTab(page);
+    await page.getByRole('link', { name: 'New block' }).click();
+    await page.getByLabel('Block name').fill(name);
+    await addToDay(page, 'Monday', 'Upper A');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('link', { name: 'New block' })).toBeVisible();
+  }
+  await activateBlock(page, 'Hypertrophy');
+
+  // Not active: archived at once
+  await page.getByRole('list', { name: 'Blocks' }).getByRole('link', { name: /^Strength/ }).click();
+  await page.getByRole('button', { name: 'More for block' }).click();
+  await page.getByRole('menuitem', { name: 'Archive block' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Archived Strength' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Archived blocks/ })).toContainText('1');
+
+  // Active: asked first, and back in the box on an undo
+  await page.getByRole('link', { name: 'Edit Hypertrophy' }).click({ position: { x: 24, y: 24 } });
+  await page.getByRole('button', { name: 'More for block' }).click();
+  await page.getByRole('menuitem', { name: 'Archive block' }).click();
+  await page.getByRole('menuitem', { name: 'Archive? Its planned sessions go' }).click();
+  await expect(page.locator('[data-drop="active-block"]')).toContainText('No active block');
+  await page.getByRole('status').filter({ hasText: 'Archived Hypertrophy' }).getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('[data-drop="active-block"]')).toContainText('Week 1 of 4');
+});
+
+test('stays on Plan when a block dragged is let go outside the box', async ({ page }) => {
+  await page.goto('/');
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  await blocksTab(page);
+  await page.getByRole('link', { name: 'New block' }).click();
+  await page.getByLabel('Block name').fill('Strength');
+  await page.getByRole('button', { name: 'Save' }).click();
+  const row = page.getByRole('list', { name: 'Blocks' }).getByRole('link', { name: /^Strength/ });
+  const { x, y, width, height } = (await row.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + 20, y + height / 2 + 30, { steps: 5 });
+  await page.mouse.move(x + width / 2, y + height / 2, { steps: 5 }); // back where it began, on its link
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('link', { name: 'New block' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/plan$/);
 });
