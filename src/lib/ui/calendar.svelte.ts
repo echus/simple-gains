@@ -11,11 +11,16 @@ if (typeof document !== 'undefined') {
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt > AWAY) Object.assign(shown, { month: null, day: null, whole: false });
+    else if (hiddenAt && Date.now() - hiddenAt > AWAY) showToday();
   });
 }
 
 /** Picks a day: it lists on its own, in its own month. */
 export function pickDay(day: string, today: string) {
   Object.assign(shown, { month: null, day: day === today ? null : day, whole: false });
+}
+
+/** Back on today, as when the app opens. */
+export function showToday() {
+  Object.assign(shown, { month: null, day: null, whole: false });
 }

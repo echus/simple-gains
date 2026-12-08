@@ -157,7 +157,6 @@
 
     <div class="day-head">
       <p class="day-title"><strong>{dayTitle.weekday}</strong> {dayTitle.date}</p>
-      {#if picked !== today}<button class="text-button" onclick={() => pickDay(today, today)}>Back to today</button>{/if}
     </div>
 
     {#if picked !== today}
@@ -263,7 +262,7 @@
     padding: 0 0 32px;
   }
 
-  /* The day picked, over what's on it, with the way back to today at its right */
+  /* The day picked, over what's on it */
   .day-head {
     display: flex;
     align-items: baseline;

@@ -720,14 +720,22 @@ test("moves through the weeks on Today, and the calendar opens on the day picked
   await expect(page.getByRole('button', { name: 'Show every session in November' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Nothing on Monday,? November 30$/ })).toHaveAttribute('aria-pressed', 'true');
 
-  // A week on: the same weekday. Back to today in one tap
+  // A week on: the same weekday. Back to today in one tap on the week's Today chip
   await toTab(page, 'Today');
   await week.getByRole('button', { name: 'Next week' }).click();
   await expect(week.getByRole('heading', { name: 'Next week' })).toBeVisible();
   await expect(page.getByText('Nothing planned', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Back to today' }).click();
+  await week.getByRole('button', { name: 'Today', exact: true }).click();
   await expect(page.getByRole('link', { name: /^Continue/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Back to today' })).toHaveCount(0);
+  await expect(week.getByRole('button', { name: 'Today', exact: true })).toHaveCount(0);
+
+  // Or with the Today tab tapped again
+  const todayTab = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Today' });
+  await week.getByRole('button', { name: 'Next week' }).click();
+  await expect(week.getByRole('heading', { name: 'Next week' })).toBeVisible();
+  await todayTab.click();
+  await expect(week.getByRole('heading', { name: 'This week' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Continue/ })).toBeVisible();
 });
 
 test('leaves a set unticked when Undo is clicked with its reps still being typed', async ({ page }) => {

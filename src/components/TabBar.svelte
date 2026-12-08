@@ -1,10 +1,12 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { exercisesPath, listPath, planPath } from '$lib/ui/routes.svelte';
+  import { shown, showToday } from '$lib/ui/calendar.svelte';
   import * as ui from '$lib/ui/icons';
 
   // The app's three places, at the foot of the screen where a thumb reaches: Today, Progress
-  // and Plan. Shown on those three pages only - a workout or an editor has the whole screen
+  // and Plan. Shown on those three pages only - a workout or an editor has the whole screen.
+  // Today tapped on Today picks today again. A dot on it says another day is picked
   let { current }: { current: 'today' | 'plan' | 'exercises' } = $props();
 
   const TABS = [
@@ -17,7 +19,10 @@
 <nav aria-label="Sections">
   <div class="bar">
     {#each TABS as tab (tab.key)}
-      <a href={tab.href} aria-current={current === tab.key ? 'page' : undefined}><Icon svg={tab.icon} size={20} />{tab.title}</a>
+      {@const away = tab.key === 'today' && shown.day !== null}
+      <a href={tab.href} aria-current={current === tab.key ? 'page' : undefined} onclick={() => tab.key === 'today' && current === 'today' && showToday()}
+        ><span class="icon"><Icon svg={tab.icon} size={20} />{#if away}<span class="dot" aria-hidden="true"></span>{/if}</span>{tab.title}</a
+      >
     {/each}
   </div>
 </nav>
@@ -58,6 +63,23 @@
   a[aria-current='page'] {
     color: var(--text);
     font-weight: 600;
+  }
+
+  .icon {
+    position: relative;
+    display: grid;
+  }
+
+  /* Another day picked: a small mint dot at the icon's top right */
+  .dot {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 2px var(--bg);
   }
 
   .room {
