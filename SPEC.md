@@ -1285,10 +1285,19 @@ can come back numbered. These are the only losses in a round trip.
   the names that may be a more exact exercise already logged, each with its set count, a pill
   for each such exercise and "Its own exercise". Its own is picked to start
 - A picked name is saved as its alias - as an answer on an exercise card is
-- Summary before the import - "42 sets across 6 sessions, 3 workouts and 1 block", the
-  workouts and blocks already here left as they are, the sessions already here that the
-  sets join, the sets already here left out, and the rows with errors with their line numbers.
-  It is the import run and rolled back, so it says exactly what Import will do
+- Summary before the import - the import run and rolled back, so it says exactly what Import
+  will do. The same summary in the past tense after Import
+- The summary is in Simplified Technical English - one sentence for each fact, what the import
+  adds first and then what it does not add and why:
+
+| Case | Sentence |
+| --- | --- |
+| New rows | "The import adds 6 sessions, 42 sets, 3 workouts and 1 block." |
+| Lengths for sessions already here | "The import adds a length to 85 sessions." |
+| Nothing new | "The import has nothing to add. You have all of it already." Import is off |
+| Sets already here | "The import does not add 85 sets. You have them already." |
+| Workouts or blocks already here | "The import does not add 2 workouts. You have workouts with the same names." |
+| Rows with errors | "The import does not add 3 rows. They have errors." Opens to each row's line number |
 - Nothing is written before Import. A failure part way writes nothing
 
 ### Duplicates

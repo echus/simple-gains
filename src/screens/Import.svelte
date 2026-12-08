@@ -53,22 +53,33 @@
     go(listPath);
   }
 
-  // "42 sets across 6 workouts, 3 templates and 1 block" - only the parts the file adds to
-  const summary = (o: Outcome) => {
-    const workouts = o.workoutsAdded + o.workoutsJoined;
-    const parts = [
-      ...(o.setsAdded || !(o.templatesAdded || o.blocksAdded) ? [`${plural(o.setsAdded, 'set')} across ${plural(workouts, 'session')}`] : []),
-      ...(o.templatesAdded ? [plural(o.templatesAdded, 'workout')] : []),
-      ...(o.blocksAdded ? [plural(o.blocksAdded, 'block')] : []),
-    ];
-    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  };
-
   const adds = (o: Outcome) => o.setsAdded + o.templatesAdded + o.blocksAdded + o.lengthsAdded > 0;
 
-  /** Templates and blocks of the same name already here, left as they are. */
-  const kept = (o: Outcome) =>
-    [...(o.templatesExisting ? [plural(o.templatesExisting, 'workout')] : []), ...(o.blocksExisting ? [plural(o.blocksExisting, 'block')] : [])].join(' and ');
+  /** "a, b and c" */
+  const list = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? ''));
+
+  /**
+   * What the import does, or did, in plain sentences (Simplified Technical English): what it
+   * adds first, then what it does not add and why. One sentence for each.
+   */
+  function report(o: Outcome, past: boolean): string[] {
+    const [add, does, have] = past ? ['added', 'did not', 'had'] : ['adds', 'does not', 'have'];
+    const added = list([
+      ...(o.workoutsAdded ? [plural(o.workoutsAdded, 'session')] : []),
+      ...(o.setsAdded ? [plural(o.setsAdded, 'set')] : []),
+      ...(o.templatesAdded ? [plural(o.templatesAdded, 'workout')] : []),
+      ...(o.blocksAdded ? [plural(o.blocksAdded, 'block')] : []),
+    ]);
+    const kept = list([...(o.templatesExisting ? [plural(o.templatesExisting, 'workout')] : []), ...(o.blocksExisting ? [plural(o.blocksExisting, 'block')] : [])]);
+    const keptKinds = list([...(o.templatesExisting ? ['workouts'] : []), ...(o.blocksExisting ? ['blocks'] : [])]);
+    return [
+      ...(added ? [`The import ${add} ${added}.`] : []),
+      ...(o.lengthsAdded ? [`The import ${add} a length to ${plural(o.lengthsAdded, 'session')}.`] : []),
+      ...(adds(o) ? [] : ['The import has nothing to add. You have all of it already.']),
+      ...(o.duplicates ? [`The import ${does} add ${plural(o.duplicates, 'set')}. You ${have} ${o.duplicates === 1 ? 'it' : 'them'} already.`] : []),
+      ...(kept ? [`The import ${does} add ${kept}. You ${have} ${keptKinds} with the same names.`] : []),
+    ];
+  }
 </script>
 
 <main>
@@ -76,10 +87,7 @@
 
   {#if done}
     <section class="card panel">
-      <p class="lead">Imported {summary(done)}.</p>
-      {#if done.lengthsAdded}<p class="note">Added the length of {plural(done.lengthsAdded, 'session')} already here.</p>{/if}
-      {#if done.duplicates}<p class="note">{plural(done.duplicates, 'set')} already here, left out.</p>{/if}
-      {#if kept(done)}<p class="note">{kept(done)} with the same name already here, left as they are.</p>{/if}
+      {#each report(done, true) as line, i (line)}<p class={i ? 'note' : 'lead'}>{line}</p>{/each}
       <button class="action" onclick={() => go(listPath)}>Back to Today</button>
     </section>
   {:else if !file}
@@ -130,25 +138,19 @@
 
     <section class="card panel" aria-label="Summary">
       {#if preview}
-        <p class="lead">{summary(preview)}</p>
-        {#if preview.workoutsJoined}
-          <p class="note">{plural(preview.workoutsJoined, 'session')} already here - the new sets join {preview.workoutsJoined === 1 ? 'it' : 'them'}.</p>
-        {/if}
-        {#if preview.lengthsAdded}<p class="note">Adds the length of {plural(preview.lengthsAdded, 'session')} already here.</p>{/if}
-        {#if preview.duplicates}<p class="note">{plural(preview.duplicates, 'set')} already here, left out.</p>{/if}
-        {#if kept(preview)}<p class="note">{kept(preview)} with the same name already here, left as they are.</p>{/if}
+        {#each report(preview, false) as line, i (line)}<p class={i ? 'note' : 'lead'}>{line}</p>{/each}
       {:else}
         <p class="note">Reading…</p>
       {/if}
       {#if plan.errors.length}
         <details>
-          <summary>{plural(plan.errors.length, 'row')} with errors, left out</summary>
+          <summary>The import does not add {plural(plan.errors.length, 'row')}. {plan.errors.length === 1 ? 'It has' : 'They have'} errors.</summary>
           <ul class="errors">
             {#each plan.errors as e (e.line)}<li>Line {e.line}: {e.reason}</li>{/each}
           </ul>
         </details>
       {/if}
-      {#if failed}<p class="failed" role="alert">Nothing was imported: {failed}</p>{/if}
+      {#if failed}<p class="failed" role="alert">The import did not complete. Nothing changed. {failed}</p>{/if}
       <div class="buttons">
         <button class="action primary" onclick={importAll} disabled={importing || !preview || !adds(preview)}>Import</button>
         <button class="text-button" onclick={leave}>Cancel</button>

@@ -41,18 +41,18 @@ test('imports a file after a summary, and adds nothing the second time', async (
   const csv = 'date,workout,exercise,weight,reps\n2026-11-20T18:05,Upper A,Bench press,60,8\n2026-11-20T18:05,Upper A,Bench press,60,8\n2026-11-20T18:05,Upper A,Bench press,bad,8\n';
   await chooseFile(page, 'old.csv', csv);
   const summary = page.getByRole('region', { name: 'Summary' });
-  await expect(summary).toContainText('2 sets across 1 session');
-  await expect(summary).toContainText('1 row with errors, left out');
+  await expect(summary).toContainText('The import adds 1 session and 2 sets.');
+  await expect(summary).toContainText('The import does not add 1 row. It has errors.');
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await expect(page.getByText('Imported 2 sets across 1 session.')).toBeVisible();
+  await expect(page.getByText('The import added 1 session and 2 sets.')).toBeVisible();
   await page.getByRole('button', { name: 'Back to Today' }).click();
   await openCalendar(page);
   await page.getByRole('button', { name: 'Show every session in November' }).click();
   await expect(page.getByRole('list', { name: 'Sessions' })).toContainText('Upper A');
 
   await chooseFile(page, 'old.csv', csv);
-  await expect(summary).toContainText('0 sets across 1 session');
-  await expect(summary).toContainText('2 sets already here, left out.');
+  await expect(summary).toContainText('The import has nothing to add. You have all of it already.');
+  await expect(summary).toContainText('The import does not add 2 sets. You have them already.');
   await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
 });
 
@@ -73,7 +73,7 @@ test('asks about a name that may be a logged exercise', async ({ page }) => {
   await ask.getByRole('button', { name: 'Dumbbell shoulder press' }).click();
   await expect(ask.getByRole('button', { name: 'Dumbbell shoulder press' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await expect(page.getByText('Imported 1 set across 1 session.')).toBeVisible();
+  await expect(page.getByText('The import added 1 session and 1 set.')).toBeVisible();
 });
 
 test('hands the file to the share sheet where files can be shared', async ({ page }) => {
