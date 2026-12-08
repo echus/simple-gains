@@ -197,9 +197,9 @@
       <OtherWorkoutMenu {choices} pick={startWorkout} empty={startEmpty} />
     {:else if firstUse}
       <section class="card hero" aria-labelledby="hero-name">
-        <h2 id="hero-name">No workouts yet</h2>
+        <h2 id="hero-name">No sessions yet</h2>
         <button class="primary" onclick={startEmpty}><Icon svg={ui.play} size={14} />Start a session</button>
-        <button class="secondary" onclick={newSavedWorkout}><Icon svg={ui.plus} size={14} />New workout</button>
+        <button class="secondary" onclick={newSavedWorkout}><Icon svg={ui.plus} size={14} />New planned workout</button>
       </section>
     {:else}
       <!-- Nothing planned: the workouts are the choice, one tap each. Starting empty is a small

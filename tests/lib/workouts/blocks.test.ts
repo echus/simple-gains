@@ -296,6 +296,17 @@ describe('a session from a workout', () => {
     await updateSavedFrom(id, from, NOW);
     expect(await setsOf(from)).toMatchObject([{ weight: 65, reps: 8, done: false }]);
   });
+
+  it('keeps a range of reps in the workout it updates', async () => {
+    const from = await upperA();
+    const [planSet] = await setsOf(from);
+    await updateSet(planSet.id, { reps: null, repsMin: 8, repsMax: 10 });
+    const id = await planFromSaved(from, NOW);
+    const [set] = await setsOf(id);
+    await updateSet(set.id, { reps: 9, done: true });
+    await updateSavedFrom(id, from, NOW);
+    expect(await setsOf(from)).toMatchObject([{ reps: null, repsMin: 8, repsMax: 10 }]);
+  });
 });
 
 describe('upNext', () => {
@@ -317,6 +328,19 @@ describe('archiving', () => {
     expect(await copiesOf(block)).toEqual([]);
     await archiveSaved(from, false, NOW);
     expect((await db.workouts.get(from))!.archived).toBe(false);
+  });
+
+  it('puts a workout back on its blocks on an undo, and a block back on its dates', async () => {
+    const from = await upperA();
+    const block = await saveBlock({ name: 'B', start: '2026-11-30', weeks: 2, days: [{ weekday: 1, from }] }, NOW);
+    const before = await archiveSaved(from, true, NOW);
+    await archiveSaved(from, false, NOW, before);
+    expect((await db.blocks.get(block))!.days).toEqual([{ weekday: 1, from }]);
+    expect((await copiesOf(block)).map((w) => w.date)).toEqual(['2026-11-30', '2026-12-07']);
+    await archiveBlock(block, true, NOW);
+    await archiveBlock(block, false, NOW, '2026-11-30');
+    expect(await db.blocks.get(block)).toMatchObject({ archived: false, start: '2026-11-30' });
+    expect(await copiesOf(block)).toHaveLength(2);
   });
 
   it('stops a block planning, and brings it back with no dates', async () => {

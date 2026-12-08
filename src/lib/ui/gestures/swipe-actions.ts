@@ -14,6 +14,7 @@ const SLIDE_MS = 180;
 export interface SwipeAction {
   label: string;
   danger?: boolean; // red, and asks on the first tap
+  ask?: boolean; // asks on the first tap, not red
   long?: boolean; // a long swipe runs it
   run: () => unknown;
 }
@@ -46,7 +47,7 @@ export function swipeActions(node: HTMLElement, options: { actions: SwipeAction[
         button.className = action.danger ? 'danger' : '';
         button.style.width = `${BUTTON}px`;
         button.addEventListener('click', async () => {
-          if (action.danger && !button.classList.contains('asking')) {
+          if ((action.danger || action.ask) && !button.classList.contains('asking')) {
             button.classList.add('asking');
             button.textContent = `${action.label}?`;
             return;
