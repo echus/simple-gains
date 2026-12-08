@@ -60,6 +60,14 @@ export async function updateSet(id: string, changes: Partial<Pick<WorkoutSet, Se
   await db.sets.update(id, changes);
 }
 
+/** Ticks a set that isn't done yet and has every one of the fields given. Returns whether it did. */
+export async function tickIfFilled(id: string, fields: SetField[], at: string): Promise<boolean> {
+  const set = await db.sets.get(id);
+  if (!set || set.done || fields.some((f) => set[f] == null)) return false;
+  await db.sets.update(id, { done: true, doneAt: at });
+  return true;
+}
+
 /**
  * The sets that follow a set's field: the sets below it not done, blank or the same. For a lift,
  * working sets - a warm-up neither leads nor follows. For cardio, the parts of the same kind:

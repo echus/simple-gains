@@ -11,15 +11,17 @@ if (typeof window !== 'undefined') {
 /** Runs `fn` now, or once the press going on has had its click. */
 export function afterPress(fn: () => void) {
   if (!state.down) return fn();
-  let ran = false;
+  let timer = 0;
   const run = () => {
-    if (ran) return;
-    ran = true;
     window.removeEventListener('click', run, true);
+    window.removeEventListener('pointerup', lifted, true);
+    window.removeEventListener('pointercancel', run, true);
+    clearTimeout(timer);
     setTimeout(fn, 0); // after the click's own handler
   };
-  window.addEventListener('click', run, true);
   // A press with no click - a scroll, a drag: not long after the lift
-  window.addEventListener('pointerup', () => setTimeout(run, 400), { once: true, capture: true });
-  window.addEventListener('pointercancel', run, { once: true, capture: true });
+  const lifted = () => (timer = window.setTimeout(run, 400));
+  window.addEventListener('click', run, true);
+  window.addEventListener('pointerup', lifted, true);
+  window.addEventListener('pointercancel', run, true);
 }

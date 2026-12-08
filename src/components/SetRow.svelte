@@ -17,6 +17,7 @@
     parseTime,
     parseWeight,
     startTyping,
+    tickIfFilled,
     updateSet,
     updateSetAndBelow,
     type SetField,
@@ -208,9 +209,15 @@
   let pressedAt = 0;
   function autoTick() {
     if (plan || set.done || editing || isLeavingForUndo() || Date.now() - pressedAt < 800) return;
-    // A press elsewhere - Add set, say - gets its click before the tick folds the card under it
+    if (!fields.every((f) => touched[f.key]) || !canTick) return;
+    touched = {};
+    // A press elsewhere - Add set, say - gets its click before the tick folds the card under it.
+    // That click may be Undo: the tick goes by the set as stored once the edits before it are in
+    const keys = fields.map((f) => f.key);
     afterPress(() => {
-      if (!set.done && fields.every((f) => touched[f.key]) && canTick) markDone(true);
+      change(() => tickIfFilled(set.id, keys, new Date().toISOString())).then((ticked) => {
+        if (ticked) popping = true;
+      });
     });
   }
 

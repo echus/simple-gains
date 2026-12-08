@@ -49,7 +49,7 @@ src/
     SetRow.svelte           set number, weight, reps and done
     OtherWorkoutMenu.svelte the "Other workout" popover on Today
     WeekStrip.svelte        the week on Today
-    DayCell.svelte          one day, the same in the week and the month
+    DayCell.svelte          one day - the same in the week and the month
     CalendarHead.svelte     the title and arrows over the week and the month
     SessionCard.svelte      a session in a day's or a month's list
     Toast.svelte            a short message with Undo at the foot of the screen
@@ -207,7 +207,7 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt, archi
 | `Set.repsMin`, `Set.repsMax` | A range of reps to aim for in a workout and its planned copies. `reps` is null with it. Absent otherwise |
 | `Set.seconds`, `Set.distance` | Cardio only - its time, and its distance in metres whatever unit it is shown in. Absent on a lift's set, null until typed |
 | `Set.isWarmup` | A warm-up - or for cardio, an easy part |
-| `Set.doneAt` | When the set was ticked, for the rest timer. Null once unticked. Absent on sets ticked before it was kept and on a workout's sets |
+| `Set.doneAt` | When the set was ticked - for the rest timer. Null once unticked. Absent on sets ticked before it was kept and on a workout's sets |
 | `Set.done` | False until ticked. Imported sets are done unless the file says otherwise |
 | `Block.start` | A Monday, `YYYY-MM-DD`. `''` for an inactive block |
 | `Block.days` | `weekday` 1 (Monday) to 7, `from` - the id of the workout that day repeats |
@@ -293,7 +293,7 @@ src/app.css   theme colours and the shared classes below
 - Menus and popovers float under their button - radius 16px (`--radius-float`) and a deeper
   shadow (`--shadow-float`). One line for each item, at least 44px tall
 - One green for everything done - a fresh, slightly teal mint (#4ade80). The tick is filled
-  with it and so are done days, done set rows are washes of it, and "In progress" is written in
+  with it and so are done days. Done set rows are washes of it and "In progress" is written in
   it - a deeper shade on white so it reads
 - Dashed means planned - a dashed outline with no fill
 - `.primary` is the one main action on a screen - a mint fill (`--action`) with dark ink
@@ -325,9 +325,9 @@ src/lib/ui/theme.svelte.ts             Auto, Light or Dark, kept on the device
 ```
 src/screens/WorkoutList.svelte          the page
 src/components/OtherWorkoutMenu.svelte  Other workout
-src/components/WeekStrip.svelte         the week, a row of the calendar
+src/components/WeekStrip.svelte         the week - a row of the calendar
 src/components/SessionCard.svelte       another day's sessions
-src/lib/ui/calendar.svelte.ts           the day picked, shared with the calendar
+src/lib/ui/calendar.svelte.ts           the day picked - shared with the calendar
 src/lib/workouts/saved.ts               last done and Up next
 ```
 
@@ -352,16 +352,16 @@ On today one main card with one thing to do follows - the first row that holds d
 - "Other workout" under the main card - not on first use or with Nothing planned. A popover
   with the running block's other workouts each with their weekday - or with no block the 3 last
   done with their day. Then "All workouts ›" to Plan and "Start empty"
-- Sessions done earlier today show under a main card that has something still to do, as on the
+- Sessions done earlier today show under a main card that has something still to do - as on the
   calendar ("Also today")
 
 ### The week
 
-- 7 days, Monday first - a row of the calendar's month, each day the same (see Days). Not on
+- 7 days from Monday - a row of the calendar's month with each day the same (see Days). Not on
   first use with no samples
 - Its title is "This week", "Last week", "Next week" or its days ("30 Nov – 6 Dec")
 - ‹ and › step a week back or on and keep the weekday. They go as far as the calendar's months
-- A tap on a day picks it. Another day than today lists its sessions as the calendar does, or
+- A tap on a day picks it. Another day than today lists its sessions as the calendar does or
   says "Nothing planned" ahead and "No sessions" before. "Back to today" beside its date picks
   today again
 - "Calendar" opens the month on the day picked. The day picked is the calendar's too - picking
@@ -449,12 +449,12 @@ shows on the open exercise while the session is going and the exercise has a set
 | ✓ | Toggles done | Only once the set has a weight and reps - 0 kg counts. The tick pops in, filled green |
 
 - A set ticks itself when both its weight and reps were typed in and the row is left - Enter in
-  the reps field, or a tap outside the row. Not on a key press - "1" on the way to "12" is not done
+  the reps field or a tap outside the row. Not on a key press - "1" on the way to "12" is not done
 - Values filled from the set above or from a plan do not count as typed
-- A tap inside the row - the tick, the other field - is not leaving it. Safari gives no focus to a
-  tapped button, so the row goes by the tap's pointerdown, which comes before the field's blur
-- A press elsewhere that blurs the field - "Add set", say - gets its click first. The tick waits
-  for it, so folding the card cannot swallow the press
+- A tap inside the row (the tick or the other field) is not leaving it. Safari gives no focus to a
+  tapped button - the row goes by the tap's pointerdown because it comes before the field's blur
+- A press elsewhere that blurs the field (such as "Add set") gets its click first. The tick waits
+  for it so folding the card cannot swallow the press. It then goes by the set as stored
 - For cardio both time and distance must be typed. Auto-ticking is one undo step of its own
 
 | Set | Row | Numbers |
@@ -546,13 +546,13 @@ sync. Only a built-in exercise is cardio - a custom one is always a lift.
 
 ### Ending
 
-A session ends when Finish is pressed, or else by its last change - any change that goes
-through undo, from a tick to a note.
+A session ends when Finish is pressed or else by its last change - any change that goes
+through undo from a tick to a note.
 
 - "Finish workout" shows under the exercises once every set is done. "Finish session" in the ⋮
-  menu ends it with sets left
-- Finish while going ends the length at now. While paused, at the last change - the timer never
-  jumps
+  menu ends it with sets left - not shown in a session with no exercise
+- Finish while going ends the length at now. Finish while paused ends it at the last change - the
+  timer never jumps
 - Finish goes to Today with a toast - its Undo takes the finish back
 
 | Time since the last change | The session is | The timer shows |
@@ -1050,9 +1050,9 @@ Starting thresholds, tuned against `name-examples.ts`:
 ```
 src/screens/Calendar.svelte          the month's calendar and its sessions
 src/components/MonthCalendar.svelte  a month of days in whole weeks
-src/components/DayCell.svelte        one day, as in the week on Today
+src/components/DayCell.svelte        one day as in the week on Today
 src/lib/workouts/calendar.ts         months and weeks for the calendar
-src/lib/ui/calendar.svelte.ts        the month and day shown, shared with the week on Today
+src/lib/ui/calendar.svelte.ts        the month and day shown - shared with the week on Today
 src/screens/Exercises.svelte         Progress - every exercise logged
 src/screens/ExerciseHistory.svelte   one exercise - best set, chart and sessions
 src/components/Chart.svelte          SVG line chart
@@ -1062,11 +1062,11 @@ src/lib/exercises/region.ts          whether an exercise is cardio, and its dist
 
 ### Calendar
 
-- Opens from the week on Today, on the month of the day picked there
+- Opens from the week on Today on the month of the day picked there
 - A month's calendar in a card and a list of its sessions under it
 - The month's name at the left, ‹ and › at the right - the same head as the week. They step
   back to the first session's month and on up to a year ahead
-- Weeks run from Monday and are whole - the days of the months either side fill them, faded, so
+- Weeks run from Monday and are whole - the faded days of the months either side fill them so
   a week reads the same as on Today
 - Under the calendar a list is always open - one day's sessions or the whole month's. A tap on
   any day picks it - a faded one moves to its month. The same day again keeps it. The month's
@@ -1084,15 +1084,15 @@ src/lib/exercises/region.ts          whether an exercise is cardio, and its dist
 
 ### Days
 
-A day is drawn the same in the week and the month (`DayCell`), so a week on Today is a row of
-the calendar.
+A day is drawn the same in the week and the month (`DayCell`) - a week on Today is a row of the
+calendar.
 
 | Day | Looks |
 | --- | --- |
 | A session done | Its date in a mint circle |
 | Only planned sessions | A dashed ring |
 | Today | A dark ring - over the dashes of a planned day |
-| Nothing on it | Its date in grey, fainter ahead of today |
+| Nothing on it | Its date in grey - fainter ahead of today |
 | Picked | A grey tile behind it |
 
 ### Progress

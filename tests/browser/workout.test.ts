@@ -704,3 +704,27 @@ test("moves through the weeks on Today, and the calendar opens on the day picked
   await expect(page.getByRole('link', { name: /^Continue/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Back to today' })).toHaveCount(0);
 });
+
+test('leaves a set unticked when Undo is clicked with its reps still being typed', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const card = exercise(page, 'Squat');
+  await card.getByLabel('Set 1 weight in kg').fill('100');
+  await card.getByLabel('Set 1 weight in kg').press('Enter');
+  await card.getByLabel('Set 1 reps').pressSequentially('5');
+  await page.getByRole('button', { name: 'Undo' }).click(); // takes the reps back, and the field's blur comes first
+  await expect(card.getByLabel('Set 1 reps')).toHaveValue('');
+  await page.waitForTimeout(300);
+  await expect(card.getByRole('button', { name: 'Set 1 done' })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('opens the calendar from the week on the day picked, not a month left open there', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  await calendarFromWeek(page);
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.getByRole('heading', { name: 'No sessions in December' })).toBeVisible();
+  await calendarFromWeek(page);
+  await expect(page.getByRole('heading', { name: '1 session on Thu, Nov 26' })).toBeVisible();
+});

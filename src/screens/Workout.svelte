@@ -112,7 +112,7 @@
   }
 
   // Going or paused: it can be finished by hand. Every set done, Finish shows under the exercises
-  const finishable = $derived(!!loaded && !saved && ['going', 'paused'].includes(workoutState(loaded.workout, now)));
+  const finishable = $derived(!!loaded && !saved && loaded.items.length > 0 && ['going', 'paused'].includes(workoutState(loaded.workout, now)));
   const allDone = $derived(!!loaded && loaded.items.length > 0 && loaded.items.every((i) => complete(i.sets)));
 
   async function finish() {
