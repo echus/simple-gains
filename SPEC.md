@@ -651,8 +651,9 @@ Blocks:
   - A round × makes it inactive
   - Empty, the box is dashed and says "No active block" and how to fill it
 - Other blocks under it - to come first, then the ones not scheduled, then past ones newest
-  first. Each says "Starts Mon 30 Nov", "Not scheduled" or "Oct – Nov · 6 weeks". Past 5 the
-  rest wait behind "Show N more"
+  first. A row has the block's name and its week as seven small bars, Monday to Sunday - green on
+  a training day. No dates - they are not active. A tap opens the block. Past 5 the rest wait
+  behind "Show N more"
 - A block row dragged into the box becomes the active block, from this week's Monday
   (`block-drag.ts`). A mouse drags at once. A finger holds still for 350 ms first, so a scroll or
   a swipe on the row stays one. A copy of the row follows the pointer. While it moves the box is
@@ -741,7 +742,7 @@ A block is a named run of weeks, the same each week. Each weekday is rest or a w
 
 - Active or inactive - an inactive block keeps its days and weeks with no start. It plans
   nothing and is not on the calendar. Made inactive its planned sessions to come go - as on a
-  delete. Plan lists it as "Not scheduled". A block over already keeps its dates but is not active
+  delete. Plan lists it under Other blocks. A block over already keeps its dates but is not active
 - One block active at a time (`makeWay`). A block saved active makes each other block not over
   yet give way - one begun before it that runs into its weeks ends the Sunday before it starts,
   any other one to come is made inactive. Each plans again from today

@@ -50,12 +50,20 @@ export function blockDrag(row: HTMLElement, initial: BlockDragOptions) {
 
   function land(x: number, y: number) {
     const dropped = !!ghost && onBox(x, y);
-    if (ghost) row.addEventListener('click', (c) => c.stopImmediatePropagation(), { capture: true, once: true });
+    // The click a drag ends with is no tap: it's dropped, and only that one
+    if (ghost) {
+      const swallow = (c: Event) => c.stopImmediatePropagation();
+      addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => removeEventListener('click', swallow, { capture: true }));
+    }
     end();
     if (dropped) options.drop();
   }
 
   function end() {
+    removeEventListener('pointermove', move);
+    removeEventListener('pointerup', up);
+    removeEventListener('pointercancel', end);
     clearTimeout(hold);
     start = null;
     ghost?.remove();
@@ -64,12 +72,15 @@ export function blockDrag(row: HTMLElement, initial: BlockDragOptions) {
     options.over(false, false);
   }
 
-  // A mouse: pointer events
+  // A mouse: pointer events, followed over the whole page while the button is down - not taken
+  // by the row, so a click still opens the link under it
   function down(e: PointerEvent) {
     if (e.pointerType !== 'mouse' || e.button !== 0 || onControl(e.target)) return;
     e.preventDefault(); // no text selection, no native link drag
     start = { x: e.clientX, y: e.clientY };
-    row.setPointerCapture(e.pointerId);
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', end);
   }
 
   function move(e: PointerEvent) {
@@ -113,9 +124,6 @@ export function blockDrag(row: HTMLElement, initial: BlockDragOptions) {
   }
 
   row.addEventListener('pointerdown', down);
-  row.addEventListener('pointermove', move);
-  row.addEventListener('pointerup', up);
-  row.addEventListener('pointercancel', end);
   row.addEventListener('touchstart', touchStart, { passive: true });
   row.addEventListener('touchmove', touchMove, { passive: false, capture: true });
   row.addEventListener('touchend', touchEnd);
@@ -128,9 +136,6 @@ export function blockDrag(row: HTMLElement, initial: BlockDragOptions) {
     destroy() {
       end();
       row.removeEventListener('pointerdown', down);
-      row.removeEventListener('pointermove', move);
-      row.removeEventListener('pointerup', up);
-      row.removeEventListener('pointercancel', end);
       row.removeEventListener('touchstart', touchStart);
       row.removeEventListener('touchmove', touchMove, { capture: true });
       row.removeEventListener('touchend', touchEnd);
