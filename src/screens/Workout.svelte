@@ -44,16 +44,20 @@
   // Kept as they were while open: by the time the screen goes, the route - and so its id - has
   // moved on
   const saved = $derived(!!loaded?.workout.saved);
-  let was = { id: '', saved: false };
+  // A copy of a workout started by hand and left as it was, still to start: it goes too, so a
+  // look at one doesn't leave a session planned (block copies stay - the block plans them)
+  const stray = $derived(!!loaded && !saved && !!loaded.workout.planned && !!loaded.workout.fromId && !loaded.workout.blockId);
+  let was = { id: '', saved: false, stray: false };
   $effect(() => {
-    was = { id, saved };
+    was = { id, saved, stray };
   });
   const editsBefore = editCount();
   onDestroy(() => {
     const changed = editCount() !== editsBefore; // asked for on this visit, written yet or not
     clearHistory();
-    const { id: left, saved: planned } = was;
+    const { id: left, saved: planned, stray: untouched } = was;
     afterEdits(async () => {
+      if (untouched && !changed) return void (await deleteWorkout(left));
       if (!planned) return void (await dropIfEmpty(left));
       if (!(await dropSavedIfEmpty(left)) && changed) await refreshCopies(left);
     });
@@ -176,9 +180,9 @@
     closeMenu();
     // Kept apart: once the screen goes, its id goes with it
     const [savedId, name] = [id, loaded?.workout.name || 'workout'];
-    await archiveSaved(savedId, true);
+    const blocks = await archiveSaved(savedId, true);
     go(planPath());
-    showToast({ text: `Archived ${name}`, action: { label: 'Undo', run: () => archiveSaved(savedId, false) } });
+    showToast({ text: `Archived ${name}`, action: { label: 'Undo', run: () => archiveSaved(savedId, false, new Date(), blocks) } });
   }
 
   // A session with exercises named: it can be kept as a workout, or update the one it came from

@@ -59,15 +59,19 @@
     go(savedPath(await newSaved()));
   }
 
+  // Undo puts it back as it was: a workout on its blocks' days, a block on its dates
   async function archive(s: SavedSummary) {
-    await archiveSaved(s.workout.id, true);
-    showToast({ text: `Archived ${nameOf(s)}`, action: { label: 'Undo', run: () => archiveSaved(s.workout.id, false) } });
+    const blocks = await archiveSaved(s.workout.id, true);
+    showToast({ text: `Archived ${nameOf(s)}`, action: { label: 'Undo', run: () => archiveSaved(s.workout.id, false, new Date(), blocks) } });
   }
 
   async function archiveTheBlock(b: Block) {
     await archiveBlock(b.id, true);
-    showToast({ text: `Archived ${b.name}`, action: { label: 'Undo', run: () => archiveBlock(b.id, false) } });
+    showToast({ text: `Archived ${b.name}`, action: { label: 'Undo', run: () => archiveBlock(b.id, false, new Date(), b.start) } });
   }
+
+  // A workout a block repeats, or a block with dates: archiving it asks first, so no long swipe
+  const inUse = (id: string) => (blocks ?? []).some((b) => !b.archived && b.days.some((d) => d.from === id));
 
   // The blocks not running: to come first, then the ones with no dates, then the past ones newest first
   const otherBlocks = $derived(
@@ -87,7 +91,14 @@
 </script>
 
 {#snippet workoutRow(s: SavedSummary, meta: string)}
-  <li use:swipeActions={{ actions: [{ label: 'Archive', long: true, run: () => archive(s) }, { label: 'Delete', danger: true, run: () => deleteSaved(s.workout.id) }] }}>
+  <li
+    use:swipeActions={{
+      actions: [
+        { label: 'Archive', long: !inUse(s.workout.id), ask: inUse(s.workout.id), run: () => archive(s) },
+        { label: 'Delete', danger: true, run: () => deleteSaved(s.workout.id) },
+      ],
+    }}
+  >
     <div class="row">
       <a class="row-link" href={savedPath(s.workout.id)}><span class="row-name">{nameOf(s)}</span><span class="row-meta">{meta}</span></a>
       <button class="play" aria-label="Start {nameOf(s)}" onclick={() => start(s.workout.id)}><Icon svg={ui.play} size={13} /></button>
@@ -172,7 +183,14 @@
         <h2 class="group-label" id="other-blocks">{running.length ? 'Other blocks' : 'Blocks'}</h2>
         <ul class="card rows" aria-label="Blocks">
           {#each showAllBlocks ? otherBlocks : otherBlocks.slice(0, 1) as b (b.id)}
-            <li use:swipeActions={{ actions: [{ label: 'Archive', long: true, run: () => archiveTheBlock(b) }, { label: 'Delete', danger: true, run: () => deleteBlock(b.id) }] }}>
+            <li
+              use:swipeActions={{
+                actions: [
+                  { label: 'Archive', long: !b.start, ask: !!b.start, run: () => archiveTheBlock(b) },
+                  { label: 'Delete', danger: true, run: () => deleteBlock(b.id) },
+                ],
+              }}
+            >
               <div class="row">
                 <a class="row-link" href={planPath(b.id)}><span class="row-name">{b.name}</span><span class="row-meta">{whenOf(b)}</span></a>
               </div>

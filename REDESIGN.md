@@ -121,8 +121,7 @@ src/components/OtherWorkoutMenu.svelte
 src/lib/workouts/saved.ts            upNext(), lastDone()
 ```
 
-- Header: "simple gains" wordmark left, sync and settings buttons right. The wordmark is on
-  Today only
+- Header on every screen: "simple gains" wordmark left, sync and settings buttons right
 - The sync button carries a dot: green synced, orange needs attention, none when sync is off
 - The date ("Monday 7 Dec") sits above the main card
 
@@ -322,8 +321,20 @@ Each step is its own branch and pull request. Tests pass and SPEC.md is updated 
 - Browser tests find buttons by label. Renamed labels break them - update in the same step
 - Check each step at 360px and 390px wide, light and dark
 
-## Not decided
+## Decisions made in the build
 
-- Dark mode colours for the new tokens - follow the current dark theme's pattern
-- How long the undo toast stays
-- What "Show N more" shows at once
+- The workout editor keeps a row for each set - not one row of Sets, Reps and Kg fields
+- The block editor keeps Status (Active or Inactive)
+- Archiving a workout takes it off its blocks as Delete does. Undo on the toast puts it back on
+  their days
+- Done sets show their numbers without units - the column heads name the units
+- Last session includes a session done today
+- Start on Today now reads "No sessions yet" and "+ New planned workout" on a first visit
+- A session started from a workout and left untouched is deleted on leaving - a look at one
+  leaves nothing planned
+- Up next looks back 28 days
+- The wordmark, sync and the Settings gear are on every screen. Screens that are not tabs have a
+  back link under the header
+- The undo toast stays 5 seconds
+- "Show N more" shows all the rest at once
+- Dark mode has its own values for the new tokens in `app.css`

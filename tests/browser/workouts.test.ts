@@ -77,3 +77,14 @@ test('puts the workout due next on Today, with no block', async ({ page }) => {
   await page.getByRole('button', { name: 'Start Upper' }).click();
   await expect(page.getByLabel('Session name')).toHaveValue('Upper');
 });
+
+test('drops a session started from a workout and left untouched', async ({ page }) => {
+  await page.goto('/');
+  await makeTemplate(page, 'Arms', [['Curl', '12', '10']]);
+  await page.getByRole('button', { name: 'Start Arms' }).click();
+  await expect(page.getByLabel('Session time')).toHaveText('Planned');
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('heading', { name: 'Nothing planned' })).toBeVisible();
+  await page.getByRole('link', { name: /^This week/ }).click();
+  await expect(page.getByRole('heading', { name: /^No sessions on/ })).toBeVisible();
+});

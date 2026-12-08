@@ -104,6 +104,15 @@ for (const pointer of ['mouse', 'touch'] as const) {
       await expect.poll(() => names(page)).toEqual(['Row', 'Squat', 'Bench press']);
     });
 
+    test('moves a folded exercise held anywhere on its line, and leaves it folded', async ({ page }) => {
+      await startWorkout(page);
+      for (const name of ['Squat', 'Bench press', 'Row']) await addExercise(page, name);
+      await drag(page, pointer, exercise(page, 'Squat').getByRole('button', { name: 'Open Squat' }), () => exercise(page, 'Row'));
+      await expect.poll(() => names(page)).toEqual(['Bench press', 'Squat', 'Row']);
+      await expect(exercise(page, 'Row').getByLabel('Exercise name')).toBeVisible(); // still the open one
+      await expect(exercise(page, 'Squat').getByRole('button', { name: 'Open Squat' })).toBeVisible();
+    });
+
     test('moves an exercise by its name, and undo puts it back', async ({ page }) => {
       await startWorkout(page);
       for (const name of ['Squat', 'Bench press', 'Row']) await addExercise(page, name);

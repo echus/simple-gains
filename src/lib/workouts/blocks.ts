@@ -136,6 +136,10 @@ export async function updateSavedFrom(sessionId: string, savedId: string, now = 
     const session = await db.workouts.get(sessionId);
     if (!session || !(await db.workouts.get(savedId))?.saved) return;
     await writeCopy(session, savedId);
+    // A set aimed at a range keeps the range, not the reps done that day
+    const items = await db.items.where('workoutId').equals(savedId).primaryKeys();
+    for (const set of await db.sets.where('itemId').anyOf(items).toArray())
+      if (set.repsMin != null && set.reps != null) await db.sets.update(set.id, { reps: null });
     await db.workouts.update(savedId, { updatedAt: now.toISOString() });
   });
   await refreshCopies(savedId, now);
@@ -267,23 +271,33 @@ export async function deleteSaved(id: string, now = new Date()): Promise<void> {
 
 /**
  * Puts a template away, or brings it back. Put away, it leaves the blocks that repeat it, as a
- * deleted one does - brought back, it's on no block until put on one again.
+ * deleted one does. Returns those blocks as they were, so an undo can put it back on them -
+ * brought back from Archived later, it's on no block until put on one again.
  */
-export async function archiveSaved(id: string, archived: boolean, now = new Date()): Promise<void> {
-  await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
+export async function archiveSaved(id: string, archived: boolean, now = new Date(), restore: Block[] = []): Promise<Block[]> {
+  return db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
+    const before = archived ? (await db.blocks.toArray()).filter((b) => b.days.some((d) => d.from === id)) : [];
     if (archived) await unschedule(id, now);
     await db.workouts.update(id, { archived, updatedAt: now.toISOString() });
+    for (const block of restore) {
+      await db.blocks.put(block);
+      await replan(block.id, block, localDate(now), now);
+    }
+    return before;
   });
 }
 
-/** Puts a block away, or brings it back. Put away, it plans nothing, as an inactive one. */
-export async function archiveBlock(id: string, archived: boolean, now = new Date()): Promise<void> {
+/**
+ * Puts a block away, or brings it back. Put away, it plans nothing, as an inactive one - brought
+ * back with `start` (an undo), it plans again from it, else it has no dates.
+ */
+export async function archiveBlock(id: string, archived: boolean, now = new Date(), start = ''): Promise<void> {
   await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
     const block = await db.blocks.get(id);
     if (!block) return;
-    const next = { ...block, archived, start: archived ? '' : block.start };
+    const next = { ...block, archived, start: archived ? '' : start };
     await db.blocks.put(next);
-    if (archived) await replan(id, next, localDate(now), now);
+    if (archived || start) await replan(id, next, localDate(now), now);
   });
 }
 

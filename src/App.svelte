@@ -53,27 +53,33 @@
 </script>
 
 <header>
-  {#if stopped || place === 'today'}
-    <!-- The wordmark, on Today only. Over a message that the database can't be used it loads
-         the app again. Two-tone: "gains" in ink stands out, "simple" in grey keeps the name whole -->
-    <h1 class="wordmark">
-      <a class="home" href={stopped ? './' : listPath}><span class="soft">simple</span> gains</a>
-    </h1>
-  {:else if place}
+  <!-- The wordmark on every screen, back to Today. Over a message that the database can't be
+       used it loads the app again. Two-tone: "gains" in ink stands out, "simple" in grey keeps
+       the name whole -->
+  <h1 class="wordmark">
+    <a class="home" href={stopped ? './' : listPath}><span class="soft">simple</span> gains</a>
+  </h1>
+  <!-- Positioned, so the sync popover lines up with the header's right edge. Sync and settings
+       on every screen -->
+  <div class="header-actions">
+    <!-- Undo covers the open session only, so it shows there alone -->
+    {#if !stopped && router.route.screen === 'workout'}<UndoButton />{/if}
+    {#if !stopped}
+      <SyncMenu />
+      <a class="header-button" href={settingsPath} aria-label="Settings" title="Settings" aria-current={router.route.screen === 'settings' ? 'page' : undefined}
+        ><Icon svg={ui.gear} size={20} /></a
+      >
+    {/if}
+  </div>
+</header>
+
+{#if !stopped && status.ready}
+  {#if place && place !== 'today'}
     <h1 class="page-title">{TITLES[place]}</h1>
   {:else if back}
     <a class="back" href={back.href}><Icon svg={ui.caretLeft} size={18} />{back.label}</a>
   {/if}
-  <!-- Positioned, so the sync popover lines up with the header's right edge -->
-  <div class="header-actions">
-    <!-- Undo covers the open session only, so it shows there alone -->
-    {#if !stopped && router.route.screen === 'workout'}<UndoButton />{/if}
-    {#if !stopped && place}
-      <SyncMenu />
-      <a class="header-button" href={settingsPath} aria-label="Settings" title="Settings"><Icon svg={ui.gear} size={20} /></a>
-    {/if}
-  </div>
-</header>
+{/if}
 
 {#if status.outdated}
   <Outdated />
@@ -137,6 +143,11 @@
     padding: 16px 0 12px;
   }
 
+  /* Under the header, on Progress and Plan */
+  .page-title {
+    margin: 0 0 14px;
+  }
+
   .wordmark {
     margin: 0;
     font-family: var(--font-title);
@@ -156,11 +167,12 @@
 
   /* Back to the tab the screen belongs to: a grey caret and the tab's name */
   .back {
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    min-height: 44px;
-    margin-left: -8px;
+    min-height: 40px;
+    margin: -8px 0 4px -8px;
     padding-right: 8px;
     color: var(--muted);
     font-size: 1rem;
