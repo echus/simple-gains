@@ -36,7 +36,7 @@ test('plans from a workout with a range of reps, and starts it on its day', asyn
   await expect(page.getByRole('listitem', { name: 'Monday' })).not.toContainText('Upper A');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
-  await activateBlock(page, 'Block', '2026-11-30', '2026-12-13'); // 2 weeks from next Monday
+  await activateBlock(page, 'Block', '2026-11-30', 2); // from next Monday
 
   // The plan changes: 8-10 reps. Its copies not started follow it
   await plan(page, 'Workouts');
@@ -85,7 +85,7 @@ test('keeps a planned day changed by hand until its workout changes', async ({ p
   await expect(page.getByRole('button', { name: /^Upper A on Thursday/ })).toBeFocused();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('link', { name: 'New block' })).toBeVisible(); // saved, back on Plan
-  await activateBlock(page, 'Block', '2026-11-30', '2026-12-06'); // next week only
+  await activateBlock(page, 'Block', '2026-11-30', 1); // next week only
 
   // Thursday lighter, by hand
   // The calendar keeps its month and day picked while the app is open: only the first visit picks

@@ -1,6 +1,7 @@
 <script lang="ts">
   import DateChip from '../components/DateChip.svelte';
   import Icon from '../components/Icon.svelte';
+  import WeeksChip from '../components/WeeksChip.svelte';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
@@ -15,6 +16,7 @@
   import { adoptSources, archiveBlock, archiveSaved, blockEnd, blockWeek, deleteBlock, deleteSaved, putBlocksBack, saveBlock } from '$lib/workouts/blocks';
   import { formatDate, localDate, mondayOf } from '$lib/workouts/dates';
   import { byLastDone, listSaved, newSaved, type SavedSummary } from '$lib/workouts/saved';
+  import { tick } from 'svelte';
 
   // Planning ahead, in two halves: the workouts - to start any time, or for blocks to repeat -
   // and the blocks. Each half its New button first, then its list: the ones in use first, the
@@ -107,26 +109,36 @@
   // works on the block as stored, one after another, so two quick changes both land. A toast
   // says what changed, the blocks that made way too, and Undo puts every block back as it was
   let changing = Promise.resolve();
-  function change(id: string, edit: (b: Block) => { fields: Partial<Pick<Block, 'start' | 'weeks'>>; text: string }) {
-    changing = changing.then(async () => {
+  function change(id: string, edit: (b: Block) => { fields: Partial<Pick<Block, 'start' | 'weeks'>>; text: string }): Promise<void> {
+    return (changing = changing.then(async () => {
       const b = await db.blocks.get(id);
       if (!b) return;
       const before = (await db.blocks.toArray()).filter((x) => !x.archived);
       const { fields, text } = edit(b);
       const { moved } = await saveBlock({ ...b, ...fields }, new Date());
       showToast({ text: [text, madeWayText(moved)].filter(Boolean).join('. '), action: { label: 'Undo', run: () => putBlocksBack(before) } });
-    });
+    }));
   }
 
   // Dropped in the box: active from this week, so it runs now
   const activate = (b: Block) => change(b.id, (b) => ({ fields: { start: mondayOf(today) }, text: `${b.name} active from ${formatDate(mondayOf(today))}` }));
   const setStart = (b: Block, date: string) => change(b.id, (b) => ({ fields: { start: date }, text: `${b.name} starts ${formatDate(mondayOf(date))}` }));
-  // An end picked runs it to that week's Sunday
-  const setEnd = (b: Block, date: string) =>
-    change(b.id, (b) => {
-      const weeks = Math.max(1, Math.round((Date.parse(`${mondayOf(date)}T12:00`) - Date.parse(`${b.start}T12:00`)) / (7 * 86_400_000)) + 1);
-      return { fields: { weeks }, text: `${b.name} ends ${formatDate(blockEnd({ start: b.start, weeks }))}` };
-    });
+  const setWeeks = (b: Block, weeks: number) =>
+    change(b.id, (b) => ({ fields: { weeks }, text: `${b.name} runs ${plural(weeks, 'week')}, to ${formatDate(blockEnd({ start: b.start, weeks }))}` }));
+  // From a keyboard or a screen reader, in place of the drag: focus follows the block to the box,
+  // once the box shows it
+  let box = $state<HTMLElement>();
+  let following = $state<string | null>(null);
+  function activateByKey(b: Block) {
+    following = b.id;
+    activate(b);
+  }
+  $effect(() => {
+    if (!following || current?.id !== following) return;
+    following = null;
+    tick().then(() => box?.querySelector<HTMLElement>('.cover')?.focus());
+  });
+
   const stop = (b: Block) => change(b.id, (b) => ({ fields: { start: '' }, text: `${b.name} made inactive` }));
 
   // A block row being dragged, and whether it's over the box
@@ -207,7 +219,7 @@
          one. Empty, it says so -->
     <section aria-labelledby="active-block">
       <h2 class="group-label" id="active-block">Active block</h2>
-      <div class="card active-box" class:empty={!current} class:target={dragging} class:over={overBox} data-drop="active-block">
+      <div bind:this={box} class="card active-box" class:empty={!current} class:target={dragging} class:over={overBox} data-drop="active-block">
         {#if current}
           {@const week = blockWeek(current, today) ?? 0}
           <a class="cover" href={planPath(current.id)} aria-label="Edit {current.name}"></a>
@@ -217,7 +229,7 @@
             ></span
           >
           <span class="block-when"
-            >{#if week}<span class="running">Week {week} of {current.weeks}</span>{:else}{plural(current.weeks, 'week')}, not started yet{/if}</span
+            >{#if week}<span class="running">Week {week} of {current.weeks}</span>{:else}Not started yet{/if} · ends {formatDate(blockEnd(current))}</span
           >
           <span class="weeks-bar" aria-hidden="true">
             {#each Array.from({ length: current.weeks }, (_, i) => i) as i (i)}
@@ -225,10 +237,10 @@
             {/each}
           </span>
           <span class="dates"
-            ><DateChip value={current.start} label="{current.name} starts" onpick={(date) => setStart(current, date)} /><span class="to">to</span><DateChip
-              value={blockEnd(current)}
-              label="{current.name} ends"
-              onpick={(date) => setEnd(current, date)}
+            ><DateChip value={current.start} label="{current.name} starts" onpick={(date) => setStart(current, date)} /><span class="to">for</span><WeeksChip
+              value={current.weeks}
+              label="{current.name} weeks"
+              onpick={(weeks) => setWeeks(current, weeks)}
             /></span
           >
           <span class="block-days">
@@ -249,7 +261,7 @@
       <section aria-labelledby="other-blocks">
         <h2 class="group-label" id="other-blocks">{current ? 'Other blocks' : 'Blocks'}</h2>
         <ul class="card rows" aria-label="Blocks">
-          {#each showAllBlocks ? otherBlocks : otherBlocks.slice(0, 1) as b (b.id)}
+          {#each showAllBlocks ? otherBlocks : otherBlocks.slice(0, SHOWN) as b (b.id)}
             <li
               use:swipeActions={{
                 actions: [
@@ -269,11 +281,13 @@
                 }}
               >
                 <a class="row-link" href={planPath(b.id)}><span class="row-name">{b.name}</span><span class="row-meta">{whenOf(b)}</span></a>
+                <!-- The drag's way for a keyboard or a screen reader: unseen until it has focus -->
+                <button class="make-active" onclick={() => activateByKey(b)}>Make {b.name} active</button>
               </div>
             </li>
           {/each}
-          {#if !showAllBlocks && otherBlocks.length > 1}
-            <li><button class="more" onclick={() => (showAllBlocks = true)}>Show {otherBlocks.length - 1} more</button></li>
+          {#if !showAllBlocks && otherBlocks.length > SHOWN}
+            <li><button class="more" onclick={() => (showAllBlocks = true)}>Show {otherBlocks.length - SHOWN} more</button></li>
           {/if}
         </ul>
       </section>
@@ -487,6 +501,27 @@
 
   .to {
     color: var(--muted);
+  }
+
+  /* Make active: out of sight and out of a pointer's way, a pill at the row's right on focus */
+  .make-active {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    translate: 0 -50%;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 999px;
+    background: var(--action);
+    color: var(--on-action);
+    font-size: 0.875rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .make-active:focus-visible {
+    opacity: 1;
   }
 
   /* A block row that can be dragged to the box: no text selection or callout on a long press */

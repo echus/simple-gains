@@ -645,17 +645,20 @@ Blocks:
 - "Active block" - a box with room for one block: the one running, else the next to come
   - The block as a card - its name, "Week 2 of 6" (or "6 weeks, not started yet"), a bar with a
     segment for each week, its dates and its training days. A tap opens it
-  - Its dates are two grey chips - "Mon 30 Nov to Sun 10 Jan" (`DateChip`). Each opens the date
-    picker. A start moves the block. An end sets its weeks - it runs to that week's Sunday
+  - Its start and length are two grey chips - "Mon 30 Nov for 6 weeks". The start (`DateChip`)
+    opens the date picker and moves the block. The length (`WeeksChip`) opens a list of 1 to 52
+    weeks. The line under the name gives its end - "Week 2 of 6 · ends Sun 10 Jan"
   - A round × makes it inactive
   - Empty, the box is dashed and says "No active block" and how to fill it
 - Other blocks under it - to come first, then the ones not scheduled, then past ones newest
-  first. Each says "Starts Mon 30 Nov", "Not scheduled" or "Oct – Nov · 6 weeks". Only the first
-  shows - "Show N more" shows the rest
+  first. Each says "Starts Mon 30 Nov", "Not scheduled" or "Oct – Nov · 6 weeks". Past 5 the
+  rest wait behind "Show N more"
 - A block row dragged into the box becomes the active block, from this week's Monday
   (`block-drag.ts`). A mouse drags at once. A finger holds still for 350 ms first, so a scroll or
   a swipe on the row stays one. A copy of the row follows the pointer. While it moves the box is
   outlined green and says what a drop does. Under the pointer it fills pale green
+- For a keyboard or a screen reader each row has a "Make <block> active" button in place of the
+  drag. It is unseen until it has focus. Focus then moves to the block in the box
 - Each change is saved at once, as the editor's Save does. A toast says what changed -
   "Strength active from Mon 30 Nov. Hypertrophy made inactive" - with Undo. Undo puts every block
   back as it was (`putBlocksBack`)
@@ -726,7 +729,8 @@ the workout's name, no block and `fromId` set - its workout changing later leave
 
 ```
 src/lib/workouts/blocks.ts            save and delete a block, and plan its sessions
-src/components/DateChip.svelte        a block's start or end as a date chip over the date picker
+src/components/DateChip.svelte        a block's start as a date chip over the date picker
+src/components/WeeksChip.svelte       a block's length as a chip over a list of 1 to 52 weeks
 src/lib/ui/gestures/block-drag.ts     a block row dragged into Plan's Active block box
 src/lib/ui/gestures/day-drag.ts       a workout dragged from one day of the week to another
 src/components/MonthCalendar.svelte   the line naming each block in the month
