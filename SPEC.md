@@ -1484,6 +1484,8 @@ tests/browser/   Playwright on the production build
 
 - Import from screenshots of another tracker such as 1FIT - an AI model reads the image into
   CSV rows and they go through the same review as a CSV import. Behind the AI setting
+- A tap on a day in This week stays on Today and lists that day's sessions in the list under
+  the strip - not the calendar
 
 ### Non-goals
 
