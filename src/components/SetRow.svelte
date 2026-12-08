@@ -201,15 +201,16 @@
     change(() => updateSet(set.id, { done, doneAt: done ? new Date().toISOString() : null }));
   }
 
-  // Both fields typed in on this visit and the row left: it ticks itself. Not on a key press -
-  // "1" on the way to "12" isn't done. Values that came from the set above or the plan don't
-  // count. A tap in the row (the tick, the other field) isn't leaving it: Safari gives no
+  // Reps typed in on this visit and the row left: it ticks itself, its weight as it stands - a
+  // weight often stays the same from set to set. For cardio both its time and distance must be
+  // typed. Not on a key press - "1" on the way to "12" isn't done. Values that came from the set
+  // above or the plan don't count. A tap in the row (the tick, the other field) isn't leaving it: Safari gives no
   // focus to a tapped button, so the tap is told by its pointerdown, which comes before the blur
   let touched = $state<Partial<Record<SetField, boolean>>>({});
   let pressedAt = 0;
   function autoTick() {
     if (plan || set.done || editing || isLeavingForUndo() || Date.now() - pressedAt < 800) return;
-    if (!fields.every((f) => touched[f.key]) || !canTick) return;
+    if (!(cardio ? fields.every((f) => touched[f.key]) : touched.reps) || !canTick) return;
     touched = {};
     // A press elsewhere - Add set, say - gets its click before the tick folds the card under it.
     // That click may be Undo: the tick goes by the set as stored once the edits before it are in

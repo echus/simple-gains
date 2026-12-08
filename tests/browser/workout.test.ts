@@ -636,7 +636,7 @@ test('shows the rest since the last tick on the open exercise', async ({ page })
   await expect(card.locator('.rest')).toHaveText(/^1:0\d$/);
 });
 
-test('ticks a set once both its numbers are typed and the row is left, not while typing', async ({ page }) => {
+test('ticks a set once its reps are typed and the row is left, not while typing', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');
   const card = exercise(page, 'Squat');
@@ -653,6 +653,30 @@ test('ticks a set once both its numbers are typed and the row is left, not while
   await card.getByLabel('Set 2 reps').focus();
   await card.getByLabel('Set 2 reps').blur();
   await expect(card.getByRole('button', { name: 'Set 2 done' })).toHaveAttribute('aria-pressed', 'false');
+
+  // Only the weight typed: still open
+  await card.getByLabel('Set 2 weight in kg').fill('110');
+  await card.getByLabel('Set 2 weight in kg').blur();
+  await expect(card.getByRole('button', { name: 'Set 2 done' })).toHaveAttribute('aria-pressed', 'false');
+
+  // Its reps typed too: it ticks. Reps alone tick as well, the weight kept from the set above
+  await card.getByLabel('Set 2 reps').fill('10');
+  await card.getByLabel('Set 2 reps').press('Enter');
+  await expect(card.getByRole('button', { name: 'Set 2 done' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('ticks a set when only its reps are typed, the weight kept from the set above', async ({ page }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const card = exercise(page, 'Squat');
+  await card.getByRole('button', { name: 'Add set to Squat' }).click();
+  await card.getByLabel('Set 1 weight in kg').fill('100');
+  await card.getByLabel('Set 1 reps').fill('8');
+  await card.getByLabel('Set 1 reps').press('Enter');
+  await expect(card.getByLabel('Set 2 weight in kg')).toHaveValue('100');
+  await card.getByLabel('Set 2 reps').fill('6');
+  await card.getByLabel('Set 2 reps').press('Enter');
+  await expect(card.getByRole('button', { name: 'Set 2 done' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test("opens the session going from anywhere on Today's card", async ({ page }) => {

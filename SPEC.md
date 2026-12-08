@@ -449,9 +449,11 @@ shows on the open exercise while the session is going and the exercise has a set
 | Reps | Number keypad (`inputmode="numeric"`) | |
 | ✓ | Toggles done | Only once the set has a weight and reps - 0 kg counts. The tick pops in, filled green |
 
-- A set ticks itself when both its weight and reps were typed in and the row is left - Enter in
-  the reps field or a tap outside the row. Not on a key press - "1" on the way to "12" is not done
-- Values filled from the set above or from a plan do not count as typed
+- A set ticks itself when its reps were typed in and the row is left - Enter in the reps field
+  or a tap outside the row. Its weight can be typed or kept from the set above or the plan -
+  the weight often stays the same. The set must have a weight. Not on a key press - "1" on the
+  way to "12" is not done
+- Reps filled from the set above or from a plan do not count as typed
 - A tap inside the row (the tick or the other field) is not leaving it. Safari gives no focus to a
   tapped button - the row goes by the tap's pointerdown because it comes before the field's blur
 - A press elsewhere that blurs the field (such as "Add set") gets its click first. The tick waits
