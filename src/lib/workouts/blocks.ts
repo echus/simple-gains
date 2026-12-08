@@ -188,8 +188,44 @@ async function replan(blockId: string, block: Block | null, from: string, now: D
   for (const [id, { date, source }] of wanted) if (!have.has(id)) await planCopy(source, date, blockId, now);
 }
 
-/** Saves a new or changed block, and plans its workouts again from today. `createdAt` only from an import. */
-export async function saveBlock(fields: Omit<Block, 'id' | 'createdAt'> & { id?: string; createdAt?: string }, now = new Date()): Promise<string> {
+/** A block that made way for another one: ended early (its new end), or made inactive. */
+export interface MadeWay {
+  name: string;
+  end?: string;
+}
+
+/**
+ * Only one block runs at a time. Each other block not over by today that shares a week with
+ * `block` makes way for it: one begun before it ends the Sunday before it starts, any other
+ * goes inactive. Each plans again from today. A block over already makes nothing move.
+ */
+async function makeWay(block: Block, now: Date): Promise<MadeWay[]> {
+  const today = localDate(now);
+  if (!block.start || blockEnd(block) < today) return [];
+  const moved: MadeWay[] = [];
+  for (const other of await db.blocks.toArray()) {
+    if (other.id === block.id || other.archived || !other.start) continue;
+    const end = blockEnd(other);
+    if (end < today || end < block.start || other.start > blockEnd(block)) continue;
+    const next =
+      other.start < block.start
+        ? { ...other, weeks: Math.round((Date.parse(`${block.start}T12:00`) - Date.parse(`${other.start}T12:00`)) / (7 * 86_400_000)) }
+        : { ...other, start: '' };
+    await db.blocks.put(next);
+    await replan(other.id, next, today, now);
+    moved.push({ name: other.name, ...(next.start && { end: blockEnd(next) }) });
+  }
+  return moved;
+}
+
+/**
+ * Saves a new or changed block, and plans its workouts again from today. Another block it
+ * overlaps makes way (see makeWay). `createdAt` only from an import.
+ */
+export async function saveBlock(
+  fields: Omit<Block, 'id' | 'createdAt'> & { id?: string; createdAt?: string },
+  now = new Date(),
+): Promise<{ id: string; moved: MadeWay[] }> {
   return db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
     const block: Block = {
       id: fields.id ?? ulid(),
@@ -202,7 +238,18 @@ export async function saveBlock(fields: Omit<Block, 'id' | 'createdAt'> & { id?:
     };
     await db.blocks.put(block);
     await replan(block.id, block, localDate(now), now); // from today
-    return block.id;
+    const moved = await makeWay(block, now);
+    return { id: block.id, moved };
+  });
+}
+
+/** Puts blocks back as they were - an undo - and plans each again from today. */
+export async function putBlocksBack(blocks: Block[], now = new Date()): Promise<void> {
+  await db.transaction('rw', [db.blocks, db.workouts, db.items, db.sets], async () => {
+    for (const block of blocks) {
+      await db.blocks.put(block);
+      await replan(block.id, block, localDate(now), now);
+    }
   });
 }
 
@@ -298,6 +345,7 @@ export async function archiveBlock(id: string, archived: boolean, now = new Date
     const next = { ...block, archived, start: archived ? '' : start };
     await db.blocks.put(next);
     if (archived || start) await replan(id, next, localDate(now), now);
+    if (!archived) await makeWay(next, now);
   });
 }
 

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import ActiveToggle from '../components/ActiveToggle.svelte';
   import Icon from '../components/Icon.svelte';
+  import StartDate from '../components/StartDate.svelte';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
@@ -9,8 +11,9 @@
   import { swipeActions } from '$lib/ui/gestures/swipe-actions';
   import { showToast } from '$lib/ui/toast.svelte';
   import * as ui from '$lib/ui/icons';
-  import { adoptSources, archiveBlock, archiveSaved, blockEnd, blockWeek, deleteBlock, deleteSaved } from '$lib/workouts/blocks';
-  import { formatDate, localDate } from '$lib/workouts/dates';
+  import { madeWayText, plural } from '$lib/ui/words';
+  import { adoptSources, archiveBlock, archiveSaved, blockEnd, blockWeek, deleteBlock, deleteSaved, putBlocksBack, saveBlock } from '$lib/workouts/blocks';
+  import { formatDate, localDate, mondayOf, nextStart } from '$lib/workouts/dates';
   import { byLastDone, listSaved, newSaved, type SavedSummary } from '$lib/workouts/saved';
 
   // Planning ahead, in two halves: the workouts - to start any time, or for blocks to repeat -
@@ -84,13 +87,34 @@
   const rank = (b: Block) => (b.start > today ? 0 : !b.start ? 1 : 2);
   function whenOf(b: Block): string {
     if (!b.start) return 'Not scheduled';
-    if (b.start > today) return `Starts ${formatDate(b.start)}`;
+    if (b.start > today) return plural(b.weeks, 'week'); // the date on its chip
     const month = (date: string) => new Date(`${date}T12:00`).toLocaleDateString(undefined, { month: 'short' });
     const [from, to] = [month(b.start), month(blockEnd(b))];
     return `${from === to ? from : `${from} – ${to}`} · ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}`;
   }
   let showAllBlocks = $state(false);
+
+  // Running or to come: a block over already is not active, though it keeps its dates
+  const isActive = (b: Block) => !!b.start && blockEnd(b) >= today;
+
+  // Made active or not, or moved to another start, from the list - as Save in the editor does.
+  // One made active starts next Monday. The toast says what changed, the blocks that made way
+  // too, and Undo puts every block back as it was
+  async function setStart(b: Block, start: string) {
+    const before = (blocks ?? []).filter((x) => !x.archived).map((x) => ({ ...x, days: [...x.days] }));
+    const { moved } = await saveBlock({ ...b, start }, new Date());
+    const text = start ? [`${b.name} starts ${formatDate(mondayOf(start))}`, madeWayText(moved)].filter(Boolean).join('. ') : `${b.name} made inactive`;
+    showToast({ text, action: { label: 'Undo', run: () => putBlocksBack(before) } });
+  }
+  const flip = (b: Block) => setStart(b, isActive(b) ? '' : nextStart(today));
 </script>
+
+{#snippet controls(b: Block)}
+  <span class="controls">
+    {#if isActive(b)}<StartDate value={b.start} label="{b.name} starts" onpick={(date) => setStart(b, date)} />{/if}
+    <ActiveToggle active={isActive(b)} label="{b.name} active" onflip={() => flip(b)} />
+  </span>
+{/snippet}
 
 {#snippet workoutRow(s: SavedSummary, meta: string)}
   <li
@@ -164,8 +188,10 @@
     {#each running as block (block.id)}
       {@const week = blockWeek(block, today)!}
       <!-- The block running: where it's at, a part a week, and its training days -->
-      <a class="card block" href={planPath(block.id)}>
-        <span class="block-head"><span class="block-name">{block.name}</span><span class="edit">Edit</span></span>
+      <!-- The whole card opens the block, but for its start and switch -->
+      <div class="card block">
+        <a class="cover" href={planPath(block.id)} aria-label="Edit {block.name}"></a>
+        <span class="block-head"><span class="block-name">{block.name}</span>{@render controls(block)}</span>
         <span class="block-when"><span class="running">Week {week} of {block.weeks}</span> · until {formatDate(blockEnd(block))}</span>
         <span class="weeks-bar" aria-hidden="true">
           {#each Array.from({ length: block.weeks }, (_, i) => i) as i (i)}
@@ -177,7 +203,7 @@
             <span class="block-day"><span class="block-weekday">{dayName(d.weekday)}</span>{active.find((s) => s.workout.id === d.from)?.workout.name || 'Workout'}</span>
           {/each}
         </span>
-      </a>
+      </div>
     {/each}
 
     {#if otherBlocks.length}
@@ -195,6 +221,7 @@
             >
               <div class="row">
                 <a class="row-link" href={planPath(b.id)}><span class="row-name">{b.name}</span><span class="row-meta">{whenOf(b)}</span></a>
+                {@render controls(b)}
               </div>
             </li>
           {/each}
@@ -300,30 +327,45 @@
   }
 
   .block {
+    position: relative;
     display: grid;
     gap: 10px;
     padding: 18px 16px;
-    color: inherit;
-    text-decoration: none;
+  }
+
+  /* The card's link, under everything on it but its controls */
+  .cover {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
   }
 
   .block-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
+    gap: 12px;
+  }
+
+  /* A block's start and its switch, at a row's or the card's right */
+  .controls {
+    position: relative; /* over the card's link */
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
 
   .block-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 1.35rem;
     font-weight: 600;
     letter-spacing: -0.01em;
-  }
-
-  .edit {
-    color: var(--muted);
-    font-weight: 500;
   }
 
   .block-when {
