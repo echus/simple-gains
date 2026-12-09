@@ -1,6 +1,7 @@
 <script lang="ts">
   import CalendarHead from './CalendarHead.svelte';
   import DayCell from './DayCell.svelte';
+  import TodayChip from './TodayChip.svelte';
   import { addMonths, monthLabel, monthWeeks, weekdayLabels, type DayInfo } from '$lib/workouts/calendar';
   import { blockEnd, blockWeek } from '$lib/workouts/blocks';
   import { formatDate } from '$lib/workouts/dates';
@@ -9,8 +10,9 @@
 
   // A month of days in whole weeks, each day as on This week (see DayCell), the days of the
   // months either side faded. A day lists just its sessions (see Calendar). The arrows step
-  // back to the first month with a session, and on a year ahead. A line under the month names
-  // each training block in it
+  // back to the first month with a session, and on a year ahead. Away from today - another
+  // day, month or the whole month listed - a Today chip beside them picks today again. A line
+  // under the month names each training block in it
   interface Props {
     month: string; // YYYY-MM
     picked: string | null; // the day listed on its own - none while the whole month is
@@ -49,6 +51,9 @@
   {#snippet title()}
     <!-- The month's name lists the whole month -->
     <button class="month" aria-label="Show every session in {monthLabel(month)}" aria-pressed={listed} onclick={list}>{monthLabel(month)}</button>
+  {/snippet}
+  {#snippet extra()}
+    {#if picked !== today}<TodayChip onclick={() => pick(today)} />{/if}
   {/snippet}
 </CalendarHead>
 

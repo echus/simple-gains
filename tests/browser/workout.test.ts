@@ -411,6 +411,19 @@ test("shows the session going on Today, and the calendar lists today, a day pick
   await expect(page.getByRole('heading', { name: 'No sessions in December' })).toBeVisible();
   await page.getByRole('button', { name: 'Previous month' }).click();
   await expect(page.getByRole('heading', { name: '1 session on Thu, Nov 26' })).toBeVisible();
+
+  // Away from today, the Today chip picks it again - from another month or the month listed
+  const chip = page.getByRole('region', { name: 'Calendar' }).getByRole('button', { name: 'Today', exact: true });
+  await expect(chip).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.getByRole('heading', { name: 'No sessions in January' })).toBeVisible();
+  await chip.click();
+  await expect(page.getByRole('heading', { name: '1 session on Thu, Nov 26' })).toBeVisible();
+  await expect(chip).toHaveCount(0);
+  await month.click();
+  await chip.click();
+  await expect(page.getByRole('heading', { name: '1 session on Thu, Nov 26' })).toBeVisible();
 });
 
 test('lists a day with two workouts on its own, and the same day again keeps it', async ({ page }) => {

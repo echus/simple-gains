@@ -51,6 +51,7 @@ src/
     WeekStrip.svelte        the week on Today
     DayCell.svelte          one day - the same in the week and the month
     CalendarHead.svelte     the title and arrows over the week and the month
+    TodayChip.svelte        the "Today" chip beside those arrows
     SessionCard.svelte      a session in a day's or a month's list
     Toast.svelte            a short message with Undo at the foot of the screen
     UndoButton.svelte       undo at the top of a session
@@ -364,7 +365,7 @@ On today one main card with one thing to do follows - the first row that holds d
 - ‹ and › step a week back or on and keep the weekday. They go as far as the calendar's months
 - A tap on a day picks it. Another day than today lists its sessions as the calendar does or
   says "Nothing planned" ahead and "No sessions" before
-- Away from today a grey "Today" chip beside the arrows picks today again. So does a tap on the
+- Away from today a grey "Today" chip beside the arrows picks today again - as on the calendar. So does a tap on the
   Today tab while on Today. A mint dot on the Today tab shows another day is picked
 - "View calendar ›" at the foot of the card on the right opens the month on the day picked. The
   day picked is the calendar's too - picking one on either shows it on the other
@@ -1076,6 +1077,9 @@ src/lib/exercises/region.ts          whether an exercise is cardio, and its dist
   any day picks it - a faded one moves to its month. The same day again keeps it. The month's
   name or "Whole month" beside the line over a day's list lists the whole month
 - Another month lists it whole. Back on this month today is picked again
+- Away from today - another day, another month or the month listed - the same "Today" chip as
+  on the week sits beside the arrows and picks today again. On a phone under 360px wide the
+  chip is just its arrow, so a long month's name still fits
 - Over the list a line says how many and when, e.g. "10 sessions in November", "2 sessions on
   Wed, Nov 25" or "No sessions on Tue, Dec 8". When every one listed is planned it says so, e.g.
   "1 planned session on Mon, Dec 7" - "planned" in a dashed pill

@@ -1,11 +1,10 @@
 <script lang="ts">
   import CalendarHead from './CalendarHead.svelte';
   import DayCell from './DayCell.svelte';
-  import Icon from './Icon.svelte';
+  import TodayChip from './TodayChip.svelte';
   import { weekdayLabels, type DayInfo } from '$lib/workouts/calendar';
   import { addDays, mondayOf } from '$lib/workouts/dates';
   import { calendarPath } from '$lib/ui/routes.svelte';
-  import * as ui from '$lib/ui/icons';
 
   // A week on Today, Monday first, as a row of the month's calendar (see DayCell). A day picked
   // shows its sessions under it (see WorkoutList). The arrows step a week back or on, keeping
@@ -40,7 +39,7 @@
   <CalendarHead unit="week" canBack={monday > mondayOf(first)} canOn={days[6] < last} back={() => pick(addDays(picked, -7))} on={() => pick(addDays(picked, 7))}>
     {#snippet title()}{heading}{/snippet}
     {#snippet extra()}
-      {#if picked !== today}<button class="today" onclick={() => pick(today)}><Icon svg={ui.undo} size={14} />Today</button>{/if}
+      {#if picked !== today}<TodayChip onclick={() => pick(today)} />{/if}
     {/snippet}
   </CalendarHead>
   <div class="grid">
@@ -59,27 +58,6 @@
   .week {
     display: grid;
     padding: 8px 12px 4px 16px;
-  }
-
-  /* Back to today: a grey chip, where the arrows that went away are */
-  .today {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 32px;
-    padding: 0 12px;
-    border: none;
-    border-radius: 999px;
-    background: var(--fill-quiet);
-    color: var(--text);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .today:hover {
-    background: color-mix(in srgb, var(--muted) 18%, transparent);
   }
 
   /* At the foot, on the right */
