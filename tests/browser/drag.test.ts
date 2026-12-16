@@ -131,6 +131,25 @@ for (const pointer of ['mouse', 'touch'] as const) {
   });
 }
 
+test('keeps the page in its dragging state once the cards have folded, until the drop', async ({ page }) => {
+  await startWorkout(page);
+  for (const name of ['Squat', 'Bench press', 'Row']) await addExercise(page, name);
+  const html = page.locator('html');
+  const minHeight = () => html.evaluate((el) => el.style.minHeight);
+  const from = await center(exercise(page, 'Row').getByLabel('Exercise name'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y + 24, { steps: 4 }); // past a text field's slop
+  // The open card's set list, which drags on its own, goes as the card folds. Found by class, as
+  // a folding list is inert: it has no role a while before it's gone
+  await expect(page.locator('ul.sets')).toHaveCount(0);
+  await expect(html).toHaveClass(/dragging-row/);
+  expect(await minHeight()).not.toBe('');
+  await page.mouse.up();
+  await expect(html).not.toHaveClass(/dragging-row/);
+  expect(await minHeight()).toBe('');
+});
+
 test('a quick tap on a set still makes it a warm-up, or lands in a field', async ({ page, hasTouch }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');

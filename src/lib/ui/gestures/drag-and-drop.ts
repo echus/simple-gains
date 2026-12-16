@@ -42,7 +42,7 @@ function swallow(e: Event) {
   e.preventDefault();
 }
 
-/** One drag at a time, until its row has settled into place. */
+/** One drag at a time in all the lists, until its row has settled into place. */
 let busy = false;
 
 /** A row is picked up or settling: a swipe on it stops (see swipe-delete.ts). */
@@ -65,6 +65,7 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
   let mouse = false; // this press is a mouse's (it picks up on moving, not holding)
   let field: HTMLInputElement | HTMLTextAreaElement | null = null; // pressed in a text field
   let selecting = false; // ...and moved sideways, so it's selecting text, not dragging
+  let mine = false; // the drag is this list's (`busy` may be another's), until its row has settled
   let active = false; // picked up
   let lifting = false; // ...and still folding or measuring
   let preview: DragPreview | null = null;
@@ -89,7 +90,7 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     // Leaving a field being typed in saves it, as clicking away would
     if (field && field === document.activeElement) field.blur();
     field = null;
-    active = lifting = busy = true;
+    active = lifting = mine = busy = true;
     if (!mouse) navigator.vibrate?.(10);
     pressedAt = startY - row.getBoundingClientRect().top;
     document.documentElement.classList.add('dragging-row');
@@ -169,8 +170,12 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     }
   }
 
-  /** Back to normal: rows unshifted, the row showing, no copy. */
+  /**
+   * Back to normal: rows unshifted, the row showing, no copy. Only after a drag of this list's
+   * own: an exercise picked up folds its card, whose set list goes while the drag goes on.
+   */
   function reset() {
+    if (!mine) return;
     unarrange(ul);
     document.documentElement.classList.remove('dragging-row');
     document.documentElement.style.minHeight = '';
@@ -178,7 +183,7 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     preview?.remove();
     preview = null;
     row = null;
-    busy = false;
+    mine = busy = false;
   }
 
   function stop() {
@@ -252,7 +257,7 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     clearTimeout(timer);
     row?.classList.remove('pressing');
     if (!active) {
-      if (!busy) row = null;
+      if (!mine) row = null;
       return false;
     }
     stop();
@@ -269,7 +274,7 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     clearTimeout(timer);
     row?.classList.remove('pressing');
     if (!active) {
-      if (!busy) row = null;
+      if (!mine) row = null;
       return;
     }
     stop();
@@ -356,7 +361,7 @@ export function sortable(ul: HTMLElement, options: SortableOptions) {
     destroy() {
       clearTimeout(timer);
       if (active) stop();
-      if (preview || busy) reset();
+      reset();
       unlisten();
       untouch();
       ul.removeEventListener('touchstart', onTouchStart);
