@@ -177,6 +177,21 @@
     }, 1_000);
   }
 
+  // A field's text is selected as it gets focus, so what's typed takes its place. Pressed, it's
+  // selected on the click instead: the press puts the caret down after the focus, which would
+  // clear it. A press in a field that already has focus moves the caret as usual - but a tap in
+  // Chrome on Android leaves selected text selected, so there the caret goes to the end
+  let pressed: { key: SetField; first: boolean } | null = null;
+  function selectOnClick(f: Field, e: MouseEvent) {
+    const input = e.currentTarget as HTMLInputElement;
+    const end = input.value.length;
+    if (pressed?.key === f.key) {
+      if (pressed.first) input.select();
+      else if (e.detail === 1 && input.selectionStart === 0 && input.selectionEnd === end) input.setSelectionRange(end, end);
+    }
+    pressed = null;
+  }
+
   // A set can be ticked once it has a weight and reps - or for cardio a time or a distance: as
   // typed, while the write is on its way
   const has = (f: Field) => {
@@ -342,8 +357,15 @@
               typedIn = false;
               drafts[f.key] = f.key === 'seconds' ? '' : f.shown(set);
               startTyping(set.id, f.key);
+              if (pressed?.key !== f.key) e.currentTarget.select();
             }}
-            onblur={leave}
+            onpointerdown={() => (pressed = { key: f.key, first: focused !== f.key })}
+            onpointercancel={() => (pressed = null)}
+            onclick={(e) => selectOnClick(f, e)}
+            onblur={() => {
+              if (pressed?.key === f.key) pressed = null; // not the field pressed next: its press comes before this
+              leave();
+            }}
             onkeydown={next}
           />
         </label>

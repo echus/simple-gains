@@ -473,6 +473,7 @@ shows on the open exercise while the session is going and the exercise has a set
 - Numbers have no units - the column heads name them. They are not bold. A blank field shows a
   faint "–"
 - The whole column is the field's label - a tap anywhere in it lands in the field
+- A tap into a field selects its number so typing replaces it. A second tap places the caret
 - A done set shows its numbers as text in place of the fields - laid out the same so nothing
   moves. A double-click or double tap makes them fields again - Enter or leaving the row puts
   the text back. The set stays done throughout

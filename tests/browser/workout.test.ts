@@ -74,6 +74,30 @@ test('changes a done set after a double-click, and keeps it done', async ({ page
   await expect(page.getByLabel('Set 1 reps')).toHaveText('6');
 });
 
+test('selects a number on a tap into its field, so typing replaces it', async ({ page, hasTouch }) => {
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const weight = page.getByLabel('Set 1 weight in kg');
+  const reps = page.getByLabel('Set 1 reps');
+  const press = (field: typeof weight) => (hasTouch ? field.tap() : field.click());
+  await weight.fill('100');
+  await reps.fill('5');
+  await press(weight);
+  await page.keyboard.type('62.5');
+  await expect(weight).toHaveValue('62.5');
+  // On to the reps with Enter
+  await page.keyboard.press('Enter');
+  await expect(reps).toBeFocused();
+  await page.keyboard.type('8');
+  await expect(reps).toHaveValue('8');
+  // A second press in the field puts the caret in it, the number no longer selected
+  await press(weight);
+  await page.waitForTimeout(600); // apart, so it's no double tap, which selects a word
+  await press(weight);
+  const selected = () => weight.evaluate((el: HTMLInputElement) => el.selectionEnd! - el.selectionStart!);
+  await expect.poll(selected).toBe(0);
+});
+
 test('fills the sets below as the first is typed, in one undo step', async ({ page }) => {
   await startWorkout(page);
   await addExercise(page, 'Squat');
