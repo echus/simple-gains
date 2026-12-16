@@ -226,6 +226,35 @@ test('shows a name from the day, the date and start time, and a running timer', 
   await expect(timer).toHaveText('7:07');
 });
 
+test('resumes a session for half an hour after Finish', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 26, 18, 0) });
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const timer = page.getByLabel('Session time');
+  const resume = page.getByRole('button', { name: 'Resume workout' });
+  const finish = async () => {
+    await page.getByRole('button', { name: 'More for session' }).click();
+    await page.getByRole('menuitem', { name: 'Finish session' }).click();
+    await page.getByRole('region', { name: 'Done today' }).getByRole('link').click();
+    await expect(timer).toHaveClass(/ended/);
+  };
+  await expect(resume).toHaveCount(0);
+  await finish();
+  await page.clock.fastForward(29 * 60_000);
+  await resume.click();
+  await expect(timer).toHaveClass(/going/);
+  await expect(timer).toHaveText(/^29:\d\d$/); // the break counted in
+  await expect(resume).toHaveCount(0);
+
+  // From the menu too, and gone once the half hour is up
+  await finish();
+  await page.getByRole('button', { name: 'More for session' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Resume session' })).toBeVisible();
+  await page.clock.fastForward(31 * 60_000);
+  await expect(page.getByRole('menuitem', { name: 'Resume session' })).toHaveCount(0);
+  await expect(resume).toHaveCount(0);
+});
+
 test('changes when a session started and ended, and refuses times that cannot be', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 26, 18, 5) });
   await startWorkout(page);

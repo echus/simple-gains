@@ -82,6 +82,26 @@ export async function unfinishWorkout(id: string): Promise<void> {
   await db.workouts.update(id, { endedAt: undefined });
 }
 
+// How long after Finish a session can still be gone on with
+const RESUME_FOR = 30 * 60 * 1000;
+
+/** Whether a session was finished in the last half hour, so it can be resumed. */
+export function canResume(workout: StateOf, now = Date.now()): boolean {
+  if (workout.saved || workout.planned || !workout.endedAt) return false;
+  return now - Date.parse(workout.endedAt) < RESUME_FOR;
+}
+
+/**
+ * Goes on with a finished session: the timer runs again from its start, the break since counted
+ * in. Resuming is a change itself, so one finished long after its last one is going too. Call
+ * inside edit.
+ */
+export async function resumeWorkout(id: string, now = new Date()): Promise<void> {
+  const workout = await db.workouts.get(id);
+  if (!workout || !canResume(workout, now.getTime())) return;
+  await db.workouts.update(id, { endedAt: undefined, lastActivityAt: now.toISOString() });
+}
+
 // An end earlier in the day than the start is the next day's, up to this long after the start.
 // Longer, and it's taken for a slip
 const LONGEST_OVERNIGHT = 12 * 60 * 60 * 1000;

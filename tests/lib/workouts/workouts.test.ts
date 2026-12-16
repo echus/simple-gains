@@ -4,6 +4,7 @@ import { db } from '$lib/db';
 import { addItem, deleteItem } from '$lib/workouts/items';
 import { addSet } from '$lib/workouts/sets';
 import {
+  canResume,
   deleteWorkout,
   dropIfEmpty,
   finishWorkout,
@@ -13,6 +14,7 @@ import {
   newWorkout,
   placeInDay,
   planWorkout,
+  resumeWorkout,
   setEnd,
   setStart,
   unfinishWorkout,
@@ -181,6 +183,50 @@ describe('finishWorkout', () => {
     const template = await newSaved();
     await finishWorkout(template);
     expect((await db.workouts.get(template))!.endedAt).toBeUndefined();
+  });
+});
+
+describe('resumeWorkout', () => {
+  const start = new Date(2026, 10, 26, 18, 0);
+  const read = async (id: string) => (await db.workouts.get(id))!;
+
+  it('goes on with a session for half an hour after Finish, the break counted in', async () => {
+    const id = await newWorkout(start);
+    await finishWorkout(id, at(start, 5));
+    expect(canResume(await read(id), at(start, 34).getTime())).toBe(true);
+    expect(canResume(await read(id), at(start, 35).getTime())).toBe(false);
+    await resumeWorkout(id, at(start, 35)); // too late: nothing changes
+    expect(workoutState(await read(id), at(start, 35).getTime())).toBe('ended');
+    await resumeWorkout(id, at(start, 30));
+    const w = await read(id);
+    expect('endedAt' in w).toBe(false);
+    expect(workoutState(w, at(start, 30).getTime())).toBe('going');
+    expect(workoutLength(w, at(start, 30).getTime())).toBe(30 * MIN);
+  });
+
+  it('is going again though its last change was over two hours ago', async () => {
+    const id = await newWorkout(start);
+    await finishWorkout(id, at(start, 110)); // paused: its end stays at the start
+    await resumeWorkout(id, at(start, 130));
+    expect(workoutState(await read(id), at(start, 130).getTime())).toBe('going');
+  });
+
+  it('is not for one going, ended by time or planned', async () => {
+    const id = await newWorkout(start);
+    expect(canResume(await read(id), at(start, 5).getTime())).toBe(false);
+    expect(canResume(await read(id), at(start, 125).getTime())).toBe(false);
+    expect(canResume(await read(await planWorkout('2026-11-27', start)), start.getTime())).toBe(false);
+  });
+
+  it('is taken back by undo, its end as it was', async () => {
+    clearHistory();
+    const id = await newWorkout(new Date(Date.now() - 40 * MIN));
+    await finishWorkout(id, new Date(Date.now() - 10 * MIN));
+    const before = await read(id);
+    await edit(id, () => resumeWorkout(id));
+    expect(workoutState(await read(id))).toBe('going');
+    await undo();
+    expect(await read(id)).toEqual(before);
   });
 });
 

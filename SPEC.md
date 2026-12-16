@@ -564,6 +564,8 @@ through undo from a tick to a note.
 - Finish while going ends the length at now. Finish while paused ends it at the last change - the
   timer never jumps
 - Finish goes to Today with a toast - its Undo takes the finish back
+- For 30 minutes after Finish the session can be resumed - "Resume workout" under the exercises or
+  "Resume session" in the ⋮ menu. The timer goes on from the start with the break counted in
 
 | Time since the last change | The session is | The timer shows |
 | --- | --- | --- |

@@ -7,7 +7,7 @@
   import TimeChip from '../components/TimeChip.svelte';
   import { formatDate, formatElapsed, localTime } from '$lib/workouts/dates';
   import { afterEdits, clearHistory, edit, editCount } from '$lib/workouts/undo.svelte';
-  import { deleteWorkout, dropIfEmpty, finishWorkout, loadWorkout, placeInDay, setEnd, setStart, unfinishWorkout, updateWorkout, workoutLength, workoutState, type LoadedWorkout } from '$lib/workouts/workouts';
+  import { canResume, deleteWorkout, dropIfEmpty, finishWorkout, loadWorkout, placeInDay, resumeWorkout, setEnd, setStart, unfinishWorkout, updateWorkout, workoutLength, workoutState, type LoadedWorkout } from '$lib/workouts/workouts';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
@@ -130,6 +130,14 @@
     await edit(left, () => finishWorkout(left));
     go(listPath);
     showToast({ text: `Finished ${name}`, action: { label: 'Undo', run: () => unfinishWorkout(left) } });
+  }
+
+  // Finished too soon: for half an hour it can be gone on with
+  const resumable = $derived(!!loaded && canResume(loaded.workout, now));
+
+  async function resume() {
+    closeMenu();
+    await edit(id, () => resumeWorkout(id));
   }
 
   // The times under the name. One that can't be says why, and stays as it was
@@ -271,6 +279,9 @@
             {#if finishable}
               <button class="menu-item" role="menuitem" onclick={finish}><span class="icon"><Icon svg={ui.check} size={16} /></span>Finish session</button>
             {/if}
+            {#if resumable}
+              <button class="menu-item" role="menuitem" onclick={resume}><span class="icon"><Icon svg={ui.play} size={16} /></span>Resume session</button>
+            {/if}
             {#if !saved && !showNote}
               <button class="menu-item" role="menuitem" onclick={addNote}><span class="icon"><Icon svg={ui.note} size={16} /></span>Add note</button>
             {/if}
@@ -366,6 +377,8 @@
 
     {#if finishable && allDone}
       <button class="primary finish" onclick={finish}><Icon svg={ui.check} size={16} />Finish workout</button>
+    {:else if resumable}
+      <button class="secondary finish" onclick={resume}><Icon svg={ui.play} size={14} />Resume workout</button>
     {/if}
 
     <AddExercise workoutId={id} onadd={(itemId) => (picked = { id: itemId, wasDone: false })} />
@@ -497,7 +510,8 @@
     margin: -4px 4px 14px;
   }
 
-  /* Every set done: the one thing left to press, across the page under the exercises */
+  /* Across the page under the exercises. Every set done: the one thing left to press. Just
+     finished: the way back in */
   .finish {
     width: 100%;
     margin-top: 14px;
