@@ -206,6 +206,7 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt, archi
 | `Set.weight` | Always kg, whatever unit it is shown in. Per hand for dumbbells. 0 or the added load for bodyweight. Negative for assistance. Null until typed |
 | `Set.reps` | Null until typed |
 | `Set.repsMin`, `Set.repsMax` | A range of reps to aim for in a workout and its planned copies. `reps` is null with it. Absent otherwise |
+| `Set.repsPlanned` | The reps a planned copy's set started with, kept at the first change to its reps. Absent on other sets |
 | `Set.seconds`, `Set.distance` | Cardio only - its time, and its distance in metres whatever unit it is shown in. Absent on a lift's set, null until typed |
 | `Set.isWarmup` | A warm-up - or for cardio, an easy part |
 | `Set.doneAt` | When the set was ticked - for the rest timer. Null once unticked. Absent on sets ticked before it was kept and on a workout's sets |
@@ -449,7 +450,7 @@ shows on the open exercise while the session is going and the exercise has a set
 | Set number | Toggles warm-up | "1", "2" for working sets without the warm-ups. "W" for a warm-up. Grey |
 | Weight | Decimal keypad (`inputmode="decimal"`) | |
 | Reps | Number keypad (`inputmode="numeric"`) | |
-| ✓ | Toggles done | Only once the set has a weight and reps or a range of reps - 0 kg counts. The tick pops in, filled green |
+| ✓ | Toggles done | Only once the set has a weight and reps or planned reps - 0 kg counts. The tick pops in, filled green |
 
 - A set ticks itself when its reps were typed in and the row is left - Enter in the reps field
   or a tap outside the row. Its weight can be typed or kept from the set above or the plan -
@@ -760,6 +761,8 @@ the workout's name, no block and `fromId` set - its workout changing later leave
 - `Workout.planned` - true until it starts. Its time is blank
 - A set with a range shows it grey in the empty reps field, e.g. "10–12". A tick with no reps
   typed takes the top of the range as the reps done - 12
+- A set planned with a number has it as its reps. Cleared, the field shows it in grey again
+  (`Set.repsPlanned`) and a tick takes it
 
 | When it changes | The planned session |
 | --- | --- |

@@ -91,6 +91,9 @@ export interface WorkoutSet {
   // A range of reps to aim for, in a template and its planned copies - reps is null with it
   repsMin?: number | null;
   repsMax?: number | null;
+  // In a planned copy, the reps it was planned with, kept once others are typed over them: they
+  // show again if the field is emptied. Absent until then, null if it was planned with none
+  repsPlanned?: number | null;
   // Cardio has these in place of weight and reps. Absent on a lift's set, null until typed
   seconds?: number | null; // how long
   distance?: number | null; // metres, whatever unit it's shown in

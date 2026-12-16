@@ -6,7 +6,7 @@ import { listSaved, newSaved, upNext } from '$lib/workouts/saved';
 import { addDays, mondayOf } from '$lib/workouts/dates';
 import { addItem } from '$lib/workouts/items';
 import { byPosition } from '$lib/workouts/order';
-import { addSet, updateSet } from '$lib/workouts/sets';
+import { addSet, repsAim, setDone, updateSet, updateSetAndBelow } from '$lib/workouts/sets';
 import { markActivity, newWorkout, updateWorkout } from '$lib/workouts/workouts';
 
 async function upperA() {
@@ -344,6 +344,67 @@ describe('a session from a workout', () => {
     await updateSet(set.id, { reps: 9, done: true });
     await updateSavedFrom(id, from, NOW);
     expect(await setsOf(from)).toMatchObject([{ reps: null, repsMin: 8, repsMax: 10 }]);
+  });
+});
+
+describe('reps planned', () => {
+  it('are kept once others are typed, aimed for again with the field emptied, and taken by a tick', async () => {
+    const from = await upperA();
+    const [planSet] = await setsOf(from);
+    await addSet(planSet.itemId);
+    const id = await planFromSaved(from, NOW);
+    const [first, second] = await setsOf(id);
+    await updateSetAndBelow(first.id, { reps: 1 });
+    await updateSetAndBelow(first.id, { reps: 12 });
+    await updateSetAndBelow(first.id, { reps: null });
+    const sets = await setsOf(id);
+    expect(sets).toMatchObject([{ reps: null, repsPlanned: 8 }, { reps: null, repsPlanned: 8 }]); // the one below followed
+    expect(repsAim(sets[0])).toEqual({ shown: '8', top: 8 });
+    await setDone(second.id, true, NOW.toISOString());
+    expect(await db.sets.get(second.id)).toMatchObject({ reps: 8, done: true });
+    // A set added copies the last one: emptied again, it has the plan too
+    await setDone(second.id, false, NOW.toISOString());
+    await updateSetAndBelow(second.id, { reps: null });
+    expect(await db.sets.get(await addSet(second.itemId))).toMatchObject({ reps: null, repsPlanned: 8 });
+  });
+
+  it('are none for a set planned blank, one with a range, or one in a workout or an empty session', async () => {
+    const from = await upperA();
+    const [planSet] = await setsOf(from);
+    await updateSet(planSet.id, { reps: null });
+    const [blank] = await setsOf(await planFromSaved(from, NOW));
+    await updateSetAndBelow(blank.id, { reps: 5 });
+    await updateSetAndBelow(blank.id, { reps: null });
+    expect(repsAim((await db.sets.get(blank.id))!)).toBeNull();
+
+    await updateSet(planSet.id, { repsMin: 8, repsMax: 10 });
+    const [ranged] = await setsOf(await planFromSaved(from, NOW));
+    await updateSetAndBelow(ranged.id, { reps: 5 });
+    await updateSetAndBelow(ranged.id, { reps: null });
+    expect(repsAim((await db.sets.get(ranged.id))!)).toEqual({ shown: '8–10', top: 10 });
+
+    const session = await newWorkout(NOW);
+    const item = await addItem(session, 'Squat');
+    const [own] = await db.sets.where('itemId').equals(item).toArray();
+    await updateSetAndBelow(own.id, { reps: 5 });
+    await updateSetAndBelow(own.id, { reps: null });
+    expect(repsAim((await db.sets.get(own.id))!)).toBeNull();
+    // A workout saved from a session has ids like a copy's, and typing in it is the plan itself
+    const [plan] = await setsOf(await saveAsSaved(session, NOW));
+    await updateSetAndBelow(plan.id, { reps: 5, repsMin: null, repsMax: null });
+    expect('repsPlanned' in (await db.sets.get(plan.id))!).toBe(false);
+  });
+
+  it('go to the workout a session updates, for a set left empty', async () => {
+    const from = await upperA();
+    const id = await planFromSaved(from, NOW);
+    const [set] = await setsOf(id);
+    await updateSetAndBelow(set.id, { reps: 9 });
+    await updateSetAndBelow(set.id, { reps: null });
+    await updateSavedFrom(id, from, NOW);
+    const [plan] = await setsOf(from);
+    expect(plan).toMatchObject({ reps: 8 });
+    expect('repsPlanned' in plan).toBe(false);
   });
 });
 

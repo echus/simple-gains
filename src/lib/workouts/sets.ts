@@ -12,11 +12,12 @@ export function firstPosition(): string {
 export type SetField = 'weight' | 'reps' | 'seconds' | 'distance';
 
 /** A copy of a set's values, not done. Time and distance only if it has them, as cardio does. */
-export function valuesOf(set: WorkoutSet): Pick<WorkoutSet, 'weight' | 'reps' | 'repsMin' | 'repsMax' | 'seconds' | 'distance' | 'isWarmup'> {
+export function valuesOf(set: WorkoutSet): Pick<WorkoutSet, 'weight' | 'reps' | 'repsMin' | 'repsMax' | 'repsPlanned' | 'seconds' | 'distance' | 'isWarmup'> {
   return {
     weight: set.weight,
     reps: set.reps,
     ...(set.reps == null && set.repsMin != null && { repsMin: set.repsMin, repsMax: set.repsMax }), // a range only while no reps are typed
+    ...(set.reps == null && set.repsPlanned != null && { repsPlanned: set.repsPlanned }), // as are the reps planned
     ...(set.seconds !== undefined && { seconds: set.seconds }),
     ...(set.distance !== undefined && { distance: set.distance }),
     isWarmup: set.isWarmup,
@@ -61,14 +62,23 @@ export async function updateSet(id: string, changes: Partial<Pick<WorkoutSet, Se
 }
 
 /**
- * Ticks a set done or not. Ticked with no reps but a range to aim for, it takes the top of the
- * range as its reps.
+ * The reps a set aims for, as they show in its empty field: its range, or the reps it was
+ * planned with. Null with nothing planned.
+ */
+export function repsAim(set: Pick<WorkoutSet, 'repsMin' | 'repsMax' | 'repsPlanned'>): { shown: string; top: number } | null {
+  if (set.repsMin != null && set.repsMax != null) return { shown: `${set.repsMin}–${set.repsMax}`, top: set.repsMax };
+  return set.repsPlanned != null ? { shown: formatNumber(set.repsPlanned), top: set.repsPlanned } : null;
+}
+
+/**
+ * Ticks a set done or not. Ticked with no reps but some to aim for, it takes those - of a range,
+ * the top.
  */
 export async function setDone(id: string, done: boolean, at: string): Promise<void> {
   const set = await db.sets.get(id);
   if (!set) return;
-  const reps = done && set.reps == null && set.repsMax != null ? { reps: set.repsMax } : {};
-  await db.sets.update(id, { done, doneAt: done ? at : null, ...reps });
+  const aim = done && set.reps == null ? repsAim(set) : null;
+  await db.sets.update(id, { done, doneAt: done ? at : null, ...(aim && { reps: aim.top }) });
 }
 
 /** Ticks a set that isn't done yet and has every one of the fields given. Returns whether it did. */
@@ -103,6 +113,15 @@ export function startTyping(id: string, field: SetField) {
 }
 
 /**
+ * What to keep with the first reps typed over a planned copy's: the reps it was planned with. A
+ * copy's set is known by its id, which starts with its exercise's (see writeCopy in blocks.ts). A
+ * set added since has no plan, and one with a range keeps that.
+ */
+function planKept(set: WorkoutSet): Pick<WorkoutSet, 'repsPlanned'> {
+  return set.repsPlanned === undefined && set.repsMin == null && set.id.startsWith(`${set.itemId}-`) ? { repsPlanned: set.reps } : {};
+}
+
+/**
  * Changes a set's field, and the sets below it follow: each later set of the same kind (see
  * followersOf) that isn't done takes the new value while it's blank or still had the value it
  * had when typing began. A set given a value of its own keeps it.
@@ -112,7 +131,9 @@ export async function updateSetAndBelow(id: string, changes: Partial<Pick<Workou
     const set = await db.sets.get(id);
     if (!set) return;
     const below = (await db.sets.where('itemId').equals(set.itemId).toArray()).filter((s) => s.position > set.position);
-    await db.sets.update(id, changes);
+    // Typed in a template, reps come with a range or its nulls: there they are the plan
+    const inSession = 'reps' in changes && !('repsMin' in changes);
+    await db.sets.update(id, { ...changes, ...(inSession && planKept(set)) });
     for (const field of ['weight', 'reps', 'seconds', 'distance'] as const) {
       if (!(field in changes)) continue;
       const key = `${id}:${field}`;
@@ -121,7 +142,7 @@ export async function updateSetAndBelow(id: string, changes: Partial<Pick<Workou
       for (const later of below)
         if (ids.has(later.id) && !later.done && later.isWarmup === set.isWarmup)
           // Reps go with their range, if any
-          await db.sets.update(later.id, field === 'reps' && 'repsMin' in changes ? { reps: changes.reps, repsMin: changes.repsMin, repsMax: changes.repsMax } : { [field]: changes[field] });
+          await db.sets.update(later.id, field === 'reps' && 'repsMin' in changes ? { reps: changes.reps, repsMin: changes.repsMin, repsMax: changes.repsMax } : { [field]: changes[field], ...(field === 'reps' && planKept(later)) });
     }
   });
 }

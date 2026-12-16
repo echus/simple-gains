@@ -38,8 +38,9 @@ let applying = false; // undo or redo is letting go of the focused field
 
 export const history = $state({ canUndo: false, canRedo: false });
 
-// Change with every edit of a workout, so on their own they aren't a change to undo
-const IGNORED = new Set(['updatedAt', 'lastActivityAt']);
+// Change with every edit of a workout, so on their own they aren't a change to undo. Nor are the
+// reps planned: what a set was planned with stays so, whatever is typed or undone
+const IGNORED = new Set(['updatedAt', 'lastActivityAt', 'repsPlanned']);
 
 function refresh() {
   history.canUndo = undoStack.length > 0;

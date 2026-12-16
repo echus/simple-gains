@@ -36,6 +36,7 @@ const planId = (blockId: string, date: string, fromId: string) => `${blockId}-${
 /**
  * Writes a copy of a workout's exercises and sets into another workout, in place: its exercises
  * with their notes, and its sets with their weight, reps (or range) and warm-ups, none done.
+ * A set left with no reps takes the ones it was planned with.
  * Rows take ids from the copy and their place, so writing it again changes only what changed,
  * and what is no longer there goes.
  */
@@ -50,11 +51,11 @@ async function writeCopy(from: Workout, to: string): Promise<void> {
     await db.items.put({ ...item, id, workoutId: to });
     let position: string | null = null;
     let m = 0;
-    for (const { doneAt: _, ...set } of (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition)) {
+    for (const { doneAt: _, repsPlanned, ...set } of (await db.sets.where('itemId').equals(item.id).toArray()).sort(byPosition)) {
       position = generateKeyBetween(position, null);
       const setId = `${id}-${++m}`;
       keepSets.add(setId);
-      await db.sets.put({ ...set, id: setId, itemId: id, position, done: false });
+      await db.sets.put({ ...set, reps: set.reps ?? repsPlanned ?? null, id: setId, itemId: id, position, done: false });
     }
   }
   const items = await db.items.where('workoutId').equals(to).toArray();

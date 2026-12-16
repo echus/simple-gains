@@ -16,6 +16,7 @@
     parseRepsGoal,
     parseTime,
     parseWeight,
+    repsAim,
     startTyping,
     setDone,
     tickIfFilled,
@@ -119,10 +120,10 @@
                 format: (goal) => formatReps(goal as RepsGoal),
               }
             : {
-                // A planned copy's range shows until the reps done are typed
+                // What a planned copy aims for shows until the reps done are typed
                 key: 'reps',
                 aria: 'reps',
-                placeholder: set.reps == null && set.repsMin != null ? formatReps(set) : '–',
+                placeholder: repsAim(set)?.shown ?? '–',
                 inputmode: 'numeric',
                 parse: parseReps,
                 keep: (n) => ({ reps: asNumber(n) }),
@@ -199,9 +200,9 @@
     const untouched = draft == null || (f.key === 'seconds' && draft === '' && !typedIn);
     return untouched ? set[f.key] != null : f.parse(draft) != null;
   };
-  // Or with no reps typed but a range to aim for: the tick takes the top of the range
-  const aimsForRange = () => !cardio && set.reps == null && set.repsMax != null && !drafts.reps;
-  const canTick = $derived(set.done || (cardio ? has(fields[0]) || has(fields[1]) : has(fields[0]) && (has(fields[1]) || aimsForRange())));
+  // Or with no reps typed but some to aim for: the tick takes them, the top of a range
+  const hasAim = () => !cardio && set.reps == null && repsAim(set) !== null && !drafts.reps;
+  const canTick = $derived(set.done || (cardio ? has(fields[0]) || has(fields[1]) : has(fields[0]) && (has(fields[1]) || hasAim())));
 
   // Ticking it done pops the tick, as ticking a task off in Dumb Tasks
   let popping = $state(false);

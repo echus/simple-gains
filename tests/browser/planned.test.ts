@@ -68,6 +68,28 @@ test('plans from a workout with a range of reps, and starts it on its day', asyn
   await expect(exercise(page, 'Bench press')).toContainText('10 × 60 kg'); // folded: its only set done
 });
 
+test('shows the planned reps again once the ones typed are cleared', async ({ page }) => {
+  await page.goto('/');
+  await makeTemplate(page, 'Upper A', [['Bench press', '60', '8']]);
+  await page.getByRole('button', { name: 'Start Upper A' }).click();
+  const reps = exercise(page, 'Bench press').getByLabel('Set 1 reps');
+  await expect(reps).toHaveValue('8');
+  await reps.click();
+  await page.keyboard.type('12');
+  await expect(reps).toHaveValue('12');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await expect(reps).toHaveValue('');
+  await expect(reps).toHaveAttribute('placeholder', '8');
+  // Left empty it isn't done, and a tick takes the planned reps
+  await reps.blur();
+  const tick = exercise(page, 'Bench press').getByRole('button', { name: 'Set 1 done' });
+  await expect(tick).toHaveAttribute('aria-pressed', 'false');
+  await expect(reps).toHaveAttribute('placeholder', '8');
+  await tick.click();
+  await expect(exercise(page, 'Bench press')).toContainText('8 × 60 kg');
+});
+
 test('keeps a planned day changed by hand until its workout changes', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 29, 18, 0) }); // a Sunday
   await page.goto('/');
