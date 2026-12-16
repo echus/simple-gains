@@ -7,7 +7,12 @@ import { addExercise, exercise, startWorkout } from './helpers.ts';
 
 type Pointer = 'mouse' | 'touch';
 
+/**
+ * The middle of `el` once it has stopped moving: adding an exercise folds the card above, and a
+ * press where the name was a moment ago lands on the sets under it. A trial hover waits for that.
+ */
 const center = async (el: Locator) => {
+  await el.hover({ trial: true });
   const box = (await el.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
