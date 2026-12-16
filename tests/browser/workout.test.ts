@@ -102,6 +102,7 @@ test('fills the sets below as the first is typed, in one undo step', async ({ pa
   await startWorkout(page);
   await addExercise(page, 'Squat');
   await page.getByRole('button', { name: 'Add set to Squat' }).click();
+  await expect(page.getByLabel('Set 2 weight in kg')).toBeVisible(); // the new row moves Add set down: not under the next click
   await page.getByRole('button', { name: 'Add set to Squat' }).click();
   await page.getByLabel('Set 1 weight in kg').pressSequentially('100');
   await page.getByLabel('Set 1 reps').pressSequentially('5');

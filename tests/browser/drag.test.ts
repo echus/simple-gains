@@ -62,6 +62,7 @@ async function squatSets(page: Page) {
   await addExercise(page, 'Squat');
   const card = exercise(page, 'Squat');
   await card.getByRole('button', { name: 'Add set to Squat' }).click();
+  await expect(card.getByLabel('Set 2 weight in kg')).toBeVisible(); // the new row moves Add set down: not under the next click
   await card.getByRole('button', { name: 'Add set to Squat' }).click();
   for (const [n, kg] of [['1', '60'], ['2', '70'], ['3', '80']]) await card.getByLabel(`Set ${n} weight in kg`).fill(kg);
   await expect.poll(() => weights(card)).toEqual(['60', '70', '80']);
