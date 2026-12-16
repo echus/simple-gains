@@ -140,9 +140,9 @@
   const showNote = $derived(noting || !!loaded?.workout.notes);
 
   // The ⋮ menu. Undo can't bring a whole session back, as the screen goes with it, so Delete
-  // asks on the first press
+  // asks on the first press. So does Update: undo covers this session, not the workout
   let menuOpen = $state(false);
-  let confirming = $state<'delete' | 'archive' | null>(null);
+  let confirming = $state<'delete' | 'archive' | 'update' | null>(null);
   let menu = $state<HTMLElement>();
 
   function onwindowclick(e: MouseEvent) {
@@ -172,6 +172,7 @@
   }
 
   async function updateSource() {
+    if (confirming !== 'update') return void (confirming = 'update');
     closeMenu();
     if (!source) return;
     await updateSavedFrom(id, source);
@@ -252,18 +253,20 @@
         >
         {#if menuOpen}
           <div class="menu-panel" role="menu" aria-label={saved ? 'More for workout' : 'More for session'}>
-            {#if !saved && named}
-              {#if sourceName}
-                <button class="menu-item" role="menuitem" onclick={updateSource}><span class="icon"><Icon svg={ui.save} size={16} /></span>Update {sourceName}</button>
-              {:else if !source}
-                <button class="menu-item" role="menuitem" onclick={saveAsWorkout}><span class="icon"><Icon svg={ui.save} size={16} /></span>Save as workout</button>
-              {/if}
-            {/if}
             {#if finishable}
               <button class="menu-item" role="menuitem" onclick={finish}><span class="icon"><Icon svg={ui.check} size={16} /></span>Finish session</button>
             {/if}
             {#if !saved && !showNote}
               <button class="menu-item" role="menuitem" onclick={addNote}><span class="icon"><Icon svg={ui.note} size={16} /></span>Add note</button>
+            {/if}
+            {#if !saved && named}
+              {#if sourceName}
+                <button class="menu-item" role="menuitem" onclick={updateSource}
+                  ><span class="icon"><Icon svg={ui.save} size={16} /></span>{confirming === 'update' ? `Replace ${sourceName} with this session?` : `Update ${sourceName}`}</button
+                >
+              {:else if !source}
+                <button class="menu-item" role="menuitem" onclick={saveAsWorkout}><span class="icon"><Icon svg={ui.save} size={16} /></span>Save as workout</button>
+              {/if}
             {/if}
             {#if saved}
               <button class="menu-item" class:warn={confirming === 'archive'} role="menuitem" onclick={archive}

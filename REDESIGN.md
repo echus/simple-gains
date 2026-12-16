@@ -177,8 +177,8 @@ src/components/SetRow.svelte
 - Ticking the open exercise's last set folds it and opens the next one with sets left
 - Press and hold anywhere on an open or folded exercise to drag it - there is no handle. Dragging
   the open one down opens the next
-- ⋮ on the session: "Save as workout" first for a session started empty, "Update Upper A" for
-  one started from a workout. Then Add note, then Delete session in red
+- ⋮ on the session: Add note. Then "Save as workout" for a session started empty, "Update Upper A"
+  for one started from a workout. Then Delete session in red
 
 ## Progress
 

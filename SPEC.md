@@ -410,9 +410,9 @@ src/lib/workouts/order.ts            fractional index order
 
 | ⋮ item | Shows | Does |
 | --- | --- | --- |
-| Update <workout> | The session came from a workout not archived or deleted and has a named exercise | The workout takes the session's exercises and sets (`updateSavedFrom`). Its block copies not started yet follow it |
-| Save as workout | The session was started empty and has a named exercise | A new workout from the session's exercises and sets, none done (`saveAsSaved`). The session then counts as started from it |
 | Add note | The session note is empty | Shows the note and puts the caret in it |
+| Update <workout> | The session came from a workout not archived or deleted and has a named exercise | Asks "Replace <workout> with this session?" on the same row - undo does not cover the workout. The workout then takes the session's exercises and sets (`updateSavedFrom`). Its block copies not started yet follow it |
+| Save as workout | The session was started empty and has a named exercise | A new workout from the session's exercises and sets, none done (`saveAsSaved`). The session then counts as started from it |
 | Delete session | Always | Asks "Delete this session?" on the same row - undo can't bring a whole session back because the screen goes with it. Then back to Today |
 
 - Update and Save as workout confirm with a toast, e.g. "Updated Upper A"

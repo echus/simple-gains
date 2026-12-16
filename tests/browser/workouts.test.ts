@@ -50,7 +50,11 @@ test('keeps a session as a workout, and updates it from a later one', async ({ p
   await page.getByRole('button', { name: 'Start Arms' }).click();
   await exercise(page, 'Curl').getByLabel('Set 1 weight in kg').fill('14');
   await page.getByRole('button', { name: 'More for session' }).click();
+  // Under Add note, and it asks first
+  await expect(page.getByRole('menuitem')).toHaveText(['Finish session', 'Add note', 'Update Arms', 'Delete session']);
   await page.getByRole('menuitem', { name: 'Update Arms' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Updated Arms' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Replace Arms with this session?' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Updated Arms' })).toBeVisible();
 
   await toTab(page, 'Plan');
