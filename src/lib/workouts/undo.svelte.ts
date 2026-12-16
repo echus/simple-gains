@@ -42,6 +42,11 @@ export const history = $state({ canUndo: false, canRedo: false });
 // reps planned: what a set was planned with stays so, whatever is typed or undone
 const IGNORED = new Set(['updatedAt', 'lastActivityAt', 'repsPlanned']);
 
+// When the session was, not something done in it: a start put right isn't activity, so a paused
+// session stays paused on its last change
+const TIMES = new Set(['createdAt', 'time', 'endedAt']);
+const isActivity = (c: RowChange) => c.table !== 'workouts' || c.fields.some((f) => !TIMES.has(f));
+
 function refresh() {
   history.canUndo = undoStack.length > 0;
   history.canRedo = redoStack.length > 0;
@@ -113,7 +118,7 @@ export function edit<T>(workoutId: string, action: () => Promise<T>, typing: str
         const before = await snapshot(workoutId);
         const result = await action();
         const changes = diff(before, await snapshot(workoutId));
-        if (changes.length) await markActivity(workoutId); // the workout's last activity, while it hasn't ended
+        if (changes.some(isActivity)) await markActivity(workoutId); // the workout's last activity, while it hasn't ended
         return { result, changes };
       },
     );

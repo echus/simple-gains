@@ -117,7 +117,8 @@ export async function setStart(id: string, time: string, now = new Date()): Prom
   const start = new Date(`${workout.date}T${time}`);
   if (start > now) return 'The start must be before now';
   const at = start.toISOString();
-  let end = {};
+  // Going or paused, its last change stays - or comes along, if the start is now after it
+  let end: Partial<Workout> = at > workout.lastActivityAt ? { lastActivityAt: at } : {};
   if (workoutState(workout, now.getTime()) === 'ended') {
     const timed = workout.lastActivityAt > workout.createdAt;
     if (timed && at >= workout.lastActivityAt) return 'The start must be before the end';

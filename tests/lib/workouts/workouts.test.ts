@@ -25,6 +25,7 @@ import {
   workoutToResume,
 } from '$lib/workouts/workouts';
 import { clearHistory, edit, undo } from '$lib/workouts/undo.svelte';
+import { localDate, localTime } from '$lib/workouts/dates';
 import { listSaved, newSaved } from '$lib/workouts/saved';
 import { loggedExercises } from '$lib/workouts/history';
 import { buildCsv } from '$lib/csv/export';
@@ -292,6 +293,18 @@ describe('setStart and setEnd', () => {
     expect(workoutLength(w, now.getTime())).toBe(20 * MIN);
     expect(await setEnd(id, '18:00', now)).toBeNull();
     expect((await read(id)).lastActivityAt).toBe(w.lastActivityAt);
+  });
+
+  it('leave a paused one paused on its last change', async () => {
+    const id = await newWorkout(new Date(Date.now() - 60 * MIN));
+    const last = new Date(Date.now() - 30 * MIN).toISOString();
+    await db.workouts.update(id, { lastActivityAt: last });
+    const from = new Date(Date.now() - 75 * MIN);
+    await db.workouts.update(id, { date: localDate(from) }); // run just after midnight
+    await edit(id, () => setStart(id, localTime(from)));
+    const w = await read(id);
+    expect(w).toMatchObject({ time: localTime(from), lastActivityAt: last });
+    expect(workoutState(w)).toBe('paused');
   });
 
   it('start one with no length without giving it one', async () => {
