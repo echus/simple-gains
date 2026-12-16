@@ -13,6 +13,8 @@ import {
   newWorkout,
   placeInDay,
   planWorkout,
+  setEnd,
+  setStart,
   unfinishWorkout,
   updateWorkout,
   workoutOnDay,
@@ -20,7 +22,7 @@ import {
   workoutState,
   workoutToResume,
 } from '$lib/workouts/workouts';
-import { edit } from '$lib/workouts/undo.svelte';
+import { clearHistory, edit, undo } from '$lib/workouts/undo.svelte';
 import { listSaved, newSaved } from '$lib/workouts/saved';
 import { loggedExercises } from '$lib/workouts/history';
 import { buildCsv } from '$lib/csv/export';
@@ -179,6 +181,97 @@ describe('finishWorkout', () => {
     const template = await newSaved();
     await finishWorkout(template);
     expect((await db.workouts.get(template))!.endedAt).toBeUndefined();
+  });
+});
+
+describe('setStart and setEnd', () => {
+  const start = new Date(2026, 10, 26, 18, 5, 20);
+  const iso = (d: number, h: number, m: number) => new Date(2026, 10, d, h, m).toISOString();
+  const read = async (id: string) => (await db.workouts.get(id))!;
+  /** A session from 18:05 to 19:00, ended by time: read the next day. */
+  async function ended() {
+    const id = await newWorkout(start);
+    await db.workouts.update(id, { lastActivityAt: iso(26, 19, 0) });
+    return id;
+  }
+  const nextDay = new Date(2026, 10, 27, 9, 0);
+
+  it('change the start and the end of one that has ended, each on its own', async () => {
+    const id = await ended();
+    expect(await setStart(id, '17:45', nextDay)).toBeNull();
+    expect(await read(id)).toMatchObject({ time: '17:45', createdAt: iso(26, 17, 45), lastActivityAt: iso(26, 19, 0) });
+    expect(await setEnd(id, '19:15', nextDay)).toBeNull();
+    const w = await read(id);
+    expect(workoutLength(w, nextDay.getTime())).toBe(90 * MIN);
+  });
+
+  it('keep one ended with its end in the last two hours', async () => {
+    const id = await ended();
+    const now = new Date(2026, 10, 26, 21, 30);
+    expect(await setEnd(id, '20:30', now)).toBeNull();
+    expect(workoutState(await read(id), now.getTime())).toBe('ended');
+    expect(await workoutToResume(now)).toBeUndefined();
+  });
+
+  it('keep when Finish was pressed', async () => {
+    const id = await newWorkout(start);
+    await finishWorkout(id, new Date(2026, 10, 26, 18, 14));
+    const { endedAt } = await read(id);
+    expect(await setEnd(id, '18:10', nextDay)).toBeNull();
+    expect(await read(id)).toMatchObject({ endedAt, lastActivityAt: iso(26, 18, 10) });
+  });
+
+  it('take an end after midnight', async () => {
+    const id = await newWorkout(new Date(2026, 10, 26, 23, 30));
+    expect(await setEnd(id, '00:20', nextDay)).toBeNull();
+    expect((await read(id)).lastActivityAt).toBe(iso(27, 0, 20));
+  });
+
+  it('refuse times that cannot be, and change nothing', async () => {
+    const id = await ended();
+    const before = await read(id);
+    expect(await setStart(id, '19:00', nextDay)).toBe('The start must be before the end');
+    expect(await setEnd(id, '17:00', nextDay)).toBe('The end must be after the start');
+    expect(await setEnd(id, '22:00', new Date(2026, 10, 26, 21, 30))).toBe('The end must be before now');
+    expect(await setStart(id, '22:00', new Date(2026, 10, 26, 21, 30))).toBe('The start must be before now');
+    expect(await read(id)).toEqual(before);
+  });
+
+  it('move the start of one going, its timer with it, and not its end', async () => {
+    const id = await newWorkout(start);
+    const now = new Date(2026, 10, 26, 18, 10);
+    expect(await setStart(id, '17:50', now)).toBeNull();
+    const w = await read(id);
+    expect('endedAt' in w).toBe(false);
+    expect(workoutLength(w, now.getTime())).toBe(20 * MIN);
+    expect(await setEnd(id, '18:00', now)).toBeNull();
+    expect((await read(id)).lastActivityAt).toBe(w.lastActivityAt);
+  });
+
+  it('start one with no length without giving it one', async () => {
+    const id = await newWorkout(start);
+    await db.workouts.update(id, { time: null });
+    expect(await setStart(id, '20:00', nextDay)).toBeNull();
+    const w = await read(id);
+    expect(w.time).toBe('20:00');
+    expect(workoutLength(w, nextDay.getTime())).toBeNull();
+  });
+
+  it('are taken back by undo, one at a time', async () => {
+    clearHistory();
+    const id = await ended();
+    const before = await read(id);
+    await edit(id, () => setEnd(id, '19:30', nextDay));
+    await edit(id, () => setEnd(id, '19:40', nextDay));
+    await edit(id, () => setStart(id, '18:00', nextDay));
+    await undo();
+    expect(await read(id)).toMatchObject({ time: '18:05', createdAt: before.createdAt, lastActivityAt: iso(26, 19, 40) });
+    await undo();
+    expect((await read(id)).lastActivityAt).toBe(iso(26, 19, 30));
+    await undo();
+    const { updatedAt: _, ...rest } = await read(id);
+    expect(before).toMatchObject(rest);
+    expect('endedAt' in rest).toBe(false);
   });
 });
 

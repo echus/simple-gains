@@ -1,7 +1,7 @@
 import { ulid } from 'ulid';
 import { db } from '../db';
 import type { Workout, WorkoutItem, WorkoutSet } from '../types';
-import { defaultName, isDefaultName, localDate, localTime } from './dates';
+import { addDays, defaultName, isDefaultName, localDate, localTime } from './dates';
 import { byPosition } from './order';
 
 // A workout goes by its last change. Its length runs from its start to that change. Ten minutes
@@ -81,6 +81,50 @@ export async function finishWorkout(id: string, now = new Date()): Promise<void>
 export async function unfinishWorkout(id: string): Promise<void> {
   await db.workouts.update(id, { endedAt: undefined });
 }
+
+// An end earlier in the day than the start is the next day's, up to this long after the start.
+// Longer, and it's taken for a slip
+const LONGEST_OVERNIGHT = 12 * 60 * 60 * 1000;
+
+/**
+ * Sets when a session started, as HH:MM on its day. One that has ended keeps its end - or goes
+ * on without one, if no length was recorded. Returns why not, if the time can't be. Call inside
+ * edit, as setEnd.
+ */
+export async function setStart(id: string, time: string, now = new Date()): Promise<string | null> {
+  const workout = await db.workouts.get(id);
+  if (!workout || workout.saved || workout.planned) return null;
+  const start = new Date(`${workout.date}T${time}`);
+  if (start > now) return 'The start must be before now';
+  const at = start.toISOString();
+  let end = {};
+  if (workoutState(workout, now.getTime()) === 'ended') {
+    const timed = workout.lastActivityAt > workout.createdAt;
+    if (timed && at >= workout.lastActivityAt) return 'The start must be before the end';
+    end = endingAt(workout, timed ? workout.lastActivityAt : at);
+  }
+  await db.workouts.update(id, { createdAt: at, time, updatedAt: now.toISOString(), ...end });
+  return null;
+}
+
+/** Sets when an ended session ended, as HH:MM: the first such time after its start. See setStart. */
+export async function setEnd(id: string, time: string, now = new Date()): Promise<string | null> {
+  const workout = await db.workouts.get(id);
+  if (!workout || workout.saved || workout.planned || workoutState(workout, now.getTime()) !== 'ended') return null;
+  const start = new Date(workout.createdAt);
+  let end = new Date(`${localDate(start)}T${time}`);
+  if (end <= start) {
+    end = new Date(`${addDays(localDate(start), 1)}T${time}`);
+    if (end.getTime() - start.getTime() > LONGEST_OVERNIGHT) return 'The end must be after the start';
+  }
+  if (end > now) return 'The end must be before now';
+  await db.workouts.update(id, { ...endingAt(workout, end.toISOString()), updatedAt: now.toISOString() });
+  return null;
+}
+
+// Ended by hand from here on: gone by its last change, an end in the last two hours would have
+// it going again
+const endingAt = (workout: Workout, at: string) => ({ lastActivityAt: at, endedAt: workout.endedAt ?? at });
 
 /** Plans an empty workout on a later day (or today), its name from the day. Returns its id. */
 export async function planWorkout(date: string, now = new Date()): Promise<string> {

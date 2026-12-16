@@ -199,7 +199,7 @@ Block        { id, name, start, weeks, days[{ weekday, from }], createdAt, archi
 | `Workout.time` | `HH:MM` or null - imported sessions can have no time |
 | `Workout.createdAt` | The start - the timer counts from here |
 | `Workout.lastActivityAt` | The last change while the session had not ended (see Ending) |
-| `Workout.endedAt` | When Finish was pressed - the session has ended whatever its last change. Absent if it ended by time |
+| `Workout.endedAt` | When Finish was pressed, or the end given by hand if it ended by time - the session has ended whatever its last change. Absent otherwise |
 | `Workout.fromId` | The workout a session was started from by hand (`planFromSaved`) or saved as (`saveAsSaved`). A block's copy names its workout in its id instead |
 | `Workout.archived`, `Block.archived` | Put away (see Archive). Absent is false |
 | `position` | Fractional index (fractional-indexing) within the session or the item |
@@ -401,6 +401,9 @@ src/lib/workouts/order.ts            fractional index order
 
 - The name as a field. At its right the timer and ⋮. Under the name its day and start time,
   e.g. "Thu 26 Nov · 6:05 pm" in the browser's own date and time format
+- A tap on the start time changes it in the browser's time picker. An ended session shows its end
+  too, e.g. "6:05 pm – 7:10 pm", which changes the same way. Each is one undo step
+- A blank time shows "Add start time" or "Add end time" in an ended session
 - The timer shows the length with seconds, e.g. "20:41" or "1:02:05". A green dot sits before
   it while the session is going (see Ending). A planned session shows "Planned" or "Missed" in
   its place
@@ -570,6 +573,9 @@ through undo from a tick to a note.
 
 - The length is always start to last change, so the timer never drops back once it stops
 - A change while paused counts the break as part of the session and the timer jumps on to now
+- A start changed by hand (`setStart`) keeps the end. An end changed by hand (`setEnd`) earlier
+  in the day than the start is the next day's if that makes 12 hours or less. A start after the
+  end or a time still to come is refused with a toast
 - Once ended, changes no longer move the last change - fixing a typo the next day leaves the
   length alone. The app no longer opens into it and Today drops "In progress"
 - A session that ended with no change after its start has no length - an import without

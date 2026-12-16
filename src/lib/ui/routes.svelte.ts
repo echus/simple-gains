@@ -56,6 +56,15 @@ export const router = {
   },
 };
 
+/**
+ * Points the link at the workout on screen, as its number in the day changes with its start time,
+ * so a reload opens it again. Not once the screen is being left.
+ */
+export function relink(path: string) {
+  if (state.route.screen !== 'workout' || parseRoute(location.hash).screen !== 'workout') return;
+  if (location.hash !== path) history.replaceState(history.state, '', path);
+}
+
 /** Goes to a screen. Sets the route at once: hashchange comes a moment later. */
 export function go(path: string) {
   location.hash = path;

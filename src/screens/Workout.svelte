@@ -4,16 +4,17 @@
   import ExerciseCard from '../components/ExerciseCard.svelte';
   import Icon from '../components/Icon.svelte';
   import TextField from '../components/TextField.svelte';
-  import { formatDate, formatElapsed, formatTime } from '$lib/workouts/dates';
+  import TimeChip from '../components/TimeChip.svelte';
+  import { formatDate, formatElapsed, localTime } from '$lib/workouts/dates';
   import { afterEdits, clearHistory, edit, editCount } from '$lib/workouts/undo.svelte';
-  import { deleteWorkout, dropIfEmpty, finishWorkout, loadWorkout, unfinishWorkout, updateWorkout, workoutLength, workoutState, type LoadedWorkout } from '$lib/workouts/workouts';
+  import { deleteWorkout, dropIfEmpty, finishWorkout, loadWorkout, placeInDay, setEnd, setStart, unfinishWorkout, updateWorkout, workoutLength, workoutState, type LoadedWorkout } from '$lib/workouts/workouts';
   import { db } from '$lib/db';
   import type { Block } from '$lib/types';
   import { watch } from '$lib/ui/live';
   import { sortable } from '$lib/ui/gestures/drag-and-drop';
   import { exerciseDrag, FOLD_MS } from '$lib/ui/gestures/drag.svelte';
   import { moveItem } from '$lib/workouts/items';
-  import { go, listPath, planPath, router } from '$lib/ui/routes.svelte';
+  import { go, listPath, planPath, relink, router, workoutPath } from '$lib/ui/routes.svelte';
   import { showToast } from '$lib/ui/toast.svelte';
   import { sourceOf } from '$lib/workouts/saved';
   import * as ui from '$lib/ui/icons';
@@ -26,6 +27,14 @@
   // Undefined until the first read, null once it's gone (deleted, or a link to nothing)
   let loaded = $state.raw<LoadedWorkout | null | undefined>(undefined);
   $effect(() => watch(() => loadWorkout(id), (read) => (loaded = read ?? null)));
+
+  // Its number in the day follows its start time, and its link with it
+  $effect(() =>
+    watch(
+      () => placeInDay(id),
+      (place) => place?.date && relink(workoutPath(place.date, place.n)),
+    ),
+  );
 
   // The clock for the timer, which shows seconds so it's clear it's running
   let now = $state(Date.now());
@@ -121,6 +130,12 @@
     await edit(left, () => finishWorkout(left));
     go(listPath);
     showToast({ text: `Finished ${name}`, action: { label: 'Undo', run: () => unfinishWorkout(left) } });
+  }
+
+  // The times under the name. One that can't be says why, and stays as it was
+  async function changeTime(set: typeof setStart, time: string) {
+    const refused = await edit(id, () => set(id, time));
+    if (refused) showToast({ text: refused });
   }
 
   // Rest: time since the last set ticked in the session, while it's going
@@ -291,7 +306,17 @@
         {#if saved}
           Workout{usedLine ? ` · ${usedLine}` : ''}
         {:else}
-          {formatDate(workout.date)}{#if workout.time}{' · '}{formatTime(workout.time)}{/if}
+          {formatDate(workout.date)}{#if state !== 'planned' && state !== 'missed'}{@const length = workoutLength(workout, now)}{' · '}<TimeChip
+              label="Start time"
+              empty="Add start time"
+              value={workout.time ?? ''}
+              onpick={(time) => changeTime(setStart, time)}
+            />{#if state === 'ended' && (workout.time || length !== null)}{' – '}<TimeChip
+                label="End time"
+                empty="Add end time"
+                value={length === null ? '' : localTime(new Date(workout.lastActivityAt))}
+                onpick={(time) => changeTime(setEnd, time)}
+              />{/if}{/if}
         {/if}
       </p>
     </header>

@@ -226,6 +226,56 @@ test('shows a name from the day, the date and start time, and a running timer', 
   await expect(timer).toHaveText('7:07');
 });
 
+test('changes when a session started and ended, and refuses times that cannot be', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 26, 18, 5) });
+  await startWorkout(page);
+  await addExercise(page, 'Squat');
+  const start = page.getByLabel('Start time');
+  const end = page.getByLabel('End time');
+  const timer = page.getByLabel('Session time');
+  // Going: only the start, and the timer counts from it
+  await expect(end).toHaveCount(0);
+  await start.fill('17:45');
+  await start.blur();
+  await expect(page.getByText(/^Thu, Nov 26 · 5:45\sPM$/)).toBeVisible();
+  await expect(timer).toHaveText(/^20:\d\d$/);
+
+  await page.getByRole('button', { name: 'More for session' }).click();
+  await page.getByRole('menuitem', { name: 'Finish session' }).click();
+  await page.getByRole('region', { name: 'Done today' }).getByRole('link').click();
+  await expect(page.getByText(/^Thu, Nov 26 · 5:45\sPM – 6:05\sPM$/)).toBeVisible();
+  await end.fill('18:00');
+  await end.blur();
+  await expect(page.getByText(/^Thu, Nov 26 · 5:45\sPM – 6:00\sPM$/)).toBeVisible();
+  await expect(timer).toHaveText('15:00');
+
+  await start.fill('18:01');
+  await start.blur();
+  await expect(page.getByRole('status').filter({ hasText: 'The start must be before the end' })).toBeVisible();
+  await expect(start).toHaveValue('17:45');
+  await expect(timer).toHaveText('15:00');
+
+  await page.getByRole('button', { name: 'Undo' }).first().click();
+  await expect(timer).toHaveText(/^20:\d\d$/);
+});
+
+test('keeps the link on a session whose new start puts it first in its day', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 26, 18, 5) });
+  await startWorkout(page);
+  await page.getByLabel('Session name').fill('One');
+  await page.clock.setSystemTime(new Date(2026, 10, 26, 18, 30));
+  await page.evaluate(() => (location.hash = '#/'));
+  await newSession(page);
+  await page.getByLabel('Session name').fill('Two');
+  await expect(page).toHaveURL(/#\/2026-11-26\/2$/);
+  await page.getByLabel('Start time').fill('17:00');
+  await page.getByLabel('Start time').blur();
+  await expect(page).toHaveURL(/#\/2026-11-26$/);
+  await expect(page.getByLabel('Session name')).toHaveValue('Two');
+  await reloadSaved(page);
+  await expect(page.getByLabel('Session name')).toHaveValue('Two');
+});
+
 test('pauses the timer at the last change, and ends the workout two hours after it', async ({ page }) => {
   // The test clock runs on in real time between steps, so times can be a few seconds on.
   // fastForward jumps without firing the timer's tick for every second between

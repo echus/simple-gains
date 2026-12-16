@@ -74,8 +74,10 @@ async function snapshot(workoutId: string): Promise<Map<string, { table: Table; 
 function changedFields(before: Row | undefined, after: Row | undefined): string[] {
   if (!before || !after) return before === after ? [] : Object.keys((before ?? after)!);
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  // Once a session has ended, its last activity is its end, which only changes by hand
+  const ended = 'endedAt' in before || 'endedAt' in after;
   return [...keys].filter(
-    (k) => !IGNORED.has(k) && JSON.stringify(before[k as keyof Row]) !== JSON.stringify(after[k as keyof Row]),
+    (k) => (!IGNORED.has(k) || (ended && k === 'lastActivityAt')) && JSON.stringify(before[k as keyof Row]) !== JSON.stringify(after[k as keyof Row]),
   );
 }
 

@@ -43,7 +43,7 @@ export interface Workout {
   notes: string;
   createdAt: string; // ISO timestamps throughout. When it started - its timer counts from here
   lastActivityAt: string; // the last change while it was live: it ends two hours after, and its length runs to here
-  endedAt?: string; // when Finish was pressed: it has ended, whatever its last change. Absent: not finished by hand
+  endedAt?: string; // when Finish was pressed, or the end given by hand: it has ended, whatever its last change. Absent: it ends by time
   updatedAt: string;
   planned?: boolean; // planned for its day and not started yet. Absent: false
   blockId?: string; // the training block that planned it, if one did
